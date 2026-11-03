@@ -516,265 +516,202 @@ const MANAGEMENT_ACCOUNTS: (UserAccount & { password: string })[] = [
 
 // ── SCREEN: LOGIN ──────────────────────────────────────────────────────────
 function LoginScreen({ onLogin }: { onLogin: (user: UserAccount) => void }) {
-  const [username, setUsername] = useState("")
-  const [password, setPassword] = useState("")
+  const [username, setUsername] = useState("j.reyes")
+  const [password, setPassword] = useState("••••••••••••")
   const [showPw, setShowPw] = useState(false)
-  const [remember, setRemember] = useState(false)
+  const [remember, setRemember] = useState(true)
 
   const handleAuth = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    const user = MANAGEMENT_ACCOUNTS[0]
+    const matched = MANAGEMENT_ACCOUNTS.find(
+      u => u.username.toLowerCase() === username.trim().toLowerCase()
+    ) || MANAGEMENT_ACCOUNTS[0]
     try {
-      localStorage.setItem("aquastat_user_session", JSON.stringify(user))
+      localStorage.setItem("aquastat_user_session", JSON.stringify(matched))
     } catch {}
     toast.success("Welcome back", {
-      description: "Signed in to AquaStat Decision Support System"
+      description: `Signed in as ${matched.name} (${matched.role})`
     })
-    onLogin(user)
+    onLogin(matched)
   }
 
   return (
-    <div className="min-h-screen lg:h-screen w-full bg-[#f8fafc] p-2 sm:p-2.5 md:p-3 lg:p-3.5 flex flex-col justify-center overflow-y-auto lg:overflow-hidden select-none" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-      <div className="flex-1 flex flex-col lg:flex-row w-full max-w-[1440px] mx-auto h-full min-h-0">
-        
-        {/* Left Floating Rounded Blue Card */}
-        <div
-          className="relative flex flex-col justify-between w-full lg:w-[48%] xl:w-[50%] rounded-2xl lg:rounded-[28px] overflow-hidden p-5 sm:p-6 lg:p-7 xl:p-8 text-white shadow-xl shadow-blue-950/10 h-full min-h-0"
-          style={{ background: "linear-gradient(135deg, #0945BD 0%, #0036A3 45%, #002275 100%)" }}
+    <div className="min-h-screen w-full flex flex-col lg:flex-row bg-white selection:bg-[#0038A8] selection:text-white" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+      
+      {/* ── LEFT HERO PANEL (Deep Blue Branding & Unique Fluid Background) ── */}
+      <div
+        className="relative w-full lg:w-[56%] xl:w-[58%] min-h-[500px] lg:min-h-screen flex flex-col justify-between p-6 sm:p-8 lg:p-10 xl:p-12 text-white overflow-hidden"
+        style={{
+          background: "linear-gradient(145deg, #061A45 0%, #002D80 48%, #00184A 100%)",
+        }}
+      >
+        {/* Decorative Background Elements: Glow Orbs, Hydraulic Waves & Constellation Grid */}
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/2 left-1/3 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] bg-gradient-to-tr from-cyan-500/15 via-blue-600/15 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-80 h-80 bg-blue-400/15 rounded-full blur-2xl pointer-events-none" />
+
+        {/* Ambient Hydraulic Wave & Topographic Isobars */}
+        <svg
+          className="absolute inset-0 w-full h-full opacity-20 pointer-events-none"
+          viewBox="0 0 800 900"
+          preserveAspectRatio="none"
         >
-          {/* Subtle contour flow / wave lines */}
-          <svg className="absolute inset-0 w-full h-full opacity-20 pointer-events-none" viewBox="0 0 700 800" preserveAspectRatio="none">
-            <path d="M-100,500 C150,420 300,680 500,560 C650,470 720,540 850,480 L850,850 L-100,850 Z" fill="none" stroke="white" strokeWidth="1.2" />
-            <path d="M-100,560 C150,480 320,740 520,620 C670,530 740,600 850,540 L850,850 L-100,850 Z" fill="none" stroke="white" strokeWidth="1" opacity="0.6" />
-            <path d="M-100,620 C160,540 340,790 540,680 C680,600 750,660 850,600 L850,850 L-100,850 Z" fill="none" stroke="white" strokeWidth="0.8" opacity="0.4" />
-          </svg>
+          <path d="M-100,520 C180,440 320,700 540,580 C700,490 760,560 900,500 L900,900 L-100,900 Z" fill="none" stroke="white" strokeWidth="1.2" />
+          <path d="M-100,580 C180,500 340,760 560,640 C720,550 780,620 900,560 L900,900 L-100,900 Z" fill="none" stroke="white" strokeWidth="1" opacity="0.6" />
+          <path d="M-100,640 C190,560 360,820 580,700 C740,610 800,680 900,620 L900,900 L-100,900 Z" fill="none" stroke="white" strokeWidth="0.8" opacity="0.4" />
+          <path d="M-100,700 C200,620 380,880 600,760 C760,670 820,740 900,680 L900,900 L-100,900 Z" fill="none" stroke="white" strokeWidth="0.6" opacity="0.3" />
+        </svg>
 
-          {/* Top Row: Logo + Brand & Pill badge */}
-          <div className="relative z-10 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              {/* Stylized geometric water droplet icon */}
-              <div className="text-white flex-shrink-0">
-                <svg className="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 32 32" fill="none">
-                  <path
-                    d="M16 3 C16 3 7.5 14 7.5 21 C7.5 25.69 11.31 29.5 16 29.5 C20.69 29.5 24.5 25.69 24.5 21 C24.5 14 16 3 16 3 Z"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M11 18.5 C12.5 17.5 14.2 17 16 17 C17.8 17 19.5 17.5 21 18.5"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M10 22.5 C11.8 21.2 13.8 20.6 16 20.6 C18.2 20.6 20.2 21.2 22 22.5"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <div>
-                <div className="text-base sm:text-lg font-extrabold tracking-tight text-white leading-none">
-                  AquaStat<span className="text-white">.</span>
-                </div>
-                <div className="text-[8px] font-bold text-blue-200/90 tracking-[0.2em] uppercase mt-0.5">
-                  WATER INTELLIGENCE
-                </div>
-              </div>
-            </div>
+        {/* Subtle Waterway / Network Constellation Pattern */}
+        <svg className="absolute inset-0 w-full h-full opacity-10 pointer-events-none" viewBox="0 0 600 600">
+          <pattern id="dotGrid" x="0" y="0" width="36" height="36" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.2" fill="white" />
+          </pattern>
+          <rect width="100%" height="100%" fill="url(#dotGrid)" />
+        </svg>
 
-            <div className="px-2.5 py-0.5 rounded-full border border-white/20 bg-white/5 backdrop-blur-xs text-white/90 text-[10px] font-medium tracking-wide shadow-2xs">
-              Decision support system
-            </div>
+        {/* Top Bar: System Version */}
+        <div className="relative z-10 flex justify-end items-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-md text-white/90 text-xs font-medium shadow-2xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+            <span>Tabaco City · v2.4.1</span>
           </div>
+        </div>
 
-          {/* Middle: Headline & Core Thesis */}
-          <div className="relative z-10 my-auto py-2 sm:py-3 lg:py-4 max-w-lg">
-            <div className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.2em] uppercase text-blue-200/90 mb-2 sm:mb-2.5">
-              <span className="w-3.5 h-px bg-blue-200/60" />
-              <span>EVERY DROP. EVERY DECISION.</span>
+        {/* Center: TCWD Seal & Identity (Proportionally Balanced & Never Cut Off) */}
+        <div className="relative z-10 my-auto flex items-center justify-center py-6 w-full">
+          <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-6 lg:gap-8 max-w-2xl justify-center text-center sm:text-left">
+            {/* Official Logo with no white background */}
+            <div className="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 xl:w-40 xl:h-40 flex-shrink-0 flex items-center justify-center filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.4)]">
+              <ImageWithFallback src={tcwdSeal} alt="Tabaco City Water District Seal" className="w-full h-full object-contain" />
             </div>
 
-            <h1 className="text-2xl sm:text-3xl lg:text-[32px] xl:text-[36px] font-black text-white tracking-tight leading-[1.14] mb-2 sm:mb-2.5">
-              A clearer view.<br />
-              A smarter flow.
-            </h1>
-
-            <p className="text-blue-100/90 text-xs sm:text-[13px] font-normal leading-relaxed max-w-md">
-              Better water management starts with better insights. One connected workspace for a more resilient Tabaco City.
-            </p>
-          </div>
-
-          {/* Bottom Bar: TCWD Seal + Jurisdiction & Network status */}
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2.5 sm:pt-3 border-t border-white/10 flex-shrink-0">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 sm:w-6.5 sm:h-6.5 rounded-full overflow-hidden bg-white p-0.5 ring-1 ring-white/20 flex-shrink-0">
-                <ImageWithFallback src={tcwdSeal} alt="TCWD Seal" className="w-full h-full object-cover" />
+            {/* Side Text */}
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-bold tracking-[0.22em] uppercase text-cyan-300 mb-1">
+                AquaStat
               </div>
-              <div>
-                <p className="text-[9px] text-blue-200/80 leading-tight">Serving our city. Sustaining our future.</p>
-                <p className="text-[11px] font-bold text-white tracking-tight">Tabaco City Water District</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 text-[10px] sm:text-[10.5px] font-medium text-blue-200/90">
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse" />
-              <span>20 service zones, connected.</span>
+              <h1 className="text-2xl sm:text-3xl lg:text-[32px] xl:text-[38px] font-black text-white tracking-tight leading-snug">
+                Tabaco City Water District
+              </h1>
+              <p className="text-xs sm:text-sm lg:text-base text-blue-100/85 font-medium mt-1 tracking-normal">
+                Province of Albay · Republic of the Philippines
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Right Content Panel */}
-        <div className="flex-1 flex flex-col justify-between h-full min-h-0 p-3.5 sm:p-5 lg:p-6 lg:pl-10 xl:pl-12">
-          
-          {/* Top Subheader */}
-          <div className="flex items-center justify-between w-full flex-shrink-0">
-            <div className="flex items-center gap-1.5 text-[9px] sm:text-[9.5px] font-bold tracking-wider uppercase text-slate-500">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#0038A8]" />
-              <span>OFFICIAL OPERATIONS WORKSPACE</span>
-            </div>
+        {/* Bottom Spacer to maintain vertical balance */}
+        <div className="relative z-10" />
+      </div>
 
-            <button
-              type="button"
-              onClick={() => toast.info("Technical Assistance", { description: "Contact TCWD MIS Operations Unit at ext 104." })}
-              className="flex items-center gap-1 text-[10.5px] text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
-            >
-              <HelpCircle size={12} className="text-slate-400" />
-              <span>Need help?</span>
-            </button>
-          </div>
+      {/* ── RIGHT PANEL (Clean, Focused Login Form) ── */}
+      <div className="flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-14 xl:p-16 bg-white overflow-y-auto">
+        <div /> {/* Top spacing */}
 
-          {/* Center Form Section */}
-          <div className="w-full max-w-[360px] sm:max-w-[375px] mx-auto my-auto py-1 sm:py-2">
-            
-            {/* Lock Icon Badge */}
-            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-[#0038A8] mb-2 sm:mb-2.5">
-              <Lock size={15} className="text-[#0038A8]" />
-            </div>
+        {/* Center Form Container (max-w-[420px]) */}
+        <div className="w-full max-w-[420px] mx-auto py-6">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#0038A8] mb-1">
+            SIGN IN
+          </p>
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight mb-2">
+            Welcome back
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-500 mb-7">
+            Enter your TCWD credentials to access the operations console.
+          </p>
 
-            <p className="text-[8.5px] sm:text-[9px] font-bold tracking-[0.18em] uppercase text-slate-500 mb-0.5">
-              WELCOME TO AQUASTAT
-            </p>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mb-0.5">
-              Welcome back.
-            </h2>
-            <p className="text-[11px] sm:text-xs text-slate-500 mb-3 sm:mb-3.5">
-              Sign in to your account to access your workspace.
-            </p>
-
-            <form onSubmit={handleAuth} className="space-y-2.5 sm:space-y-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-0.5 sm:mb-1">
-                  Username or email
-                </label>
-                <div className="relative">
-                  <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Enter your username or email"
-                    className="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-[13px] text-slate-800 focus:outline-none focus:border-[#0038A8] focus:ring-2 focus:ring-[#0038A8]/10 transition-all placeholder:text-slate-400 font-normal"
-                  />
-                </div>
+          <form onSubmit={handleAuth} className="space-y-4">
+            {/* Username Input */}
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                Username
+              </label>
+              <div className="relative">
+                <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="j.reyes"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50/50 text-sm text-slate-800 focus:outline-none focus:border-[#0038A8] focus:bg-white focus:ring-2 focus:ring-[#0038A8]/10 transition-all font-medium placeholder:text-slate-400"
+                />
               </div>
+            </div>
 
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-0.5 sm:mb-1">
+            {/* Password Input */}
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                   Password
-                </label>
-                <div className="relative">
-                  <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type={showPw ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full pl-8 pr-8 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-[13px] text-slate-800 focus:outline-none focus:border-[#0038A8] focus:ring-2 focus:ring-[#0038A8]/10 transition-all placeholder:text-slate-400 font-normal"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPw(!showPw)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-0.5">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) => setRemember(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded border-slate-300 accent-[#0038A8]"
-                  />
-                  <span className="text-[10.5px] text-slate-500">Remember this device</span>
                 </label>
                 <button
                   type="button"
-                  onClick={() => toast.info("Password Recovery", { description: "Contact TCWD MIS administrator to reset credentials." })}
-                  className="text-[10.5px] font-semibold text-[#0038A8] hover:underline cursor-pointer"
+                  onClick={() => toast.info("Password Recovery", { description: "Contact TCWD MIS administrator at ext 104." })}
+                  className="text-xs font-semibold text-[#0038A8] hover:underline cursor-pointer"
                 >
-                  Forgot password?
+                  Forgot?
                 </button>
               </div>
-
-              <button
-                type="submit"
-                onClick={handleAuth}
-                className="w-full py-2 sm:py-2.5 px-4 rounded-xl bg-[#0038A8] hover:bg-[#002f8f] text-white font-semibold text-xs sm:text-[13px] flex items-center justify-center gap-2 shadow-sm shadow-[#0038A8]/20 transition-all cursor-pointer mt-1"
-              >
-                <span>Sign in to AquaStat</span>
-                <ArrowRight size={14} />
-              </button>
-            </form>
-
-            <p className="text-center text-slate-400 mt-2 flex items-center justify-center gap-1.5 text-[9px]">
-              <Shield size={9} className="text-slate-400" />
-              <span>Secure access. Authorized personnel only.</span>
-            </p>
-
-            <div className="mt-2 text-center text-slate-400 flex items-center justify-center gap-1 text-[9.5px] sm:text-[10px]">
-              <span>Don't have access yet?</span>
-              <button
-                type="button"
-                onClick={() => toast.info("Access Request", { description: "Please submit an access authorization ticket to TCWD MIS." })}
-                className="font-medium text-[#0038A8] hover:underline inline-flex items-center gap-0.5 cursor-pointer text-[9.5px] sm:text-[10px]"
-              >
-                <span>Contact your administrator</span>
-                <ArrowUpRight size={8} />
-              </button>
+              <div className="relative">
+                <Lock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type={showPw ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-200 bg-slate-50/50 text-sm text-slate-800 focus:outline-none focus:border-[#0038A8] focus:bg-white focus:ring-2 focus:ring-[#0038A8]/10 transition-all font-medium placeholder:text-slate-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw(!showPw)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                >
+                  {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Bottom Right Footer */}
-          <div className="w-full flex items-center justify-between text-slate-400 pt-1.5 sm:pt-2 flex-shrink-0 text-[9px] sm:text-[9.5px]">
-            <div className="leading-tight">
-              <p>&copy; 2026 Tabaco City Water District</p>
-              <p className="text-slate-400/70 text-[8px] sm:text-[8.5px]">AquaStat DSS v2.4.1</p>
+            {/* Remember Device Checkbox */}
+            <div className="flex items-center pt-1">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 accent-[#0038A8] cursor-pointer"
+                />
+                <span className="text-xs text-slate-600 font-medium">Remember this device</span>
+              </label>
             </div>
+
+            {/* Sign In Button */}
             <button
-              type="button"
-              onClick={() => toast.info("Data Privacy & Security", { description: "Complies with RA 10173 (Data Privacy Act of 2012)." })}
-              className="hover:text-slate-600 inline-flex items-center gap-0.5 transition-colors cursor-pointer text-slate-400 text-[9px] sm:text-[9.5px]"
+              type="submit"
+              onClick={handleAuth}
+              className="w-full py-3 px-4 rounded-xl bg-[#0038A8] hover:bg-[#002B82] text-white font-bold text-sm shadow-md shadow-[#0038A8]/20 transition-all cursor-pointer flex items-center justify-center gap-2 mt-2"
             >
-              <span>Privacy & security</span>
-              <ArrowUpRight size={8} />
+              <span>Sign In</span>
+              <ArrowRight size={15} />
             </button>
+          </form>
+
+          {/* Demo Access Helper Box (matching user image) */}
+          <div className="mt-5 p-3.5 bg-blue-50/80 border border-blue-100 rounded-xl text-xs text-blue-900 leading-relaxed shadow-2xs">
+            <span className="font-bold text-[#0038A8]">Demo access:</span> use any username and password to enter the system. Authorized users only — all sessions are logged.
           </div>
         </div>
 
+        {/* Bottom Footer */}
+        <div className="w-full text-center text-xs text-slate-400 space-y-1 pt-6 pb-2 border-t border-slate-100 flex-shrink-0">
+          <p>© 2026 Tabaco City Water District · AquaStat v2.4.1</p>
+          <p className="text-[11px] text-slate-400/80">Authorized personnel only · System activity is monitored</p>
+        </div>
       </div>
+
     </div>
   )
 }
-
-// ── USER PROFILE & CREDENTIALS MODAL ───────────────────────────────────────
 function UserProfileModal({
   isOpen,
   onClose,
@@ -1735,11 +1672,12 @@ function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => void })
       </div>
 
       {/* Main content */}
-      <div className="grid grid-cols-1 lg:grid-cols-[65%_35%] gap-4">
+      {/* Main content grid — balanced columns without dead whitespace */}
+      <div className="grid grid-cols-1 lg:grid-cols-[62%_38%] gap-4 items-start">
         {/* Left column */}
         <div className="space-y-4">
           <ChartCard title={`Consumption by Zone — ${kpi.latestMonth || "Dec 2025"} (Top 10)`}>
-            <ResponsiveContainer width="100%" height={260}>
+            <ResponsiveContainer width="100%" height={290}>
               <BarChart data={top10Zones} layout="vertical" margin={{ left: 8, right: 16, top: 4, bottom: 4 }}>
                 <XAxis key="xaxis" type="number" tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false}
                   tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
@@ -1778,7 +1716,7 @@ function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => void })
               </div>
               <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">Dual-Axis: m³ (L) · % (R)</span>
             </div>
-            <ResponsiveContainer width="100%" height={200}>
+            <ResponsiveContainer width="100%" height={250}>
               <ComposedChart data={annualTrend} margin={{ left: 4, right: 12, top: 4, bottom: 4 }}>
                 <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                 <XAxis key="xaxis" dataKey="year" tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
@@ -1795,6 +1733,29 @@ function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => void })
               </ComposedChart>
             </ResponsiveContainer>
           </ChartCard>
+
+          {/* Active Operational Alerts (Fills space alongside Customer Class Distribution) */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-800">Active Operational Alerts</h3>
+                <span className="text-[11px] text-slate-400">· Real-time anomaly & threshold detection</span>
+              </div>
+              <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
+                className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">8 Active</motion.span>
+            </div>
+            <div className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {ALERTS_DATA.slice(0, 4).map(a => (
+                <div key={a.id} className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/70 hover:bg-slate-100/70 transition-colors flex items-start gap-2.5">
+                  <div className={`w-1 self-stretch rounded-full flex-shrink-0 mt-0.5 ${a.severity === "critical" ? "bg-red-500" : a.severity === "warning" ? "bg-amber-400" : "bg-blue-400"}`} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-slate-800 leading-tight line-clamp-1">{a.title}</p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">{a.zone} · {a.timestamp}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* Right column */}
@@ -1955,29 +1916,9 @@ function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => void })
               </div>
             )
           })()}
-
-          {/* Active Alerts */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-800">Active Alerts</h3>
-              <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
-                className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">8</motion.span>
-            </div>
-            <div className="divide-y divide-slate-100">
-              {ALERTS_DATA.slice(0, 4).map(a => (
-                <div key={a.id} className="px-4 py-2.5 flex items-start gap-2.5 hover:bg-slate-50 transition-colors">
-                  <div className={`w-1 self-stretch rounded-full flex-shrink-0 mt-0.5 ${a.severity === "critical" ? "bg-red-500" : a.severity === "warning" ? "bg-amber-400" : "bg-blue-400"}`} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-slate-800 leading-tight line-clamp-1">{a.title}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">{a.zone} · {a.timestamp}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
-      </div>
     </div>
+      </div>
   )
 }
 
@@ -6457,21 +6398,42 @@ function Sidebar({ current, onNavigate, collapsed, onToggle, onOpenSearch, user,
       className="flex flex-col h-screen flex-shrink-0 overflow-hidden"
       style={{ background: "linear-gradient(180deg, #0F172A 0%, #001A5C 100%)" }}
     >
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-4 py-4 border-b border-white/5">
-        <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 bg-white shadow-md shadow-black/30 ring-2 ring-white/10">
-          <ImageWithFallback src={tcwdSeal} alt="Tabaco City Water District seal" className="w-full h-full object-cover" />
+      {/* Logo & Expand/Collapse Toggle */}
+      {collapsed ? (
+        <div className="flex flex-col items-center py-3 px-2 gap-2.5 border-b border-white/5">
+          <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 bg-white shadow-md shadow-black/30 ring-2 ring-white/10 flex items-center justify-center">
+            <ImageWithFallback src={tcwdSeal} alt="Tabaco City Water District seal" className="w-full h-full object-cover" />
+          </div>
+          <button
+            type="button"
+            onClick={onToggle}
+            className="w-8 h-8 rounded-lg bg-blue-500/20 hover:bg-blue-500/35 text-blue-200 hover:text-white border border-blue-400/30 flex items-center justify-center transition-all cursor-pointer shadow-sm group"
+            title="Expand sidebar (show full menu with labels)"
+            aria-label="Expand sidebar"
+          >
+            <ChevronRight size={16} className="group-hover:translate-x-0.5 transition-transform text-cyan-300" />
+          </button>
         </div>
-        {!collapsed && (
+      ) : (
+        <div className="flex items-center gap-3 px-4 py-4 border-b border-white/5">
+          <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 bg-white shadow-md shadow-black/30 ring-2 ring-white/10">
+            <ImageWithFallback src={tcwdSeal} alt="Tabaco City Water District seal" className="w-full h-full object-cover" />
+          </div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="min-w-0 flex-1">
             <p className="text-white font-bold text-sm tracking-tight leading-none">AquaStat</p>
             <p className="text-blue-300/60 text-[10px] mt-0.5 truncate">Tabaco City Water District</p>
           </motion.div>
-        )}
-        <button onClick={onToggle} className="ml-auto text-slate-500 hover:text-slate-300 transition-colors p-1 rounded flex-shrink-0">
-          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={onToggle}
+            className="ml-auto text-slate-400 hover:text-white hover:bg-white/10 transition-colors p-1.5 rounded-lg flex-shrink-0 cursor-pointer"
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
+          >
+            <ChevronLeft size={16} />
+          </button>
+        </div>
+      )}
 
       {/* Quick Search trigger in Sidebar */}
       {!collapsed && onOpenSearch && (
@@ -6537,48 +6499,41 @@ function Sidebar({ current, onNavigate, collapsed, onToggle, onOpenSearch, user,
       {!collapsed ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
           className="border-t border-white/5 px-3 py-3">
-          <div className="flex items-center justify-between gap-2 p-1.5 rounded-xl hover:bg-white/5 transition-colors group">
-            <button
-              type="button"
-              onClick={onOpenProfile}
-              className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
-              title="Click to view officer credentials & profile"
-            >
-              <div className="w-8 h-8 rounded-full bg-[#0038A8] border border-white/20 flex items-center justify-center flex-shrink-0 text-white font-mono font-bold text-xs shadow-sm group-hover:scale-105 transition-transform">
-                {user.avatarInitials}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold text-slate-200 group-hover:text-white transition-colors truncate">{user.name.split(",")[0]}</p>
-                <p className="text-[10px] text-blue-300/70 truncate">{user.role}</p>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={onInitiateLogout}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/15 border border-transparent hover:border-red-500/30 transition-all cursor-pointer flex-shrink-0"
-              title="Log Out (Sign out of session)"
-              aria-label="Log Out"
-            >
-              <LogOut size={16} />
-            </button>
-          </div>
+          {/* Officer Profile Card */}
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            className="w-full flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] border border-white/5 hover:border-white/10 transition-all text-left cursor-pointer group"
+            title="Click to view officer credentials & profile"
+          >
+            <div className="w-8 h-8 rounded-full bg-[#0038A8] border border-white/20 flex items-center justify-center flex-shrink-0 text-white font-mono font-bold text-xs shadow-sm group-hover:scale-105 transition-transform">
+              {user.avatarInitials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold text-slate-200 group-hover:text-white transition-colors truncate">{user.name.split(",")[0]}</p>
+              <p className="text-[10px] text-blue-300/70 truncate">{user.role}</p>
+            </div>
+          </button>
 
-          <div className="mt-1.5 pt-1.5 border-t border-white/5 flex items-center justify-between px-1">
-            <div className="flex items-center gap-1.5 text-[10px] text-emerald-400">
+          {/* Single, Prominent Log out Button */}
+          <button
+            type="button"
+            onClick={onInitiateLogout}
+            className="w-full mt-2 py-2 px-3 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-300 hover:text-red-200 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer group shadow-2xs"
+            title="Log Out (Sign out of session)"
+          >
+            <LogOut size={14} className="group-hover:translate-x-0.5 transition-transform text-red-400" />
+            <span>Log out</span>
+          </button>
+
+          {/* Session Security & System Version */}
+          <div className="mt-2 pt-2 border-t border-white/5 flex items-center justify-between px-1 text-[10px]">
+            <div className="flex items-center gap-1.5 text-emerald-400">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400/50" />
               <span>Secure session · TLS 1.3</span>
             </div>
-            <button
-              type="button"
-              onClick={onInitiateLogout}
-              className="flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-red-400 transition-colors cursor-pointer group"
-              title="Log Out (Sign out of session)"
-            >
-              <LogOut size={11} className="group-hover:translate-x-0.5 transition-transform" />
-              <span>Log out</span>
-            </button>
+            <span className="text-[9px] text-slate-500">v2.4.1</span>
           </div>
-          <p className="text-[9px] text-slate-600 mt-1 px-1">AquaStat v2.4.1</p>
         </motion.div>
       ) : (
         <div className="border-t border-white/5 py-3 flex flex-col items-center gap-2">
@@ -6837,7 +6792,8 @@ function Topbar({
   onNavigate,
   onOpenSearch,
   user,
-  onOpenProfile
+  onOpenProfile,
+  collapsed
 }: {
   current: ScreenId
   onMenuClick: () => void
@@ -6845,6 +6801,7 @@ function Topbar({
   onOpenSearch?: () => void
   user: UserAccount
   onOpenProfile: () => void
+  collapsed?: boolean
 }) {
   const [time, setTime] = useState(new Date())
   const { current: weather } = useWeatherData()
@@ -6876,19 +6833,22 @@ function Topbar({
         <ChevronRight size={12} className="hidden sm:inline" />
         <span className="font-semibold text-slate-700">{SCREEN_LABELS[current]}</span>
       </div>
-      <div className="flex-1 max-w-xs hidden sm:block">
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          className="w-full relative pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100/80 text-slate-400 hover:text-slate-600 transition-all flex items-center justify-between text-left cursor-pointer group shadow-2xs"
-        >
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-slate-600 transition-colors" />
-          <span className="truncate">Search zone, barangay, model...</span>
-          <kbd className="hidden lg:inline-flex items-center text-[9px] font-mono font-semibold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shadow-2xs">
-            Ctrl K
-          </kbd>
-        </button>
-      </div>
+      {/* Search Bar — only shown when sidebar is collapsed/closed to eliminate redundancy */}
+      {collapsed && (
+        <div className="flex-1 max-w-xs hidden sm:block">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="w-full relative pl-8 pr-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-slate-50 hover:bg-slate-100/80 text-slate-400 hover:text-slate-600 transition-all flex items-center justify-between text-left cursor-pointer group shadow-2xs"
+          >
+            <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-hover:text-slate-600 transition-colors" />
+            <span className="truncate">Search zone, barangay, model...</span>
+            <kbd className="hidden lg:inline-flex items-center text-[9px] font-mono font-semibold text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded shadow-2xs">
+              Ctrl K
+            </kbd>
+          </button>
+        </div>
+      )}
       <div className="ml-auto flex items-center gap-2">
         {/* Real-time Live Weather Widget */}
         <button
@@ -7156,6 +7116,7 @@ function AppContent() {
           onOpenSearch={() => setSearchPaletteOpen(true)}
           user={currentUser}
           onOpenProfile={() => setIsProfileOpen(true)}
+          collapsed={collapsed}
         />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <motion.div
