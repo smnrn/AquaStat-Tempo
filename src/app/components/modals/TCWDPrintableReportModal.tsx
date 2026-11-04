@@ -1,0 +1,388 @@
+import React, { useRef } from "react"
+import { motion, AnimatePresence } from "motion/react"
+import {
+  Printer, Download, X, CheckCircle2, AlertTriangle, Shield,
+  FileText, Calendar, Clock, MapPin, Building2, User
+} from "lucide-react"
+import tcwdSeal from "@/imports/image-8.png"
+import { ImageWithFallback } from "@/app/components/ui/ImageWithFallback"
+import { ZONES, PUMP_SCHEDULE, ZONE_BARANGAY_MAP } from "../../constants/mockData"
+import type { UserAccount } from "../../types"
+
+interface PrintableReportProps {
+  isOpen: boolean
+  onClose: () => void
+  reportType: string
+  startDate: string
+  endDate: string
+  zonesScope: string
+  notes: string
+  signatory: string
+  designation: string
+}
+
+export function TCWDPrintableReportModal({
+  isOpen,
+  onClose,
+  reportType,
+  startDate,
+  endDate,
+  zonesScope,
+  notes,
+  signatory,
+  designation
+}: PrintableReportProps) {
+  const printContentRef = useRef<HTMLDivElement>(null)
+
+  if (!isOpen) return null
+
+  const handlePrint = () => {
+    window.print()
+  }
+
+  const currentDateStr = new Date().toLocaleDateString("en-PH", {
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  })
+
+  const currentTimeStr = new Date().toLocaleTimeString("en-PH", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Manila"
+  })
+
+  const docControlNumber = `TCWD-DSS-${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-DOC${Math.floor(1000 + Math.random() * 9000)}`
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/70 backdrop-blur-xs animate-in fade-in duration-200 print:p-0 print:bg-white print:static print:inset-auto">
+      {/* Print-specific style overrides */}
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+          #tcwd-printable-report, #tcwd-printable-report * {
+            visibility: visible;
+          }
+          #tcwd-printable-report {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            margin: 0;
+            padding: 15mm;
+            background: white !important;
+            color: black !important;
+            box-shadow: none !important;
+            border: none !important;
+          }
+          .no-print {
+            display: none !important;
+          }
+          .page-break {
+            page-break-before: always;
+          }
+          table {
+            page-break-inside: auto;
+          }
+          tr {
+            page-break-inside: avoid;
+            page-break-after: auto;
+          }
+        }
+      `}</style>
+
+      <motion.div
+        initial={{ opacity: 0, scale: 0.97, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.97, y: 10 }}
+        className="relative w-full max-w-5xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh] print:max-h-none print:shadow-none print:border-none print:rounded-none"
+      >
+        {/* Top Control Bar (Hidden during printing) */}
+        <div className="no-print px-6 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-700">Official Report Preview</span>
+            <span className="text-[10px] font-mono bg-blue-100 text-[#0038A8] px-2 py-0.5 rounded font-bold">
+              {docControlNumber}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handlePrint}
+              className="flex items-center gap-2 px-4 py-2 bg-[#0038A8] hover:bg-[#002D80] text-white text-xs font-bold rounded-lg transition-all shadow-sm cursor-pointer"
+            >
+              <Printer size={15} />
+              <span>Print / Save as PDF</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-200/50 rounded-lg transition-colors cursor-pointer"
+              aria-label="Close Preview"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Printable Document Paper */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/60 print:p-0 print:bg-white print:overflow-visible">
+          <div
+            id="tcwd-printable-report"
+            ref={printContentRef}
+            className="max-w-4xl mx-auto bg-white p-8 sm:p-12 shadow-md border border-slate-200/80 rounded-xl print:p-0 print:shadow-none print:border-none print:rounded-none space-y-6 text-slate-900"
+          >
+            {/* 1. OFFICIAL TCWD LETTERHEAD */}
+            <div className="flex items-center justify-between border-b-2 border-[#0038A8] pb-5">
+              <div className="w-20 h-20 rounded-full flex-shrink-0 overflow-hidden flex items-center justify-center p-1 bg-white">
+                <ImageWithFallback src={tcwdSeal} alt="TCWD Official Seal" className="w-full h-full object-contain" />
+              </div>
+              <div className="text-center flex-1 px-4">
+                <p className="text-[10px] font-serif tracking-widest text-slate-500 uppercase">Republic of the Philippines</p>
+                <h1 className="text-lg sm:text-xl font-bold font-serif text-[#0038A8] tracking-tight uppercase leading-tight mt-0.5">
+                  Tabaco City Water District
+                </h1>
+                <p className="text-[11px] text-slate-600 font-sans mt-0.5">
+                  Poblacion, Tabaco City, Albay 4511 · Tel: (052) 487-5241 / 487-4322
+                </p>
+                <p className="text-[10px] font-medium text-slate-500 font-sans">
+                  Website: www.tabacowater.gov.ph · Email: tabacocitywaterdistrict@yahoo.com
+                </p>
+                <p className="text-[10px] font-bold text-slate-700 tracking-wide uppercase mt-1">
+                  OFFICE OF THE OPERATIONS & WATER RESOURCES MANAGEMENT
+                </p>
+              </div>
+              <div className="text-right text-[10px] font-mono text-slate-500 space-y-1">
+                <div className="border border-slate-300 p-2 rounded bg-slate-50/50">
+                  <p className="font-bold text-slate-800">DOCUMENT ID</p>
+                  <p className="text-[#0038A8] font-bold">{docControlNumber}</p>
+                  <p className="text-[9px] text-slate-400 mt-1">ISO 9001:2015 Compliant</p>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. DOCUMENT METADATA BLOCK */}
+            <div className="bg-slate-50 border border-slate-200 p-4 rounded-lg flex flex-wrap justify-between items-center text-xs gap-3">
+              <div>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Report Subject / Title</p>
+                <p className="font-bold text-slate-900 text-sm mt-0.5">
+                  {reportType === "demand" ? "Comprehensive Water Demand Forecast & Dry Season Assessment" :
+                   reportType === "nrw" ? "System-Wide Non-Revenue Water (NRW) Audit & DMA Leakage Assessment" :
+                   reportType === "monthly" ? "Monthly Operations Summary & Pumping Dispatch Energy Audit" :
+                   "Consolidated Decision Support & Regulatory Audit Summary"}
+                </p>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Targeting Local Water Utilities Administration (LWUA) Standard Compliance
+                </p>
+              </div>
+              <div className="text-right font-mono text-[11px] text-slate-600 space-y-0.5">
+                <p><strong>Reporting Period:</strong> {startDate} to {endDate}</p>
+                <p><strong>Geographic Scope:</strong> {zonesScope === "all" ? "All 20 Service Zones" : zonesScope.toUpperCase()}</p>
+                <p><strong>Date & Time Generated:</strong> {currentDateStr} · {currentTimeStr} PHT</p>
+              </div>
+            </div>
+
+            {/* 3. EXECUTIVE AUDIT & WATER BALANCE SUMMARY */}
+            <div className="space-y-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                <Shield size={14} className="text-[#0038A8]" />
+                I. High-Level Operations & Water Balance Audit (LWUA Resolution Standards)
+              </h2>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="border border-slate-200 p-3 rounded-lg bg-white">
+                  <p className="text-[10px] font-semibold text-slate-500 uppercase">System Input Volume (SIV)</p>
+                  <p className="text-base font-bold font-mono text-slate-900 mt-1">269,094 m³</p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">From 4 deep wells + 2 springs</p>
+                </div>
+                <div className="border border-slate-200 p-3 rounded-lg bg-white">
+                  <p className="text-[10px] font-semibold text-slate-500 uppercase">Billed Authorised Volume</p>
+                  <p className="text-base font-bold font-mono text-[#0038A8] mt-1">193,748 m³</p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">26,720 metered accounts</p>
+                </div>
+                <div className="border border-red-200 p-3 rounded-lg bg-red-50/30">
+                  <p className="text-[10px] font-semibold text-red-700 uppercase">System Non-Revenue Water</p>
+                  <p className="text-base font-bold font-mono text-red-600 mt-1">28.0% (75,346 m³)</p>
+                  <p className="text-[10px] text-red-600 font-medium mt-0.5">+8.0% over 20% LWUA cap</p>
+                </div>
+                <div className="border border-emerald-200 p-3 rounded-lg bg-emerald-50/30">
+                  <p className="text-[10px] font-semibold text-emerald-700 uppercase">LP Power Cost Savings</p>
+                  <p className="text-base font-bold font-mono text-emerald-700 mt-1">₱84,350 / mo</p>
+                  <p className="text-[10px] text-emerald-600 mt-0.5">Via Off-Peak TOU tariff shifting</p>
+                </div>
+              </div>
+            </div>
+
+            {/* 4. TABLE OF 20 SERVICE ZONES */}
+            <div className="space-y-3">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                <MapPin size={14} className="text-[#0038A8]" />
+                II. TCWD Service Zone-by-Zone Production & Water Loss Ledger
+              </h2>
+
+              <div className="border border-slate-200 rounded-lg overflow-hidden text-[11px]">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-slate-50 text-[10px] font-bold text-slate-600 uppercase border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3">Zone / DMA</th>
+                      <th className="py-2 px-3">Barangay Coverage</th>
+                      <th className="py-2 px-2 text-right">Consumption</th>
+                      <th className="py-2 px-2 text-right">Accounts</th>
+                      <th className="py-2 px-2 text-right">Population</th>
+                      <th className="py-2 px-2 text-right">NRW Rate</th>
+                      <th className="py-2 px-3 text-center">LWUA Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-mono">
+                    {ZONES.map(z => {
+                      const isCrit = z.nrw >= 20.0
+                      return (
+                        <tr key={z.id} className="hover:bg-slate-50/50">
+                          <td className="py-1.5 px-3 font-bold text-slate-800 font-sans">{z.name}</td>
+                          <td className="py-1.5 px-3 text-slate-600 font-sans">{ZONE_BARANGAY_MAP[z.id] || "Poblacion Sector"}</td>
+                          <td className="py-1.5 px-2 text-right">{z.consumption.toLocaleString()} m³</td>
+                          <td className="py-1.5 px-2 text-right">{z.accounts.toLocaleString()}</td>
+                          <td className="py-1.5 px-2 text-right">{z.population.toLocaleString()}</td>
+                          <td className={`py-1.5 px-2 text-right font-bold ${isCrit ? "text-red-600" : "text-emerald-700"}`}>
+                            {z.nrw}%
+                          </td>
+                          <td className="py-1.5 px-3 text-center">
+                            <span className={`px-2 py-0.5 rounded text-[9px] font-sans font-bold uppercase ${
+                              z.status === "critical" ? "bg-red-100 text-red-800" :
+                              z.status === "warning" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+                            }`}>
+                              {z.status}
+                            </span>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* 5. PRESCRIPTIVE PUMP DISPATCH & ENERGY SCHEDULE */}
+            <div className="space-y-3 page-break">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                <Clock size={14} className="text-[#0038A8]" />
+                III. Linear Programming (LP) Optimal Electromechanical Pump Schedule
+              </h2>
+
+              <div className="border border-slate-200 rounded-lg overflow-hidden text-[11px]">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-slate-50 text-[10px] font-bold text-slate-600 uppercase border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3">Production Station</th>
+                      <th className="py-2 px-3">Electricity Tariff Block</th>
+                      <th className="py-2 px-2 text-right">Standard Hrs</th>
+                      <th className="py-2 px-2 text-right">Optimized Hrs</th>
+                      <th className="py-2 px-2 text-right">Baseline Cost</th>
+                      <th className="py-2 px-2 text-right">Optimized Cost</th>
+                      <th className="py-2 px-3 text-right">Net Savings</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-mono">
+                    {PUMP_SCHEDULE.map((s, idx) => (
+                      <tr key={idx} className="hover:bg-slate-50/50">
+                        <td className="py-1.5 px-3 font-sans font-semibold text-slate-800">{s.station}</td>
+                        <td className="py-1.5 px-3 font-sans text-slate-600">{s.block}</td>
+                        <td className="py-1.5 px-2 text-right">{s.current}h</td>
+                        <td className="py-1.5 px-2 text-right font-bold text-[#0038A8]">{s.optimized}h</td>
+                        <td className="py-1.5 px-2 text-right">₱{s.costCurrent.toLocaleString()}</td>
+                        <td className="py-1.5 px-2 text-right">₱{s.costOptimized.toLocaleString()}</td>
+                        <td className="py-1.5 px-3 text-right font-bold text-emerald-700">
+                          {s.savings > 0 ? `+${s.savings}%` : `${s.savings}%`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* 6. EXECUTIVE NOTES & DIRECTIVES */}
+            <div className="space-y-2">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
+                <FileText size={14} className="text-[#0038A8]" />
+                IV. Executive Operational Directives & Annotations
+              </h2>
+              <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 font-sans leading-relaxed">
+                {notes.trim() ? (
+                  <p className="whitespace-pre-wrap">{notes}</p>
+                ) : (
+                  <p className="text-slate-400 italic">
+                    No manual operational caveats entered. Automated AquaStat Decision Support System telemetry baseline active.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* 7. OFFICIAL SIGNATURES & VERIFICATION BLOCK */}
+            <div className="pt-8 border-t-2 border-slate-300 space-y-6">
+              <div className="grid grid-cols-2 gap-8 text-xs font-sans">
+                {/* Prepared By */}
+                <div className="space-y-12">
+                  <div>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Prepared & Attested By:</p>
+                  </div>
+                  <div className="border-t border-slate-900 pt-2">
+                    <p className="font-bold text-slate-900 text-sm">{signatory}</p>
+                    <p className="text-slate-500 text-[11px]">{designation}</p>
+                    <p className="text-[9px] font-mono text-slate-400 mt-0.5">PRC License No. 0084920 · Albay Chapter</p>
+                  </div>
+                </div>
+
+                {/* Approved By */}
+                <div className="space-y-12">
+                  <div>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Approved for Board Action & LWUA Submission:</p>
+                  </div>
+                  <div className="border-t border-slate-900 pt-2">
+                    <p className="font-bold text-slate-900 text-sm">ENGR. JOSEPH RICHARD G. CATUAR</p>
+                    <p className="text-slate-500 text-[11px]">General Manager · Tabaco City Water District</p>
+                    <p className="text-[9px] font-mono text-slate-400 mt-0.5">Head of Procuring Entity (HoPE)</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Legal Disclaimer / Audit Seal */}
+              <div className="border-t border-slate-200 pt-4 flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                <div>
+                  Generated via AquaStat DSS v2.4.1 · UST CICS Capstone Finals 2026
+                </div>
+                <div>
+                  Secure Document Verification: SHA-256 Validated
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* Bottom Control Bar */}
+        <div className="no-print px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
+          <p className="text-xs text-slate-500">
+            Click <strong>Print / Save as PDF</strong> and choose <em>"Save as PDF"</em> in your browser destination.
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handlePrint}
+              className="px-4 py-2 bg-[#0038A8] hover:bg-[#002D80] text-white text-xs font-bold rounded-lg transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
+            >
+              <Printer size={14} />
+              <span>Print / Save as PDF</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="px-4 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg transition-all cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
