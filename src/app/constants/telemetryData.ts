@@ -28,13 +28,13 @@ export interface TelemetrySummary {
 }
 
 export const TELEMETRY_SUMMARY: TelemetrySummary = {
-  overallConfidence: 96.2,
-  liveNodes: 17,
+  overallConfidence: 96.3,
+  liveNodes: 18,
   imputedNodes: 2,
   offlineNodes: 1,
   lastHeartbeat: "34 seconds ago",
-  packetsReceived: 28416,
-  packetsExpected: 29520,
+  packetsReceived: 29840,
+  packetsExpected: 30996,
   packetSuccessRate: 96.3,
   imputationRate: 3.7
 }
@@ -328,7 +328,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 20,
-    zoneName: "Zone 20 - Bantayan Coastal",
+    zoneName: "Zone 20 - Bogñabong Coastal",
     deviceModel: "Mechanical Dial Meter + Optical AMR Retrofit",
     protocol: "Manual Walk-up Drive-By Sync (Optical Probe)",
     status: "OFFLINE",
@@ -339,6 +339,20 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
     batteryStatus: "Optical Transceiver Depleted",
     gapTimeline: makeTimeline("offline_tail"),
     notes: "Field AMR optical reader dropped connection following upland lightning strike. System has safely engaged Graceful Degradation: LP optimization and demand models are using the verified 30-day historical Monday baseline. Field work order #TCWD-WO-8422 dispatched."
+  },
+  {
+    zoneId: 21,
+    zoneName: "Zone 21 - San Juan / Booster Node",
+    deviceModel: "ABB AquaMaster4 Electromagnetic Flowmeter",
+    protocol: "Cellular 4G LTE / Modbus TCP",
+    status: "LIVE",
+    confidence: 97.4,
+    latency: "2.1 s",
+    rssi: "-78 dBm (Good)",
+    imputationStrategy: "Raw Stream Verified",
+    batteryStatus: "Grid Tied + UPS Backup (13.6V)",
+    gapTimeline: makeTimeline("clean"),
+    notes: "Primary booster and deep-well extraction hub. High-volume pumping scheduled for off-peak tariff window."
   }
 ]
 

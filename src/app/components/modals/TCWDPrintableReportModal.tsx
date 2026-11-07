@@ -177,7 +177,7 @@ export function TCWDPrintableReportModal({
               </div>
               <div className="text-right font-mono text-[11px] text-slate-600 space-y-0.5">
                 <p><strong>Reporting Period:</strong> {startDate} to {endDate}</p>
-                <p><strong>Geographic Scope:</strong> {zonesScope === "all" ? "All 20 Service Zones" : zonesScope.toUpperCase()}</p>
+                <p><strong>Geographic Scope:</strong> {zonesScope === "all" ? "All 21 Service Zones" : zonesScope.toUpperCase()}</p>
                 <p><strong>Date & Time Generated:</strong> {currentDateStr} · {currentTimeStr} PHT</p>
               </div>
             </div>
@@ -213,7 +213,7 @@ export function TCWDPrintableReportModal({
               </div>
             </div>
 
-            {/* 4. TABLE OF 20 SERVICE ZONES */}
+            {/* 4. TABLE OF 21 SERVICE ZONES */}
             <div className="space-y-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
                 <MapPin size={14} className="text-[#0038A8]" />

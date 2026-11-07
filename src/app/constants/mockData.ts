@@ -21,6 +21,7 @@ export const ZONES = [
   { id: 18, name: "Zone 18", consumption: 6820,  nrw: 11.6, accounts: 334,  population: 1540, status: "normal"   as ZoneStatus, trend: [6500,6580,6640,6700,6760,6820]    },
   { id: 19, name: "Zone 19", consumption: 9640,  nrw: 17.2, accounts: 472,  population: 2180, status: "warning"  as ZoneStatus, trend: [9100,9240,9360,9460,9560,9640]    },
   { id: 20, name: "Zone 20", consumption: 11240, nrw: 20.4, accounts: 550,  population: 2540, status: "critical" as ZoneStatus, trend: [10200,10480,10720,10920,11080,11240] },
+  { id: 21, name: "Zone 21", consumption: 12480, nrw: 18.2, accounts: 592,  population: 2710, status: "warning"  as ZoneStatus, trend: [11200,11500,11800,12100,12300,12480] },
 ]
 
 export const TOP10_ZONES = [...ZONES].sort((a, b) => b.consumption - a.consumption).slice(0, 10)

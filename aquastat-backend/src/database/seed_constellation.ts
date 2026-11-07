@@ -85,6 +85,7 @@ async function seedDimLocation(client: PoolClient): Promise<void> {
     { zone: 'Zone 18', barangay: 'Sulong',            pop: 1540, lat: 13.3710, lon: 123.7580 },
     { zone: 'Zone 19', barangay: 'Pigcale',           pop: 2180, lat: 13.3550, lon: 123.7620 },
     { zone: 'Zone 20', barangay: 'Fatima',            pop: 2540, lat: 13.3490, lon: 123.7680 },
+    { zone: 'Zone 21', barangay: 'San Juan',          pop: 2710, lat: 13.3510, lon: 123.7710 },
   ];
 
   for (const loc of locations) {
