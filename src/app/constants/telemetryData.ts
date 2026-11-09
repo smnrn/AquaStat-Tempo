@@ -62,7 +62,7 @@ const makeTimeline = (pattern: "clean" | "minor_gaps" | "offline_tail"): ("live"
 export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   {
     zoneId: 1,
-    zoneName: "Zone 1 - Tabaco Center",
+    zoneName: "Zone 1",
     deviceModel: "Siemens MAG 8000 Flowmeter + Piezoresistive Transducer",
     protocol: "Cellular 4G LTE (MQTT-SN / TLS 1.3)",
     status: "LIVE",
@@ -76,7 +76,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 2,
-    zoneName: "Zone 2 - Panal / Poblacion",
+    zoneName: "Zone 2",
     deviceModel: "Badger Meter E-Series Ultrasonic Flow Sensor",
     protocol: "Cellular 4G LTE (MQTT-SN / TLS 1.3)",
     status: "LIVE",
@@ -90,7 +90,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 3,
-    zoneName: "Zone 3 - Tayhi Commercial",
+    zoneName: "Zone 3",
     deviceModel: "KROHNE WATERFLUX 3070 Battery Flowmeter",
     protocol: "LoRaWAN AS923 Gateway Hub #01",
     status: "LIVE",
@@ -104,7 +104,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 4,
-    zoneName: "Zone 4 - Fatima North",
+    zoneName: "Zone 4",
     deviceModel: "Schneider Foxboro 200 Pressure Sensor",
     protocol: "LoRaWAN AS923 Gateway Hub #01",
     status: "LIVE",
@@ -118,7 +118,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 5,
-    zoneName: "Zone 5 - Bacolod",
+    zoneName: "Zone 5",
     deviceModel: "Siemens MAG 8000 Flowmeter",
     protocol: "Cellular 4G LTE (MQTT-SN)",
     status: "LIVE",
@@ -132,7 +132,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 6,
-    zoneName: "Zone 6 - Quinale Coastal",
+    zoneName: "Zone 6",
     deviceModel: "Badger Meter E-Series Ultrasonic",
     protocol: "Cellular 4G LTE (MQTT-SN)",
     status: "LIVE",
@@ -146,7 +146,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 7,
-    zoneName: "Zone 7 - San Roque",
+    zoneName: "Zone 7",
     deviceModel: "KROHNE WATERFLUX 3070 Battery Flowmeter",
     protocol: "LoRaWAN AS923 Gateway Hub #02",
     status: "LIVE",
@@ -160,7 +160,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 8,
-    zoneName: "Zone 8 - Tagas West",
+    zoneName: "Zone 8",
     deviceModel: "Schneider Foxboro 200 Pressure Sensor",
     protocol: "LoRaWAN AS923 Gateway Hub #02",
     status: "LIVE",
@@ -174,7 +174,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 9,
-    zoneName: "Zone 9 - Bombon",
+    zoneName: "Zone 9",
     deviceModel: "Siemens MAG 8000 Flowmeter",
     protocol: "Cellular 4G LTE (MQTT-SN)",
     status: "LIVE",
@@ -188,7 +188,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 10,
-    zoneName: "Zone 10 - Matungao",
+    zoneName: "Zone 10",
     deviceModel: "Badger Meter E-Series Ultrasonic",
     protocol: "LoRaWAN AS923 Gateway Hub #02",
     status: "LIVE",
@@ -202,7 +202,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 11,
-    zoneName: "Zone 11 - San Carlos",
+    zoneName: "Zone 11",
     deviceModel: "KROHNE WATERFLUX 3070 Battery Flowmeter",
     protocol: "Cellular 4G LTE (MQTT-SN)",
     status: "IMPUTED",
@@ -216,7 +216,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 12,
-    zoneName: "Zone 12 - Pawa",
+    zoneName: "Zone 12",
     deviceModel: "Schneider Foxboro 200 Pressure Sensor",
     protocol: "LoRaWAN AS923 Gateway Hub #03",
     status: "LIVE",
@@ -230,7 +230,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 13,
-    zoneName: "Zone 13 - Pinagbobong",
+    zoneName: "Zone 13",
     deviceModel: "Siemens MAG 8000 Flowmeter",
     protocol: "Cellular 4G LTE (MQTT-SN)",
     status: "LIVE",
@@ -244,7 +244,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 14,
-    zoneName: "Zone 14 - San Vicente Upland",
+    zoneName: "Zone 14",
     deviceModel: "Badger Meter E-Series Ultrasonic",
     protocol: "Cellular 4G LTE (MQTT-SN)",
     status: "LIVE",
@@ -258,7 +258,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 15,
-    zoneName: "Zone 15 - Bonga High",
+    zoneName: "Zone 15",
     deviceModel: "KROHNE WATERFLUX 3070 Battery Flowmeter",
     protocol: "LoRaWAN AS923 Gateway Hub #03",
     status: "LIVE",
@@ -272,7 +272,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 16,
-    zoneName: "Zone 16 - Buhian",
+    zoneName: "Zone 16",
     deviceModel: "Schneider Foxboro 200 Pressure Sensor",
     protocol: "LoRaWAN AS923 Gateway Hub #03",
     status: "LIVE",
@@ -286,7 +286,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 17,
-    zoneName: "Zone 17 - San Antonio Highland",
+    zoneName: "Zone 17",
     deviceModel: "Mechanical Pulse-Emitter Flowmeter + Cellular RTU",
     protocol: "Cellular 4G LTE (Intermittent)",
     status: "IMPUTED",
@@ -300,7 +300,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 18,
-    zoneName: "Zone 18 - Mariroc",
+    zoneName: "Zone 18",
     deviceModel: "Badger Meter E-Series Ultrasonic",
     protocol: "LoRaWAN AS923 Gateway Hub #04",
     status: "LIVE",
@@ -314,7 +314,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 19,
-    zoneName: "Zone 19 - Quinastillojan",
+    zoneName: "Zone 19",
     deviceModel: "Siemens MAG 8000 Flowmeter",
     protocol: "Cellular 4G LTE (MQTT-SN)",
     status: "LIVE",
@@ -328,7 +328,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 20,
-    zoneName: "Zone 20 - Bogñabong Coastal",
+    zoneName: "Zone 20",
     deviceModel: "Mechanical Dial Meter + Optical AMR Retrofit",
     protocol: "Manual Walk-up Drive-By Sync (Optical Probe)",
     status: "OFFLINE",
@@ -342,7 +342,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
   },
   {
     zoneId: 21,
-    zoneName: "Zone 21 - San Juan / Booster Node",
+    zoneName: "Zone 21",
     deviceModel: "ABB AquaMaster4 Electromagnetic Flowmeter",
     protocol: "Cellular 4G LTE / Modbus TCP",
     status: "LIVE",

@@ -30,6 +30,7 @@ import {
 import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
 import { TelemetryDiagnosticModal } from "../../components/modals/TelemetryDiagnosticModal"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
+import { TELEMETRY_SUMMARY, ZONE_TELEMETRY } from "../../constants/telemetryData"
 
 export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
   const { kpi, top10Zones, annualTrend, customerClasses, refresh, loading, isLive } = useDashboard()
@@ -127,7 +128,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
           </span>
           <span className="font-semibold text-slate-700">Hardware Telemetry Fleet:</span>
           <span className="text-slate-500">
-            17/20 Live RTU Nodes (85%) · 2 Imputed (Kalman Filter) · 1 Offline Fallback
+            {TELEMETRY_SUMMARY.liveNodes}/{ZONE_TELEMETRY.length} Live RTU Nodes ({((TELEMETRY_SUMMARY.liveNodes / ZONE_TELEMETRY.length) * 100).toFixed(0)}%) · {TELEMETRY_SUMMARY.imputedNodes} Imputed (Kalman Filter) · {TELEMETRY_SUMMARY.offlineNodes} Offline Fallback
           </span>
         </div>
         <button

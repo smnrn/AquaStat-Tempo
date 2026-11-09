@@ -59,7 +59,7 @@ const IWA_WATER_BALANCE_DATA = {
 const DMA_ACOUSTIC_SWEEP_SCHEDULE = [
   {
     dmaId: "DMA-01",
-    zone: "Zone 2 (Panal / Poblacion)",
+    zone: "Zone 2",
     pipeType: "Cast Iron & Asbestos Cement",
     pipeAgeYears: 32,
     urgency: "CRITICAL",
@@ -70,11 +70,11 @@ const DMA_ACOUSTIC_SWEEP_SCHEDULE = [
     status: "IN PROGRESS",
     statusBadge: "bg-amber-100 text-amber-800",
     targetRecoveryM3: 2678,
-    actionTaken: "Step-down PRV-02 deployed; 3 acoustic anomalies isolated along Panal Highway main"
+    actionTaken: "Step-down PRV-02 deployed; 3 acoustic anomalies isolated along transmission main"
   },
   {
     dmaId: "DMA-02",
-    zone: "Zone 1 (Tabaco Center / Commercial)",
+    zone: "Zone 1",
     pipeType: "Ductile Iron & Galvanized Iron",
     pipeAgeYears: 28,
     urgency: "CRITICAL",
@@ -89,7 +89,7 @@ const DMA_ACOUSTIC_SWEEP_SCHEDULE = [
   },
   {
     dmaId: "DMA-03",
-    zone: "Zone 15 (Sto. Cristo)",
+    zone: "Zone 15",
     pipeType: "HDPE & Cast Iron",
     pipeAgeYears: 30,
     urgency: "HIGH",
@@ -104,7 +104,7 @@ const DMA_ACOUSTIC_SWEEP_SCHEDULE = [
   },
   {
     dmaId: "DMA-04",
-    zone: "Zone 7 (Sagrada / Fatima)",
+    zone: "Zone 7",
     pipeType: "uPVC & Galvanized Iron",
     pipeAgeYears: 26,
     urgency: "MEDIUM",
@@ -119,7 +119,7 @@ const DMA_ACOUSTIC_SWEEP_SCHEDULE = [
   },
   {
     dmaId: "DMA-05",
-    zone: "Zone 3 (Magallanes)",
+    zone: "Zone 3",
     pipeType: "HDPE High-Density Polyethylene",
     pipeAgeYears: 18,
     urgency: "LOW",
@@ -198,7 +198,7 @@ export function NRWScreen() {
                 >
                   <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: c.fill }} />
-                    <p className="text-xs font-bold text-slate-900">Zone {z.id} · {z.name}</p>
+                    <p className="text-xs font-bold text-slate-900">Zone {z.id}</p>
                   </div>
                   <div className="space-y-1.5 text-[11px]">
                     {[
@@ -240,7 +240,7 @@ export function NRWScreen() {
                     >
                       <p className="text-[10px] font-bold text-slate-600">Z{String(zid).padStart(2,"0")}</p>
                       <p className="text-lg font-bold font-mono mt-0.5" style={{ color: c.text }}>{z.nrw}%</p>
-                      <p className="text-[9px] text-slate-500 truncate mt-0.5">{z.name}</p>
+                      <p className="text-[9px] text-slate-400 font-mono mt-0.5">Zone {zid}</p>
                       {z.nrw > 20 && (
                         <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
                           className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500" />
@@ -266,7 +266,7 @@ export function NRWScreen() {
                   <span className="text-xs font-bold text-slate-400 w-5 flex-shrink-0">#{i+1}</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1.5">
-                      <p className="text-xs font-semibold text-slate-800">Zone {z.id} · {z.name}</p>
+                      <p className="text-xs font-semibold text-slate-800">Zone {z.id}</p>
                       <span className="font-mono text-xs font-bold" style={{ color: c.text }}>{z.nrw}%</span>
                     </div>
                     <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">

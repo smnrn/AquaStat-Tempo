@@ -156,7 +156,7 @@ export async function getZoneSummary(): Promise<ZoneSummary[]> {
 
     return {
       id: z.location_id,
-      name: z.service_zone_name.replace(/^Zone 0/, 'Zone '),
+      name: `Zone ${z.location_id}`,
       consumption,
       nrw: Math.round(nrw * 10) / 10,
       accounts,
@@ -377,14 +377,14 @@ export async function getTopAccounts(): Promise<TopAccount[]> {
 
   const result = await query<{
     account_id: string;
-    service_zone_name: string;
+    location_id: number;
     customer_class_snapshot: string;
     monthly: string;
     bill: string;
   }>(
     `SELECT
        c.account_id,
-       l.service_zone_name,
+       l.location_id,
        b.customer_class_snapshot,
        ROUND(SUM(b.billed_volume_m3))::text AS monthly,
        ROUND(SUM(b.bill_amount_php))::text AS bill
@@ -392,7 +392,7 @@ export async function getTopAccounts(): Promise<TopAccount[]> {
      JOIN dim_customer c ON b.customer_id = c.customer_id
      JOIN dim_location l ON b.location_id = l.location_id
      WHERE b.billmonth = $1
-     GROUP BY c.account_id, l.service_zone_name, b.customer_class_snapshot
+     GROUP BY c.account_id, l.location_id, b.customer_class_snapshot
      ORDER BY SUM(b.billed_volume_m3) DESC
      LIMIT 5;`,
     [latestBm]
@@ -400,7 +400,7 @@ export async function getTopAccounts(): Promise<TopAccount[]> {
 
   return result.rows.map((r) => ({
     id: r.account_id,
-    zone: r.service_zone_name.replace(/^Zone 0/, 'Zone '),
+    zone: `Zone ${r.location_id}`,
     class: r.customer_class_snapshot,
     monthly: Math.round(parseFloat(r.monthly)),
     bill: Math.round(parseFloat(r.bill)),
@@ -616,36 +616,37 @@ export async function getHeatmapData(): Promise<{ months: string[]; data: Heatma
 
   // Get consumption per zone per month
   const result = await query<{
-    service_zone_name: string;
+    location_id: number;
     billmonth: string;
     consumption: string;
   }>(
     `SELECT
-       l.service_zone_name,
+       l.location_id,
        b.billmonth,
        ROUND(SUM(b.billed_volume_m3))::text AS consumption
      FROM fact_billing b
      JOIN dim_location l ON b.location_id = l.location_id
      WHERE b.billmonth = ANY($1)
        AND l.is_virtual_zone = false
-     GROUP BY l.service_zone_name, b.billmonth
-     ORDER BY l.service_zone_name, SUBSTRING(b.billmonth FROM 3 FOR 2)::int, SUBSTRING(b.billmonth FROM 1 FOR 2)::int;`,
+     GROUP BY l.location_id, b.billmonth
+     ORDER BY l.location_id, SUBSTRING(b.billmonth FROM 3 FOR 2)::int, SUBSTRING(b.billmonth FROM 1 FOR 2)::int;`,
     [months]
   );
 
   // Build map: zone → { billmonth → consumption }
   const zoneMap = new Map<string, Map<string, number>>();
   for (const row of result.rows) {
-    if (!zoneMap.has(row.service_zone_name)) {
-      zoneMap.set(row.service_zone_name, new Map());
+    const zoneKey = `Zone ${row.location_id}`;
+    if (!zoneMap.has(zoneKey)) {
+      zoneMap.set(zoneKey, new Map());
     }
-    zoneMap.get(row.service_zone_name)!.set(row.billmonth, Math.round(parseFloat(row.consumption)));
+    zoneMap.get(zoneKey)!.set(row.billmonth, Math.round(parseFloat(row.consumption)));
   }
 
   const data: HeatmapRow[] = [];
   for (const [zone, bmMap] of zoneMap) {
     data.push({
-      zone: zone.replace(/^Zone 0/, 'Zone '),
+      zone,
       values: months.map((bm) => bmMap.get(bm) ?? 0),
     });
   }

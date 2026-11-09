@@ -8,7 +8,7 @@ import {
   Shield, ArrowUpRight, ArrowDownRight, CheckCircle2, AlertCircle,
   Filter, Calendar, FileText, Database,
   Sun, Cloud, CloudRain, CloudLightning, MapPin, Activity,
-  CheckCheck, Cpu, X, Scale, ArrowRight, DollarSign, Users, Sparkles, HelpCircle,
+  Check, CheckCheck, Cpu, X, Scale, ArrowRight, DollarSign, Users, Sparkles, HelpCircle,
   Copy, Sliders, TrendingDown, Layers, MessageSquare, PenTool, LogOut
 } from "lucide-react"
 import {
@@ -86,7 +86,7 @@ const KMEANS_CLUSTERS_DATA = [
       monetaryScore: "3/5 · Subsidized Lifeline",
       monetaryPct: 58
     },
-    profileDescription: "Core single-family domestic connections spread across 20 Tabaco barangays. Demonstrates rigid morning (06:00-08:00) and evening (18:00-20:00) diurnal peaks with high bill compliance.",
+    profileDescription: "Core single-family domestic connections spread across 21 service zones. Demonstrates rigid morning (06:00-08:00) and evening (18:00-20:00) diurnal peaks with high bill compliance.",
     prescriptivePolicy: "Maintain LWUA-mandated subsidized lifeline tariff for 0–10 m³ blocks. Trigger automated SMS leak advisories when household billing spikes >30% over 3-month rolling median.",
     riskFlag: "Hydraulic vulnerability: Rapid pressure drops during evening peak hours in elevated zones (Zones 2, 7, 15)."
   },
@@ -195,7 +195,19 @@ export function DescriptiveScreen() {
   const [matrixView, setMatrixView] = useState<"line" | "heatmap">("line")
   const [lineScope, setLineScope] = useState<"top5" | "all" | "single">("top5")
   const [selectedFocusZone, setSelectedFocusZone] = useState<string>("")
+  const [isZoneDropdownOpen, setIsZoneDropdownOpen] = useState(false)
+  const zoneDropdownRef = useRef<HTMLDivElement>(null)
   const classes = ["All", "Residential", "Commercial", "Government", "Semi-Commercial"]
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (zoneDropdownRef.current && !zoneDropdownRef.current.contains(e.target as Node)) {
+        setIsZoneDropdownOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
 
   const totalBilled = CUSTOMER_CLASS.reduce((s, c) => s + c.value, 0) || 1
 
@@ -213,13 +225,73 @@ export function DescriptiveScreen() {
     dimmed: activeClass !== "All" && c.name !== activeClass,
   }))
 
-  // Heatmap: scale zone values by class share when a class is active
-  const filteredHeatmap = activeClass === "All"
+  // Helper to strictly sanitize any zone name to "Zone [Number]" for privacy & anonymity
+  const cleanZoneLabel = (zName: string): string => {
+    const numMatch = zName.match(/(?:zone|z)?\s*0*(\d+)/i)
+    if (numMatch && parseInt(numMatch[1], 10) >= 1 && parseInt(numMatch[1], 10) <= 21) {
+      return `Zone ${parseInt(numMatch[1], 10)}`
+    }
+    const reverseMap: Record<string, string> = {
+      "tabaco center": "Zone 1",
+      "panal": "Zone 2",
+      "magallanes": "Zone 3",
+      "rawis": "Zone 4",
+      "san roque": "Zone 4",
+      "quinartisan": "Zone 5",
+      "cormidal": "Zone 5",
+      "tagas": "Zone 6",
+      "sagrada": "Zone 7",
+      "tayhi": "Zone 8",
+      "tula-tula grande": "Zone 9",
+      "bombon": "Zone 9",
+      "tula-tula pequeno": "Zone 10",
+      "tula-tula pequeño": "Zone 10",
+      "baranghawon": "Zone 10",
+      "san lorenzo": "Zone 11",
+      "san carlos": "Zone 11",
+      "hacienda": "Zone 12",
+      "basud": "Zone 12",
+      "banao": "Zone 13",
+      "san vicente": "Zone 13",
+      "salvacion": "Zone 14",
+      "quinastillohan": "Zone 14",
+      "quinastillojan": "Zone 14",
+      "sto. cristo": "Zone 15",
+      "sto cristo": "Zone 15",
+      "bonga": "Zone 15",
+      "gogon": "Zone 16",
+      "buhian": "Zone 16",
+      "buang": "Zone 17",
+      "arimbay": "Zone 17",
+      "san antonio": "Zone 17",
+      "sulong": "Zone 18",
+      "mariroc": "Zone 18",
+      "pigcale": "Zone 19",
+      "pinagbobong": "Zone 19",
+      "bognabong": "Zone 20",
+      "bogñabong": "Zone 20",
+      "fatima": "Zone 20",
+      "san juan": "Zone 21"
+    }
+    const lower = zName.toLowerCase()
+    for (const [k, v] of Object.entries(reverseMap)) {
+      if (lower.includes(k)) return v
+    }
+    return zName
+  }
+
+  // Heatmap: scale zone values by class share when a class is active and clean zone labels
+  const rawHeatmap = activeClass === "All"
     ? HEATMAP_DATA
     : HEATMAP_DATA.map(row => ({
         ...row,
         values: row.values.map(v => Math.round(v * CLASS_SHARE[activeClass])),
       }))
+
+  const filteredHeatmap = rawHeatmap.map(row => ({
+    ...row,
+    zone: cleanZoneLabel(row.zone),
+  }))
 
   const ZONE_PALETTE: Record<string, string> = {
     "Zone 01": "#2563EB", "Zone 1": "#2563EB",
@@ -509,19 +581,43 @@ export function DescriptiveScreen() {
 
               {/* Single Zone Dropdown when single mode active */}
               {lineScope === "single" && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 relative" ref={zoneDropdownRef}>
                   <span className="text-xs text-slate-500 font-medium">Select Zone:</span>
-                  <select
-                    value={activeFocusZone}
-                    onChange={(e) => setSelectedFocusZone(e.target.value)}
-                    className="text-xs font-semibold bg-white border border-slate-300 rounded-md px-2.5 py-1 text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#0038A8]"
+                  <button
+                    type="button"
+                    onClick={() => setIsZoneDropdownOpen(prev => !prev)}
+                    className="flex items-center justify-between gap-2 text-xs font-semibold bg-white border border-slate-300 hover:border-[#0038A8] rounded-md px-2.5 py-1 text-slate-800 shadow-2xs focus:outline-none focus:ring-1 focus:ring-[#0038A8] transition-all cursor-pointer min-w-[96px]"
                   >
-                    {filteredHeatmap.map(row => (
-                      <option key={row.zone} value={row.zone}>
-                        {row.zone}
-                      </option>
-                    ))}
-                  </select>
+                    <span>{activeFocusZone}</span>
+                    <ChevronDown size={13} className={`text-slate-400 transition-transform duration-150 ${isZoneDropdownOpen ? "rotate-180" : ""}`} />
+                  </button>
+
+                  {/* Guaranteed downward-opening custom menu */}
+                  {isZoneDropdownOpen && (
+                    <div className="absolute top-full right-0 sm:left-[80px] sm:right-auto mt-1.5 z-50 bg-white border border-slate-200 rounded-lg shadow-xl w-36 max-h-56 overflow-y-auto py-1">
+                      {filteredHeatmap.map(row => {
+                        const isSelected = row.zone === activeFocusZone
+                        return (
+                          <button
+                            key={row.zone}
+                            type="button"
+                            onClick={() => {
+                              setSelectedFocusZone(row.zone)
+                              setIsZoneDropdownOpen(false)
+                            }}
+                            className={`w-full text-left px-3 py-1.5 text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
+                              isSelected
+                                ? "bg-[#0038A8] text-white font-bold"
+                                : "text-slate-700 hover:bg-blue-50 hover:text-[#0038A8]"
+                            }`}
+                          >
+                            <span>{row.zone}</span>
+                            {isSelected && <Check size={12} className="text-white flex-shrink-0" />}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -762,8 +858,8 @@ export function DescriptiveScreen() {
             <span className="text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
               Davies-Bouldin: 0.741
             </span>
-            <span className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
-              26,720 Active Accounts Profiled
+            <span className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full" title="26,720 cumulative accounts profiled in 9-year dataset (19,702 active billed in current billing period)">
+              26,720 Accounts Profiled (19,702 Active Billed)
             </span>
           </div>
         </div>

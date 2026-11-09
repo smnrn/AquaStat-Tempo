@@ -214,8 +214,8 @@ export async function getZonalNrwData(): Promise<ZonalNrwItem[]> {
   return res.rows.map((r, idx) => ({
     locationId: r.location_id,
     zoneCode: r.zone_code,
-    serviceZoneName: r.service_zone_name.replace(/^Zone 0/, 'Zone '),
-    barangayName: r.barangay_name,
+    serviceZoneName: `Zone ${r.location_id}`,
+    barangayName: `Zone ${r.location_id}`,
     year: r.year,
     monthNumber: r.month_number,
     producedVolumeM3: r.produced_volume_m3,

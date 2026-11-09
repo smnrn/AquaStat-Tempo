@@ -129,7 +129,7 @@ export function ExportScreen() {
     },
     {
       label: "LWUA NRW Compliance Milestone",
-      text: "Board Resolution Compliance Note: System NRW at 28.0% exceeds the 20.0% LWUA threshold. Acoustic leak sweeps in Panal-Poblacion DMA successfully recovered an estimated 4.2% physical losses. Field inspection of Cluster 4 delinquent accounts scheduled for next cycle."
+      text: "Board Resolution Compliance Note: System NRW at 28.0% exceeds the 20.0% LWUA threshold. Acoustic leak sweeps in Zone 2 DMA successfully recovered an estimated 4.2% physical losses. Field inspection of Cluster 4 delinquent accounts scheduled for next cycle."
     },
     {
       label: "Pumping Dispatch & Engineering Caveat",
@@ -152,7 +152,7 @@ Tabaco City Water District · Department of Operations & Analytics
 ======================================================================
 Document: ${rt?.title || "Executive Briefing"}
 Reporting Period: ${startDate} to ${endDate}
-Geographic Scope: ${zones === "all" ? "All 20 Service Zones" : zones.toUpperCase()}
+Geographic Scope: ${zones === "all" ? "All 21 Service Zones" : zones.toUpperCase()}
 Report Signatory: ${signatory} (${designation})
 Generated On: ${new Date().toLocaleDateString("en-PH", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} at ${new Date().toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" })} PHT
 
@@ -190,13 +190,13 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
     lines.push(`"Authorized Signatory","${signatory} (${designation})"`)
     lines.push(`"Generated At","${new Date().toLocaleString("en-PH")}"`)
     lines.push("")
-    lines.push(`"--- 20 SERVICE ZONES WATER AUDIT DATA ---"`)
-    lines.push(`"Zone ID","Zone Name","Barangay Coverage","Accounts","Monthly Demand (m3)","Billed Consumption (m3)","NRW %","Status","Pressure (psi)"`)
+    lines.push(`"--- 21 SERVICE ZONES WATER AUDIT DATA ---"`)
+    lines.push(`"Zone ID","Zone Name","DMA Identifier","Accounts","Monthly Demand (m3)","Billed Consumption (m3)","NRW %","Status","Pressure (psi)"`)
 
     ZONES.forEach(z => {
-      const barangays = (ZONE_BARANGAY_MAP[z.name] || []).join("; ")
+      const dmaCode = `DMA ${String(z.id).padStart(2, '0')}`
       const billed = Math.round(z.demand * (1 - z.nrw / 100))
-      lines.push(`"${z.id}","${z.name}","${barangays}","${z.accounts}","${z.demand}","${billed}","${z.nrw}%","${z.status}","${z.pressure}"`)
+      lines.push(`"${z.id}","${z.name}","${dmaCode}","${z.accounts}","${z.demand}","${billed}","${z.nrw}%","${z.status}","${z.pressure}"`)
     })
 
     lines.push("")
@@ -347,8 +347,8 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
               className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:outline-none focus:border-[#0038A8] focus:ring-2 focus:ring-[#0038A8]/10 transition-all">
               <option value="all">All 21 Zones</option>
               <option value="critical">Critical Zones Only (6)</option>
-              <option value="zone1">Zone 1 (Tabaco Center)</option>
-              <option value="zone2">Zone 2 (Panal / Poblacion)</option>
+              <option value="zone1">Zone 1 (DMA 01)</option>
+              <option value="zone2">Zone 2 (DMA 02)</option>
               <option value="custom">Custom Selection…</option>
             </select>
           </div>
@@ -399,7 +399,7 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
             rows={3}
             value={notes}
             onChange={e => setNotes(e.target.value)}
-            placeholder="Type executive observations, operational caveats, or official board directives to be included with this export (e.g. 'Priority pipe rehabilitation authorized for Panal DMA in Q1 2026. Pre-fill elevated storage reservoirs during Night Off-Peak block.')..."
+            placeholder="Type executive observations, operational caveats, or official board directives to be included with this export (e.g. 'Priority pipe rehabilitation authorized for Zone 2 DMA in Q1 2026. Pre-fill elevated storage reservoirs during Night Off-Peak block.')..."
             className="w-full text-xs text-slate-800 border border-slate-200 rounded-lg p-3 bg-slate-50/70 focus:outline-none focus:border-[#0038A8] focus:ring-2 focus:ring-[#0038A8]/10 transition-all resize-y leading-relaxed"
           />
           {notes && (

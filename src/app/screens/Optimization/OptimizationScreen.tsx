@@ -58,7 +58,7 @@ const OPT_DEFAULT_FACILITIES = [
   },
   {
     id: "PS-BOOSTER-A",
-    name: "Booster Station A — Panal Intermediate",
+    name: "Booster Station A — Sector 2 Primary",
     station: "Booster Station A",
     type: "Deep Well (Submersible)" as const,
     capacityM3PerDay: 4500,
@@ -75,7 +75,7 @@ const OPT_DEFAULT_FACILITIES = [
   },
   {
     id: "PS-BOOSTER-B",
-    name: "Booster Station B — Buang High-Elevation",
+    name: "Booster Station B — Upland High-Elevation",
     station: "Booster Station B",
     type: "Deep Well (Submersible)" as const,
     capacityM3PerDay: 3200,
@@ -93,18 +93,18 @@ const OPT_DEFAULT_FACILITIES = [
 ]
 
 const OPT_DEFAULT_MCDA = [
-  { rank: 1, zone: "Zone 2 (Panal / Poblacion)",  topsisScore: 0.8420, priorityLevel: "CRITICAL" as const, nrwPct: 27.0, deficitM3: 4120, populationDensity: 5280, pipeAgeYears: 32, revenueLossPhp: 248000, rationedHours: 8,  recommendedAction: "Immediate pipe replacement & active sector pressure step-down (PRV-02)", estimatedRecoveryM3: 2678, tankerPriority: 1 },
-  { rank: 2, zone: "Zone 1 (Tabaco Center)",     topsisScore: 0.7810, priorityLevel: "CRITICAL" as const, nrwPct: 24.2, deficitM3: 3840, populationDensity: 4120, pipeAgeYears: 28, revenueLossPhp: 184000, rationedHours: 10, recommendedAction: "Pre-charge elevated booster storage & throttle commercial valves", estimatedRecoveryM3: 2496, tankerPriority: 2 },
-  { rank: 3, zone: "Zone 15 (Sto. Cristo)",      topsisScore: 0.6890, priorityLevel: "HIGH" as const,     nrwPct: 22.3, deficitM3: 3280, populationDensity: 3360, pipeAgeYears: 30, revenueLossPhp: 196000, rationedHours: 12, recommendedAction: "DMA flow acoustic leak sweep & auxiliary well pre-commissioning", estimatedRecoveryM3: 2132, tankerPriority: 3 },
-  { rank: 4, zone: "Zone 7 (Sagrada)",           topsisScore: 0.5420, priorityLevel: "HIGH" as const,     nrwPct: 19.8, deficitM3: 2640, populationDensity: 3720, pipeAgeYears: 26, revenueLossPhp: 142000, rationedHours: 14, recommendedAction: "Acoustic leak sweep & valve packing replacement", estimatedRecoveryM3: 1716, tankerPriority: 4 },
-  { rank: 5, zone: "Zone 20 (Fatima)",           topsisScore: 0.4180, priorityLevel: "MEDIUM" as const,   nrwPct: 20.4, deficitM3: 2180, populationDensity: 2540, pipeAgeYears: 24, revenueLossPhp: 115000, rationedHours: 16, recommendedAction: "Routine preventative maintenance & AMR meter calibration", estimatedRecoveryM3: 1417, tankerPriority: 5 },
-  { rank: 6, zone: "Zone 3 (Magallanes)",        topsisScore: 0.2640, priorityLevel: "LOW" as const,      nrwPct: 18.4, deficitM3: 1420, populationDensity: 3140, pipeAgeYears: 22, revenueLossPhp: 84000,  rationedHours: 24, recommendedAction: "Normal baseline 24-hour continuous supply maintained", estimatedRecoveryM3: 923,  tankerPriority: 6 },
+  { rank: 1, zone: "Zone 2 (DMA 02)",  topsisScore: 0.8420, priorityLevel: "CRITICAL" as const, nrwPct: 27.0, deficitM3: 4120, populationDensity: 5280, pipeAgeYears: 32, revenueLossPhp: 248000, rationedHours: 8,  recommendedAction: "Immediate pipe replacement & active sector pressure step-down (PRV-02)", estimatedRecoveryM3: 2678, tankerPriority: 1 },
+  { rank: 2, zone: "Zone 1 (DMA 01)",  topsisScore: 0.7810, priorityLevel: "CRITICAL" as const, nrwPct: 24.2, deficitM3: 3840, populationDensity: 4120, pipeAgeYears: 28, revenueLossPhp: 184000, rationedHours: 10, recommendedAction: "Pre-charge elevated booster storage & throttle commercial valves", estimatedRecoveryM3: 2496, tankerPriority: 2 },
+  { rank: 3, zone: "Zone 15 (DMA 15)", topsisScore: 0.6890, priorityLevel: "HIGH" as const,     nrwPct: 22.3, deficitM3: 3280, populationDensity: 3360, pipeAgeYears: 30, revenueLossPhp: 196000, rationedHours: 12, recommendedAction: "DMA flow acoustic leak sweep & auxiliary well pre-commissioning", estimatedRecoveryM3: 2132, tankerPriority: 3 },
+  { rank: 4, zone: "Zone 7 (DMA 07)",  topsisScore: 0.5420, priorityLevel: "HIGH" as const,     nrwPct: 19.8, deficitM3: 2640, populationDensity: 3720, pipeAgeYears: 26, revenueLossPhp: 142000, rationedHours: 14, recommendedAction: "Acoustic leak sweep & valve packing replacement", estimatedRecoveryM3: 1716, tankerPriority: 4 },
+  { rank: 5, zone: "Zone 20 (DMA 20)", topsisScore: 0.4180, priorityLevel: "MEDIUM" as const,   nrwPct: 20.4, deficitM3: 2180, populationDensity: 2540, pipeAgeYears: 24, revenueLossPhp: 115000, rationedHours: 16, recommendedAction: "Routine preventative maintenance & AMR meter calibration", estimatedRecoveryM3: 1417, tankerPriority: 5 },
+  { rank: 6, zone: "Zone 3 (DMA 03)",  topsisScore: 0.2640, priorityLevel: "LOW" as const,      nrwPct: 18.4, deficitM3: 1420, populationDensity: 3140, pipeAgeYears: 22, revenueLossPhp: 84000,  rationedHours: 24, recommendedAction: "Normal baseline 24-hour continuous supply maintained", estimatedRecoveryM3: 923,  tankerPriority: 6 },
 ]
 
 const OPT_DEFAULT_FP_RULES = [
   { ruleId: "FP-01", antecedents: ["Heat Index > 38°C", "Peak Midday Hour (12:00-14:00)"], consequents: ["Demand Spike > +25%", "Booster Station A Suction Pressure Drop"], support: "42.0%", confidence: "88.0%", lift: "2.10x", insight: "Elevated ambient heat index during peak midday hours reliably triggers suction pressure drops at Booster Station A due to concurrent commercial cooling and domestic showering." },
   { ruleId: "FP-02", antecedents: ["Rainfall > 80 mm / 24h", "Amihan Monsoon Season"], consequents: ["Raw Water Turbidity Spike", "Unbilled Storm Infiltration NRW"], support: "35.0%", confidence: "82.0%", lift: "2.34x", insight: "Intense tropical rainfall correlates with main pipeline storm infiltration in low-elevation sector 15-C, causing backflow pressure and billing variance." },
-  { ruleId: "FP-03", antecedents: ["Minimum Night Flow > 180%", "Off-Peak Tariff Window (01:00-04:00)"], consequents: ["Hidden Trunk Line Burst", "Zone NRW > 25%"], support: "28.0%", confidence: "79.0%", lift: "2.82x", insight: "Excessive night flow between 01:00 and 04:00 reliably flags undetected underground transmission ruptures along Panal and Sto. Cristo distribution mains." },
+  { ruleId: "FP-03", antecedents: ["Minimum Night Flow > 180%", "Off-Peak Tariff Window (01:00-04:00)"], consequents: ["Hidden Trunk Line Burst", "Zone NRW > 25%"], support: "28.0%", confidence: "79.0%", lift: "2.82x", insight: "Excessive night flow between 01:00 and 04:00 reliably flags undetected underground transmission ruptures along Zone 2 and Zone 15 distribution mains." },
   { ruleId: "FP-04", antecedents: ["Pump Efficiency < 75%", "Operating Hours > 22h / day"], consequents: ["Specific Energy > 0.55 kWh/m³", "Motor Thermodynamic Overheating"], support: "24.0%", confidence: "74.0%", lift: "1.95x", insight: "Continuous unoptimized pumping beyond allowable thermal duty cycles leads to accelerated thermodynamic degradation and elevated power tariffs." }
 ]
 

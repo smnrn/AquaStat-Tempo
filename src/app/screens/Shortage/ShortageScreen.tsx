@@ -190,7 +190,7 @@ export function ShortageScreen() {
           <div className="space-y-3">
             {[
               {
-                name: "Mayon Mountain Gravity Springs (Pinagbobong & Buang)",
+                name: "Mayon Mountain Gravity Spring Sources",
                 type: "Natural Gravity Spring Flow",
                 capacity: "1,800 m³/day",
                 sharePct: 11.6,
@@ -201,18 +201,18 @@ export function ShortageScreen() {
                 color: "#10B981"
               },
               {
-                name: "San Vicente Main Pumping Station PS-01",
+                name: "TCWD Main Pumping Station PS-01",
                 type: "Submersible Deep Well (60 HP)",
                 capacity: "6,000 m³/day",
                 sharePct: 38.7,
                 powerCost: "₱6.20–₱11.80 / kWh (TOU)",
                 specificEnergy: "0.38 kWh/m³",
                 status: "Duty Pump Running",
-                note: "Primary base-load extraction supplying Tabaco Central & Poblacion",
+                note: "Primary base-load extraction supplying Zone 1 & central grid",
                 color: "#0038A8"
               },
               {
-                name: "Booster Station A — Panal Intermediate",
+                name: "Booster Station A — Sector 2 Primary",
                 type: "Deep Well & Intermediate Booster",
                 capacity: "4,500 m³/day",
                 sharePct: 29.0,
@@ -223,7 +223,7 @@ export function ShortageScreen() {
                 color: "#3B82F6"
               },
               {
-                name: "Booster Station B — Buang High-Elevation",
+                name: "Booster Station B — Upland High-Elevation",
                 type: "High-Head Multi-Stage Booster",
                 capacity: "3,200 m³/day",
                 sharePct: 20.7,
@@ -285,7 +285,7 @@ export function ShortageScreen() {
               },
               {
                 id: "RES-02",
-                name: "Panal Ground Balancing Tank",
+                name: "Sector 2 Ground Balancing Tank",
                 capacityM3: 3800,
                 currentM3: 3496,
                 levelPct: 92,
@@ -296,7 +296,7 @@ export function ShortageScreen() {
               },
               {
                 id: "RES-03",
-                name: "Buang Mountain Break-Pressure Tank",
+                name: "Upland Mountain Break-Pressure Tank",
                 capacityM3: 1200,
                 currentM3: 936,
                 levelPct: 78,

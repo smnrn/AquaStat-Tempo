@@ -51,12 +51,11 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
   const filteredZones = filterQuery.trim() === ""
     ? ZONES
     : ZONES.filter(z => {
-        const bg = ZONE_BARANGAY_MAP[z.id] || ""
         const q = filterQuery.toLowerCase()
         return (
           z.name.toLowerCase().includes(q) ||
           `zone ${z.id}`.toLowerCase().includes(q) ||
-          bg.toLowerCase().includes(q)
+          `z${z.id}`.toLowerCase().includes(q)
         )
       })
 
@@ -74,7 +73,7 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
             title="View hardware telemetry diagnostics, packet drop rates, and sensor gap timeline"
           >
             <Radio size={13} className="text-emerald-600 animate-pulse" />
-            <span>Telemetry (96.2%)</span>
+            <span>Telemetry ({TELEMETRY_SUMMARY.overallConfidence}%)</span>
           </button>
           <div className="relative max-w-xs w-full">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -82,7 +81,7 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
               type="text"
               value={filterQuery}
               onChange={e => setFilterQuery(e.target.value)}
-              placeholder="Filter barangay (e.g. Panal, Tagas, San Roque)..."
+              placeholder="Filter by zone (e.g. Zone 1, Zone 2)..."
               className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#0038A8] focus:ring-2 focus:ring-[#0038A8]/10 transition-all shadow-2xs"
             />
           </div>
@@ -91,7 +90,6 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
 
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-3">
         {filteredZones.map(z => {
-          const barangayName = ZONE_BARANGAY_MAP[z.id] || z.name
           const telemetry = ZONE_TELEMETRY.find(t => t.zoneId === z.id)
           return (
             <motion.div key={z.id}
@@ -106,8 +104,8 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
             >
               <div className="flex items-start justify-between mb-2">
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Zone {String(z.id).padStart(2,"0")}</span>
-                  <p className="text-xs font-semibold text-slate-800 mt-0.5 leading-tight">{barangayName}</p>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">DMA {String(z.id).padStart(2,"0")}</span>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5 leading-tight">Zone {String(z.id).padStart(2,"0")}</p>
                 </div>
                 <StatusBadge status={z.status} />
               </div>
@@ -138,7 +136,7 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
           <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#0038A8]/3">
             <div>
               <h3 className="text-sm font-bold text-slate-900">
-                Zone {selectedZone.id} — {ZONE_BARANGAY_MAP[selectedZone.id] || selectedZone.name} · Detailed Drill-Down
+                Zone {selectedZone.id} (DMA {String(selectedZone.id).padStart(2, "0")}) · Detailed Operational Drill-Down
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">{selectedZone.accounts.toLocaleString()} connections · Pop. {selectedZone.population.toLocaleString()}</p>
             </div>

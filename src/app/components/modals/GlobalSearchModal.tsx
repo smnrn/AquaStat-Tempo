@@ -87,7 +87,7 @@ export function SearchPaletteModal({
               setSelectedIndex(0)
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Type zone, barangay (e.g. Panal, Tagas), module, or algorithm…"
+            placeholder="Type zone (e.g. Zone 1, Zone 2), module, or algorithm…"
             className="w-full text-sm bg-transparent border-none focus:outline-none text-slate-800 placeholder-slate-400 font-medium"
           />
           {query ? (
@@ -113,7 +113,7 @@ export function SearchPaletteModal({
             <div className="py-12 text-center text-slate-400 text-xs">
               <Database className="w-8 h-8 mx-auto text-slate-300 mb-2" />
               <p className="font-semibold text-slate-600">No matching records found</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Try searching &quot;Panal&quot;, &quot;Optimization&quot;, &quot;LSTM&quot;, or &quot;Zone 1&quot;</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Try searching &quot;Zone 2&quot;, &quot;Optimization&quot;, &quot;LSTM&quot;, or &quot;Zone 1&quot;</p>
             </div>
           ) : (
             filtered.map((item, idx) => (
