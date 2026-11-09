@@ -43,7 +43,7 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
     setTimeout(() => {
       setIsPinging(false)
       toast.success("Telemetry Handshake Broadcast Complete", {
-        description: "19/20 field gateways responded within SLA (avg round-trip: 1,420 ms). Zone 20 queued for manual optical retry."
+        description: "20/21 field gateways responded within SLA (avg round-trip: 1,420 ms). Zone 20 queued for manual optical retry."
       })
     }, 1100)
   }
@@ -53,7 +53,7 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
     lines.push(`"TABACO CITY WATER DISTRICT - AQUASTAT DSS TELEMETRY HEALTH AUDIT"`)
     lines.push(`"Generated At","${new Date().toLocaleString("en-PH")}"`)
     lines.push(`"System Confidence","${TELEMETRY_SUMMARY.overallConfidence}%"`)
-    lines.push(`"Live Nodes","${TELEMETRY_SUMMARY.liveNodes} / 20"`)
+    lines.push(`"Live Nodes","${TELEMETRY_SUMMARY.liveNodes} / ${ZONE_TELEMETRY.length}"`)
     lines.push(`"Imputed Nodes","${TELEMETRY_SUMMARY.imputedNodes}"`)
     lines.push(`"Offline Nodes","${TELEMETRY_SUMMARY.offlineNodes}"`)
     lines.push("")
@@ -74,7 +74,7 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
     URL.revokeObjectURL(url)
 
     toast.success("Telemetry Audit Log Downloaded", {
-      description: "Full 20-zone sensor latency and packet compliance report exported as CSV."
+      description: "Full 21-zone sensor latency and packet compliance report exported as CSV."
     })
   }
 
@@ -143,7 +143,7 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
               <div className="flex items-baseline gap-2">
                 <span className="text-2xl font-black text-slate-800 font-mono tracking-tight">
                   {TELEMETRY_SUMMARY.liveNodes}
-                  <span className="text-sm font-semibold text-slate-400">/20</span>
+                  <span className="text-sm font-semibold text-slate-400">/{ZONE_TELEMETRY.length}</span>
                 </span>
                 <span className="text-[10px] text-blue-600 font-semibold">
                   Live Stream
@@ -233,19 +233,37 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
             <div className="flex items-center gap-2">
               <span className="text-xs font-semibold text-slate-600">Filter Status:</span>
               <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs shadow-2xs">
-                {(["ALL", "LIVE", "IMPUTED", "OFFLINE"] as const).map(s => (
-                  <button
-                    key={s}
-                    onClick={() => setFilterStatus(s)}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-                      filterStatus === s
-                        ? "bg-[#0038A8] text-white shadow-2xs"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    {s === "ALL" ? "All (20)" : s === "LIVE" ? "Live (17)" : s === "IMPUTED" ? "Imputed (2)" : "Offline (1)"}
-                  </button>
-                ))}
+                {(["ALL", "LIVE", "IMPUTED", "OFFLINE"] as const).map(s => {
+                  const count = s === "ALL"
+                    ? ZONE_TELEMETRY.length
+                    : s === "LIVE"
+                    ? ZONE_TELEMETRY.filter(z => z.status === "LIVE").length
+                    : s === "IMPUTED"
+                    ? ZONE_TELEMETRY.filter(z => z.status === "IMPUTED").length
+                    : ZONE_TELEMETRY.filter(z => z.status === "OFFLINE").length
+
+                  const label = s === "ALL"
+                    ? `All (${count})`
+                    : s === "LIVE"
+                    ? `Live (${count})`
+                    : s === "IMPUTED"
+                    ? `Imputed (${count})`
+                    : `Offline (${count})`
+
+                  return (
+                    <button
+                      key={s}
+                      onClick={() => setFilterStatus(s)}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
+                        filterStatus === s
+                          ? "bg-[#0038A8] text-white shadow-2xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -261,7 +279,7 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
             </div>
           </div>
 
-          {/* 20 Service Zones Sensor Health Ledger */}
+          {/* 21 Service Zones Sensor Health Ledger */}
           <div className="space-y-2.5">
             {filteredZones.map(zone => {
               const isLive = zone.status === "LIVE"

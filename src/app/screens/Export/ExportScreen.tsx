@@ -71,7 +71,7 @@ const REPORT_PREVIEWS: Record<string, { title: string; body: ReactNode }> = {
         September 2025 consumption: <span className="font-semibold text-[#0038A8]">193,748 m³</span> (+1.1% MoM).
         Total billed revenue: <span className="font-semibold">₱5,184,230</span>. Average revenue per account: ₱194.
         Pump schedule adherence: <span className="font-semibold text-emerald-600">91.4%</span>.<br /><br />
-        Active service connections: 26,720 across 20 zones.
+        Active service connections: 26,720 across 21 zones.
         Three pressure alerts logged in Zone 7 (resolved within SLA).
         No supply disruptions exceeding 4 hours were recorded.
         LP optimization saved <span className="font-semibold text-emerald-600">₱84,350</span> in pump energy costs.
@@ -82,7 +82,7 @@ const REPORT_PREVIEWS: Record<string, { title: string; body: ReactNode }> = {
     title: "AquaStat DSS · Custom Query Audit Export — Tabaco City Water District",
     body: (
       <>
-        Audit scope: All 20 service zones, Jan–Sep 2025. Records queried:{" "}
+        Audit scope: All 21 service zones, Jan–Sep 2025. Records queried:{" "}
         <span className="font-semibold">217,440 billing transactions</span>, 8,760 hourly meter readings,
         and 1,247 maintenance work orders.<br /><br />
         Data integrity check: <span className="font-semibold text-emerald-600">99.8% complete</span> (427 missing meter reads in Zone 11 — flagged for field verification).
@@ -345,7 +345,7 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
             <label className="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wide">Service Zones</label>
             <select value={zones} onChange={e => setZones(e.target.value)}
               className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:outline-none focus:border-[#0038A8] focus:ring-2 focus:ring-[#0038A8]/10 transition-all">
-              <option value="all">All 20 Zones</option>
+              <option value="all">All 21 Zones</option>
               <option value="critical">Critical Zones Only (6)</option>
               <option value="zone1">Zone 1 (Tabaco Center)</option>
               <option value="zone2">Zone 2 (Panal / Poblacion)</option>
