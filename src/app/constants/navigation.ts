@@ -77,10 +77,10 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   { id: "zone-21", title: "Zone 21 (DMA 21)", category: "Service Zone / DMA", subtitle: "High-volume extraction sector · 13.8% NRW · 850 accounts · Pop: 3,570", screen: "zones", badge: "Normal Zone", zoneId: 21 },
 
   // Water Production & Pumping Stations
-  { id: "fac-main",  title: "TCWD Main Pumping Station (PS-01)", category: "Production Facility", subtitle: "Rated: 120,000 m³/day · Primary deep well intake grid", screen: "optimization", badge: "Active Station" },
-  { id: "fac-boost", title: "Booster Station A — Sector 2 Primary", category: "Production Facility", subtitle: "Rated: 65,000 m³/day · Pressure regulator for Zone 1 & 2", screen: "optimization", badge: "Active Station" },
-  { id: "fac-buang", title: "Booster Station B — Upland High-Elevation", category: "Production Facility", subtitle: "Rated: 45,000 m³/day · High elevation pump for Zone 20", screen: "optimization", badge: "Active Station" },
-  { id: "fac-aux",   title: "Sector 15 Auxiliary Well & Pump", category: "Production Facility", subtitle: "Rated: 35,000 m³/day · Standby drought reserve facility", screen: "shortage", badge: "Standby Well" },
+  { id: "fac-pmp06", title: "San Antonio no. 2 Pumping Station (PMP-06)", category: "Production Facility", subtitle: "Rated: 3,747 m³/day · Primary deep well feed to Karangahan/Poblacion", screen: "optimization", badge: "Active Station" },
+  { id: "fac-pmp05", title: "San Antonio no. 1 Pumping Station (PMP-05)", category: "Production Facility", subtitle: "Rated: 2,838 m³/day · Central distribution trunk line feed", screen: "optimization", badge: "Active Station" },
+  { id: "fac-pmp02", title: "Karangahan Pumping Station (PMP-02)", category: "Production Facility", subtitle: "Rated: 2,471 m³/day · Karangahan Blvd spine supplying Panal, Bombon, Tayhi", screen: "optimization", badge: "Active Station" },
+  { id: "fac-spr02", title: "San Isidro (Boring) Spring (SPR-02)", category: "Production Facility", subtitle: "Rated: 3,197 m³/day · Upland gravity flow at ₱0.00/kWh zero power cost", screen: "shortage", badge: "Gravity Spring" },
 
   // Core Algorithms & Models (Academic & Operational transparency)
   { id: "algo-sarima", title: "SARIMA (2,1,1)×(1,1,1)₁₂ Seasonal Demand Model", category: "Algorithm / Model", subtitle: "Monthly cyclical demand forecasting with 95% confidence bounds", screen: "predictive", badge: "Algorithm" },

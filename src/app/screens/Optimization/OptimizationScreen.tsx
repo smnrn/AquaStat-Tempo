@@ -39,58 +39,151 @@ const OPT_DEFAULT_TARIFFS = [
 ]
 
 const OPT_DEFAULT_FACILITIES = [
-  {
-    id: "PS-MAIN-01",
-    name: "San Vicente Main Pumping Station (Deep Well)",
-    station: "Main Pump Station",
-    type: "Deep Well (Submersible)" as const,
-    capacityM3PerDay: 6000,
-    energyKwhPerM3: 0.38,
-    blocks: [
-      { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 5.5, optimizedHours: 5.8, currentCostPhp: 248000, optimizedCostPhp: 261500, savingsPct: -5.4, dispatchedVolumeM3: 2900 },
-      { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 5.8, optimizedHours: 4.8, currentCostPhp: 358000, optimizedCostPhp: 296300, savingsPct: 17.2, dispatchedVolumeM3: 2400 },
-      { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 5.2, optimizedHours: 4.5, currentCostPhp: 321000, optimizedCostPhp: 277800, savingsPct: 13.5, dispatchedVolumeM3: 2250 },
-      { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 4.0, optimizedHours: 2.2, currentCostPhp: 344000, optimizedCostPhp: 189200, savingsPct: 45.0, dispatchedVolumeM3: 1100 }
-    ],
-    totalCurrentCostPhp: 1271000,
-    totalOptimizedCostPhp: 1024800,
-    totalSavingsPhp: 246200
-  },
-  {
-    id: "PS-BOOSTER-A",
-    name: "Booster Station A — Sector 2 Primary",
-    station: "Booster Station A",
-    type: "Deep Well (Submersible)" as const,
-    capacityM3PerDay: 4500,
-    energyKwhPerM3: 0.44,
-    blocks: [
-      { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 4.8, optimizedHours: 5.6, currentCostPhp: 188000, optimizedCostPhp: 219300, savingsPct: -16.6, dispatchedVolumeM3: 2100 },
-      { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 5.5, optimizedHours: 4.4, currentCostPhp: 295000, optimizedCostPhp: 236000, savingsPct: 20.0, dispatchedVolumeM3: 1650 },
-      { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 5.0, optimizedHours: 4.2, currentCostPhp: 268000, optimizedCostPhp: 225100, savingsPct: 16.0, dispatchedVolumeM3: 1575 },
-      { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 3.8, optimizedHours: 2.0, currentCostPhp: 283000, optimizedCostPhp: 148900, savingsPct: 47.4, dispatchedVolumeM3: 750 }
-    ],
-    totalCurrentCostPhp: 1034000,
-    totalOptimizedCostPhp: 829300,
-    totalSavingsPhp: 204700
-  },
-  {
-    id: "PS-BOOSTER-B",
-    name: "Booster Station B — Upland High-Elevation",
-    station: "Booster Station B",
-    type: "Deep Well (Submersible)" as const,
-    capacityM3PerDay: 3200,
-    energyKwhPerM3: 0.52,
-    blocks: [
-      { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 4.2, optimizedHours: 5.0, currentCostPhp: 164000, optimizedCostPhp: 195200, savingsPct: -19.0, dispatchedVolumeM3: 1600 },
-      { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 5.2, optimizedHours: 4.0, currentCostPhp: 278000, optimizedCostPhp: 213800, savingsPct: 23.1, dispatchedVolumeM3: 1280 },
-      { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 4.8, optimizedHours: 3.8, currentCostPhp: 256000, optimizedCostPhp: 203100, savingsPct: 20.8, dispatchedVolumeM3: 1216 },
-      { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 3.5, optimizedHours: 1.8, currentCostPhp: 245600, optimizedCostPhp: 126300, savingsPct: 48.6, dispatchedVolumeM3: 576 }
-    ],
-    totalCurrentCostPhp: 943600,
-    totalOptimizedCostPhp: 738400,
-    totalSavingsPhp: 205200
-  }
-]
+    {
+      id: "PMP-06",
+      name: "San Antonio no. 2 Pumping Station (Brgy. San Antonio)",
+      station: "San Antonio no. 2",
+      scheduleBadge: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+      type: "Deep Well (Submersible)" as const,
+      capacityM3PerDay: 3746.97,
+      energyKwhPerM3: 0.39,
+      blocks: [
+        { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 2.0, optimizedHours: 5.0, currentCostPhp: 17000, optimizedCostPhp: 42501, savingsPct: -150.0, dispatchedVolumeM3: 586 },
+        { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 69921, optimizedCostPhp: 64095, savingsPct: 8.3, dispatchedVolumeM3: 644 },
+        { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 69921, optimizedCostPhp: 64095, savingsPct: 8.3, dispatchedVolumeM3: 644 },
+        { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 2.0, optimizedHours: 0.0, currentCostPhp: 32356, optimizedCostPhp: 0, savingsPct: 100.0, dispatchedVolumeM3: 0 },
+      ],
+      totalCurrentCostPhp: 189198,
+      totalOptimizedCostPhp: 170691,
+      totalSavingsPhp: 18507
+    },
+    {
+      id: "PMP-05",
+      name: "San Antonio no. 1 Pumping Station (Brgy. San Antonio)",
+      station: "San Antonio no. 1",
+      scheduleBadge: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+      type: "Deep Well (Submersible)" as const,
+      capacityM3PerDay: 2838.0,
+      energyKwhPerM3: 0.39,
+      blocks: [
+        { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 2.0, optimizedHours: 5.0, currentCostPhp: 11910, optimizedCostPhp: 29774, savingsPct: -150.0, dispatchedVolumeM3: 410 },
+        { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 48983, optimizedCostPhp: 44901, savingsPct: 8.3, dispatchedVolumeM3: 451 },
+        { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 48983, optimizedCostPhp: 44901, savingsPct: 8.3, dispatchedVolumeM3: 451 },
+        { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 2.0, optimizedHours: 0.0, currentCostPhp: 22667, optimizedCostPhp: 0, savingsPct: 100.0, dispatchedVolumeM3: 0 },
+      ],
+      totalCurrentCostPhp: 132543,
+      totalOptimizedCostPhp: 119576,
+      totalSavingsPhp: 12967
+    },
+    {
+      id: "PMP-02",
+      name: "Karangahan Pumping Station (Karangahan Blvd.)",
+      station: "Karangahan",
+      scheduleBadge: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+      type: "Deep Well (Submersible)" as const,
+      capacityM3PerDay: 2470.67,
+      energyKwhPerM3: 0.39,
+      blocks: [
+        { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 2.0, optimizedHours: 5.0, currentCostPhp: 13447, optimizedCostPhp: 33619, savingsPct: -150.0, dispatchedVolumeM3: 463 },
+        { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 55308, optimizedCostPhp: 50699, savingsPct: 8.3, dispatchedVolumeM3: 510 },
+        { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 55308, optimizedCostPhp: 50699, savingsPct: 8.3, dispatchedVolumeM3: 510 },
+        { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 2.0, optimizedHours: 0.0, currentCostPhp: 25594, optimizedCostPhp: 0, savingsPct: 100.0, dispatchedVolumeM3: 0 },
+      ],
+      totalCurrentCostPhp: 149657,
+      totalOptimizedCostPhp: 135017,
+      totalSavingsPhp: 14640
+    },
+    {
+      id: "PMP-01",
+      name: "Bongabong Pumping Station (Brgy. Bongabong)",
+      station: "Bongabong",
+      scheduleBadge: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+      type: "Deep Well (Submersible)" as const,
+      capacityM3PerDay: 1599.83,
+      energyKwhPerM3: 0.41,
+      blocks: [
+        { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 2.0, optimizedHours: 5.0, currentCostPhp: 6798, optimizedCostPhp: 16995, savingsPct: -150.0, dispatchedVolumeM3: 223 },
+        { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 27959, optimizedCostPhp: 25629, savingsPct: 8.3, dispatchedVolumeM3: 245 },
+        { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 27959, optimizedCostPhp: 25629, savingsPct: 8.3, dispatchedVolumeM3: 245 },
+        { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 2.0, optimizedHours: 0.0, currentCostPhp: 12938, optimizedCostPhp: 0, savingsPct: 100.0, dispatchedVolumeM3: 0 },
+      ],
+      totalCurrentCostPhp: 75654,
+      totalOptimizedCostPhp: 68253,
+      totalSavingsPhp: 7401
+    },
+    {
+      id: "PMP-07",
+      name: "San Antonio no. 3 Pumping Station (Brgy. San Antonio)",
+      station: "San Antonio no. 3",
+      scheduleBadge: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+      type: "Deep Well (Submersible)" as const,
+      capacityM3PerDay: 1129.7,
+      energyKwhPerM3: 0.39,
+      blocks: [
+        { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 2.0, optimizedHours: 5.0, currentCostPhp: 4239, optimizedCostPhp: 10598, savingsPct: -150.0, dispatchedVolumeM3: 146 },
+        { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 17436, optimizedCostPhp: 15983, savingsPct: 8.3, dispatchedVolumeM3: 161 },
+        { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 17436, optimizedCostPhp: 15983, savingsPct: 8.3, dispatchedVolumeM3: 161 },
+        { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 2.0, optimizedHours: 0.0, currentCostPhp: 8068, optimizedCostPhp: 0, savingsPct: 100.0, dispatchedVolumeM3: 0 },
+      ],
+      totalCurrentCostPhp: 47179,
+      totalOptimizedCostPhp: 42564,
+      totalSavingsPhp: 4615
+    },
+    {
+      id: "PMP-03",
+      name: "Pinagbobong Pumping Station (Brgy. Pinagbobong)",
+      station: "Pinagbobong",
+      scheduleBadge: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+      type: "Deep Well (Submersible)" as const,
+      capacityM3PerDay: 773.8,
+      energyKwhPerM3: 0.42,
+      blocks: [
+        { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 2.0, optimizedHours: 5.0, currentCostPhp: 3758, optimizedCostPhp: 9394, savingsPct: -150.0, dispatchedVolumeM3: 120 },
+        { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 15455, optimizedCostPhp: 14167, savingsPct: 8.3, dispatchedVolumeM3: 132 },
+        { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 15455, optimizedCostPhp: 14167, savingsPct: 8.3, dispatchedVolumeM3: 132 },
+        { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 2.0, optimizedHours: 0.0, currentCostPhp: 7152, optimizedCostPhp: 0, savingsPct: 100.0, dispatchedVolumeM3: 0 },
+      ],
+      totalCurrentCostPhp: 41820,
+      totalOptimizedCostPhp: 37728,
+      totalSavingsPhp: 4092
+    },
+    {
+      id: "PMP-09",
+      name: "San Vicente Pumping Station (Brgy. San Vicente)",
+      station: "San Vicente",
+      scheduleBadge: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+      type: "Deep Well (Submersible)" as const,
+      capacityM3PerDay: 609.83,
+      energyKwhPerM3: 0.4,
+      blocks: [
+        { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 2.0, optimizedHours: 5.0, currentCostPhp: 2467, optimizedCostPhp: 6168, savingsPct: -150.0, dispatchedVolumeM3: 83 },
+        { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 10147, optimizedCostPhp: 9301, savingsPct: 8.3, dispatchedVolumeM3: 91 },
+        { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 5.5, currentCostPhp: 10147, optimizedCostPhp: 9301, savingsPct: 8.3, dispatchedVolumeM3: 91 },
+        { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 2.0, optimizedHours: 0.0, currentCostPhp: 4695, optimizedCostPhp: 0, savingsPct: 100.0, dispatchedVolumeM3: 0 },
+      ],
+      totalCurrentCostPhp: 27456,
+      totalOptimizedCostPhp: 24770,
+      totalSavingsPhp: 2686
+    },
+    {
+      id: "PMP-08",
+      name: "San Carlos Pumping Station (Brgy. San Carlos)",
+      station: "San Carlos",
+      scheduleBadge: "4:00 AM – 12:00 NN · Mon–Sat (Sun Off · 8h/d)",
+      type: "Deep Well (Submersible)" as const,
+      capacityM3PerDay: 330.0,
+      energyKwhPerM3: 0.44,
+      blocks: [
+        { blockId: "B1", blockLabel: "Night (22:00-06:00)", tariffPeriod: "Off-Peak", tariffRatePhpPerKwh: 6.20, currentHours: 2.0, optimizedHours: 3.5, currentCostPhp: 1661, optimizedCostPhp: 2907, savingsPct: -75.0, dispatchedVolumeM3: 41 },
+        { blockId: "B2", blockLabel: "Morning (06:00-12:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 6.0, optimizedHours: 4.5, currentCostPhp: 6832, optimizedCostPhp: 5124, savingsPct: 25.0, dispatchedVolumeM3: 53 },
+        { blockId: "B3", blockLabel: "Afternoon (12:00-18:00)", tariffPeriod: "Standard", tariffRatePhpPerKwh: 8.50, currentHours: 0.0, optimizedHours: 0.0, currentCostPhp: 0, optimizedCostPhp: 0, savingsPct: 0.0, dispatchedVolumeM3: 0 },
+        { blockId: "B4", blockLabel: "Evening Peak (18:00-22:00)", tariffPeriod: "Peak", tariffRatePhpPerKwh: 11.80, currentHours: 0.0, optimizedHours: 0.0, currentCostPhp: 0, optimizedCostPhp: 0, savingsPct: 0.0, dispatchedVolumeM3: 0 },
+      ],
+      totalCurrentCostPhp: 8493,
+      totalOptimizedCostPhp: 8031,
+      totalSavingsPhp: 462
+    },
+  ]
 
 const OPT_DEFAULT_MCDA = [
   { rank: 1, zone: "Zone 2 (DMA 02)",  topsisScore: 0.8420, priorityLevel: "CRITICAL" as const, nrwPct: 27.0, deficitM3: 4120, populationDensity: 5280, pipeAgeYears: 32, revenueLossPhp: 248000, rationedHours: 8,  recommendedAction: "Immediate pipe replacement & active sector pressure step-down (PRV-02)", estimatedRecoveryM3: 2678, tankerPriority: 1 },
@@ -102,7 +195,7 @@ const OPT_DEFAULT_MCDA = [
 ]
 
 const OPT_DEFAULT_FP_RULES = [
-  { ruleId: "FP-01", antecedents: ["Heat Index > 38°C", "Peak Midday Hour (12:00-14:00)"], consequents: ["Demand Spike > +25%", "Booster Station A Suction Pressure Drop"], support: "42.0%", confidence: "88.0%", lift: "2.10x", insight: "Elevated ambient heat index during peak midday hours reliably triggers suction pressure drops at Booster Station A due to concurrent commercial cooling and domestic showering." },
+  { ruleId: "FP-01", antecedents: ["Heat Index > 38°C", "Peak Midday Hour (12:00-14:00)"], consequents: ["Demand Spike > +25%", "Karangahan Pumping Station Suction Pressure Drop"], support: "42.0%", confidence: "88.0%", lift: "2.10x", insight: "Elevated ambient heat index during peak midday hours reliably triggers suction pressure drops at Karangahan Pumping Station (PMP-02) due to concurrent commercial cooling and domestic showering." },
   { ruleId: "FP-02", antecedents: ["Rainfall > 80 mm / 24h", "Amihan Monsoon Season"], consequents: ["Raw Water Turbidity Spike", "Unbilled Storm Infiltration NRW"], support: "35.0%", confidence: "82.0%", lift: "2.34x", insight: "Intense tropical rainfall correlates with main pipeline storm infiltration in low-elevation sector 15-C, causing backflow pressure and billing variance." },
   { ruleId: "FP-03", antecedents: ["Minimum Night Flow > 180%", "Off-Peak Tariff Window (01:00-04:00)"], consequents: ["Hidden Trunk Line Burst", "Zone NRW > 25%"], support: "28.0%", confidence: "79.0%", lift: "2.82x", insight: "Excessive night flow between 01:00 and 04:00 reliably flags undetected underground transmission ruptures along Zone 2 and Zone 15 distribution mains." },
   { ruleId: "FP-04", antecedents: ["Pump Efficiency < 75%", "Operating Hours > 22h / day"], consequents: ["Specific Energy > 0.55 kWh/m³", "Motor Thermodynamic Overheating"], support: "24.0%", confidence: "74.0%", lift: "1.95x", insight: "Continuous unoptimized pumping beyond allowable thermal duty cycles leads to accelerated thermodynamic degradation and elevated power tariffs." }
@@ -204,11 +297,12 @@ export function OptimizationScreen() {
     (f.blocks || []).forEach(b => {
       const currentH = toNum(b.currentHours, 4)
       const optH = getHours(f.id, b.blockId, toNum(b.optimizedHours, 4))
-      const costPerOptH = toNum(b.optimizedCostPhp, 200000) / (toNum(b.optimizedHours, 4) || 1)
-      const costPerCurH = toNum(b.currentCostPhp, 250000) / (currentH || 1)
+      const hourlyCost = currentH > 0
+        ? toNum(b.currentCostPhp, 0) / currentH
+        : (toNum(b.optimizedHours, 0) > 0 ? toNum(b.optimizedCostPhp, 0) / toNum(b.optimizedHours, 1) : 0)
 
-      computedCurrentCost += Math.round(currentH * costPerCurH * scenarioMultiplier)
-      computedOptimizedCost += Math.round(optH * costPerOptH * scenarioMultiplier)
+      computedCurrentCost += Math.round(currentH * hourlyCost * scenarioMultiplier)
+      computedOptimizedCost += Math.round(optH * hourlyCost * scenarioMultiplier)
     })
   })
 
@@ -235,13 +329,32 @@ export function OptimizationScreen() {
     iterationCount: 48,
   }
 
-  // Visual Graph Data 1: Pumping Dispatch & Peak Shaving by Time Block
-  const dispatchChartData = [
-    { block: "Night (22:00-06:00)", baselineHours: 14.5, optHours: 16.4, tariffRate: 6.20, dispatchedM3: 6600 },
-    { block: "Morning (06:00-12:00)", baselineHours: 16.5, optHours: 13.2, tariffRate: 8.50, dispatchedM3: 5330 },
-    { block: "Afternoon (12:00-18:00)", baselineHours: 15.0, optHours: 12.5, tariffRate: 8.50, dispatchedM3: 5041 },
-    { block: "Evening Peak (18:00-22:00)", baselineHours: 11.3, optHours: 6.0, tariffRate: 11.80, dispatchedM3: 2426 },
-  ]
+  // Visual Graph Data 1: Dynamic Pumping Dispatch & Peak Shaving by Time Block
+  const dispatchChartData = tariffs.map(t => {
+    let baselineHours = 0
+    let optHours = 0
+    let dispatchedM3 = 0
+
+    defaultFacilities.forEach(f => {
+      const b = (f.blocks || []).find(blk => blk.blockId === t.blockId)
+      if (b) {
+        const curH = toNum(b.currentHours, 0)
+        const optH = getHours(f.id, b.blockId, toNum(b.optimizedHours, 0))
+        baselineHours += curH
+        optHours += optH
+        const volPerOptH = toNum(b.dispatchedVolumeM3, 0) / (toNum(b.optimizedHours, 1) || 1)
+        dispatchedM3 += Math.round(optH * volPerOptH)
+      }
+    })
+
+    return {
+      block: t.timeRange.replace(" (8h)", "").replace(" (6h)", "").replace(" (4h)", ""),
+      baselineHours: parseFloat(baselineHours.toFixed(1)),
+      optHours: parseFloat(optHours.toFixed(1)),
+      tariffRate: t.ratePhpPerKwh,
+      dispatchedM3: Math.round(dispatchedM3),
+    }
+  })
 
   // Visual Graph Data 2: Monthly Energy Cost Comparison by Facility
   const facilityCostChartData = defaultFacilities.map(f => {
@@ -379,10 +492,10 @@ export function OptimizationScreen() {
               <div className="bg-black/40 p-3 rounded-lg border border-white/5 space-y-1.5">
                 <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider font-sans">Objective Function (Cost Minimization)</p>
                 <p className="text-emerald-300 font-bold text-sm">
-                  Minimize C<sub>total</sub> = ∑<sub>s=1</sub><sup>10</sup> ∑<sub>t=1</sub><sup>4</sup> (Tariff<sub>t</sub> · SpecificEnergy<sub>s</sub> + Maint<sub>s</sub>) · X<sub>s,t</sub>
+                  Minimize C<sub>total</sub> = ∑<sub>s=1</sub><sup>8</sup> ∑<sub>t=1</sub><sup>4</sup> (Tariff<sub>t</sub> · SpecificEnergy<sub>s</sub> + Maint<sub>s</sub>) · X<sub>s,t</sub>
                 </p>
                 <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
-                  Minimizes cumulative electromechanical power expenditures by allocating production flow across 6 gravity springs and 4 deep wells over 4 daily electricity tariff blocks.
+                  Minimizes cumulative electromechanical power expenditures by allocating production flow across 3 gravity springs (SPR-01, SPR-02, SPR-03 at ₱0.00/kWh) and 8 powered deep wells (PMP-01 through PMP-09) over 4 daily electricity tariff blocks.
                 </p>
               </div>
 
@@ -632,12 +745,17 @@ export function OptimizationScreen() {
                   const currentH = toNum(b.currentHours, 4)
                   const optH = getHours(fac.id, b.blockId, toNum(b.optimizedHours, 4))
                   const deltaH = parseFloat((optH - currentH).toFixed(1))
-                  const costPerOptH = toNum(b.optimizedCostPhp, 200000) / (toNum(b.optimizedHours, 4) || 1)
-                  const newCost = Math.round(optH * costPerOptH * scenarioMultiplier)
-                  const curCost = Math.round(toNum(b.currentCostPhp, 250000) * scenarioMultiplier)
+                  const hourlyCost = currentH > 0
+                    ? toNum(b.currentCostPhp, 0) / currentH
+                    : (toNum(b.optimizedHours, 0) > 0 ? toNum(b.optimizedCostPhp, 0) / toNum(b.optimizedHours, 1) : 0)
+                  const newCost = Math.round(optH * hourlyCost * scenarioMultiplier)
+                  const curCost = Math.round(toNum(b.currentCostPhp, 0) * scenarioMultiplier)
                   const lineSavings = curCost - newCost
                   const lineSavingsPct = curCost > 0 ? ((lineSavings / curCost) * 100).toFixed(1) : "0.0"
-                  const volDispatched = Math.round(toNum(b.dispatchedVolumeM3, 1000) * (optH / (toNum(b.optimizedHours, 4) || 1)))
+                  const hourlyVol = toNum(b.optimizedHours, 0) > 0
+                    ? toNum(b.dispatchedVolumeM3, 0) / toNum(b.optimizedHours, 1)
+                    : (currentH > 0 ? (toNum(fac.capacityM3PerDay, 0) / 16) : 0)
+                  const volDispatched = Math.round(optH * hourlyVol)
 
                   return (
                     <tr key={`${fac.id}-${b.blockId}`} className="hover:bg-slate-50/70 transition-colors">
@@ -651,6 +769,13 @@ export function OptimizationScreen() {
                           <div className="text-[10px] font-mono text-[#0038A8] mt-1 font-semibold">
                             Cap: {fmtN(fac.capacityM3PerDay)} m³/d
                           </div>
+                          {((fac as any).scheduleBadge || (fac.id === 'PMP-08' ? '4:00 AM – 12:00 NN · Mon–Sat (Sun Off · 8h/d)' : '4:00 AM – 8:00 PM · Mon–Sun (16h/d)')) && (
+                            <div className="mt-1.5">
+                              <span className="inline-block text-[9px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 rounded px-1.5 py-0.5 leading-tight">
+                                {((fac as any).scheduleBadge || (fac.id === 'PMP-08' ? '4:00 AM – 12:00 NN · Mon–Sat (Sun Off · 8h/d)' : '4:00 AM – 8:00 PM · Mon–Sun (16h/d)'))}
+                              </span>
+                            </div>
+                          )}
                         </td>
                       )}
                       <td className="px-4 py-2.5 text-slate-700 font-medium">

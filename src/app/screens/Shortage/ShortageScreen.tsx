@@ -179,59 +179,195 @@ export function ShortageScreen() {
                 Tabaco City Water Supply Infrastructure &amp; Production Sources
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Total Nominal Extraction: 15,500 m³/day (Deep Wells + Gravity Springs)
+                Total Nominal Extraction: 21,688 m³/day (8 Deep Wells + 3 Gravity Springs)
               </p>
             </div>
             <span className="text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
-              4 Production Facilities Active
+              11 Active · 1 Standby Facility
             </span>
           </div>
 
-          <div className="space-y-3">
+                              <div className="space-y-2.5 max-h-[620px] overflow-y-auto pr-1">
             {[
               {
-                name: "Mayon Mountain Gravity Spring Sources",
+                code: "SPR-02",
+                name: "SPR-02 · San Isidro (Boring) Spring",
+                location: "Brgy. San Isidro",
+                schedule: "24/7 Continuous Natural Gravity Flow",
                 type: "Natural Gravity Spring Flow",
-                capacity: "1,800 m³/day",
-                sharePct: 11.6,
+                capacity: "3,196.80 m³/day",
+                flowRate: "83.91 m³/hr",
+                sharePct: 14.7,
                 powerCost: "₱0.00 / kWh",
                 specificEnergy: "0.00 kWh/m³",
-                status: "100% Operational",
-                note: "Uninterruptible gravity discharge; zero grid electricity expense",
+                status: "100% Operational (Gravity)",
+                note: "Uninterruptible zero-energy base load discharge feeding San Isidro, Mariroc, and central grid (Sep 2026: 49,550 m³)",
                 color: "#10B981"
               },
               {
-                name: "TCWD Main Pumping Station PS-01",
-                type: "Submersible Deep Well (60 HP)",
-                capacity: "6,000 m³/day",
-                sharePct: 38.7,
+                code: "SPR-01",
+                name: "SPR-01 · Basagan Spring",
+                location: "Brgy. Basagan",
+                schedule: "24/7 Continuous Natural Gravity Flow",
+                type: "Natural Gravity Spring Flow",
+                capacity: "2,592.00 m³/day",
+                flowRate: "67.16 m³/hr",
+                sharePct: 12.0,
+                powerCost: "₱0.00 / kWh",
+                specificEnergy: "0.00 kWh/m³",
+                status: "100% Operational (Gravity)",
+                note: "High-elevation gravity main feeding Upper Tabaco sectors at zero electricity cost (Sep 2026: 33,870 m³)",
+                color: "#10B981"
+              },
+              {
+                code: "SPR-03",
+                name: "SPR-03 · Nagsipit Spring",
+                location: "Brgy. Mariroc",
+                schedule: "24/7 Continuous Natural Gravity Flow",
+                type: "Natural Gravity Spring Flow",
+                capacity: "2,400.00 m³/day",
+                flowRate: "40.73 m³/hr",
+                sharePct: 11.1,
+                powerCost: "₱0.00 / kWh",
+                specificEnergy: "0.00 kWh/m³",
+                status: "100% Operational (Gravity)",
+                note: "Gravity transmission supplying Mariroc and auxiliary junction at zero power expense (Sep 2026: 16,677 m³)",
+                color: "#10B981"
+              },
+              {
+                code: "PMP-06",
+                name: "PMP-06 · San Antonio no. 2 Pumping Station",
+                location: "Brgy. San Antonio",
+                schedule: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "3,746.97 m³/day",
+                flowRate: "117.18 m³/hr",
+                sharePct: 17.3,
                 powerCost: "₱6.20–₱11.80 / kWh (TOU)",
-                specificEnergy: "0.38 kWh/m³",
+                specificEnergy: "0.39 kWh/m³",
                 status: "Duty Pump Running",
-                note: "Primary base-load extraction supplying Zone 1 & central grid",
+                note: "Primary transmission line via 150-200mm trunk to Karangahan/Poblacion grid (Sep 2026: 83,946 m³)",
                 color: "#0038A8"
               },
               {
-                name: "Booster Station A — Sector 2 Primary",
-                type: "Deep Well & Intermediate Booster",
-                capacity: "4,500 m³/day",
-                sharePct: 29.0,
+                code: "PMP-05",
+                name: "PMP-05 · San Antonio no. 1 Pumping Station",
+                location: "Brgy. San Antonio",
+                schedule: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "2,838.00 m³/day",
+                flowRate: "82.09 m³/hr",
+                sharePct: 13.1,
                 powerCost: "₱6.20–₱11.80 / kWh (TOU)",
-                specificEnergy: "0.44 kWh/m³",
-                status: "Variable Frequency Drive",
-                note: "Feeds Zone 2 and industrial commercial consumers along national highway",
+                specificEnergy: "0.39 kWh/m³",
+                status: "Duty Pump Running",
+                note: "Main trunk line extraction supplying central commercial and domestic distribution (Sep 2026: 82,970 m³)",
+                color: "#0038A8"
+              },
+              {
+                code: "PMP-02",
+                name: "PMP-02 · Karangahan Pumping Station",
+                location: "Karangahan Blvd.",
+                schedule: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "2,470.67 m³/day",
+                flowRate: "92.69 m³/hr",
+                sharePct: 11.4,
+                powerCost: "₱6.20–₱11.80 / kWh (TOU)",
+                specificEnergy: "0.39 kWh/m³",
+                status: "Duty Pump Running",
+                note: "Karangahan Blvd. 200-300mm PVC main spine feeding Panal, Bombon, Tayhi, Cormidal (Sep 2026: 69,700 m³)",
+                color: "#2563EB"
+              },
+              {
+                code: "PMP-01",
+                name: "PMP-01 · Bongabong Pumping Station",
+                location: "Brgy. Bongabong",
+                schedule: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "1,599.83 m³/day",
+                flowRate: "44.57 m³/hr",
+                sharePct: 7.4,
+                powerCost: "₱6.20–₱11.80 / kWh (TOU)",
+                specificEnergy: "0.41 kWh/m³",
+                status: "Duty Pump Running",
+                note: "Dedicated sector feed for Brgy. Bongabong, Mariroc, and southern interconnection (Sep 2026: 22,023 m³)",
                 color: "#3B82F6"
               },
               {
-                name: "Booster Station B — Upland High-Elevation",
-                type: "High-Head Multi-Stage Booster",
-                capacity: "3,200 m³/day",
-                sharePct: 20.7,
+                code: "PMP-07",
+                name: "PMP-07 · San Antonio no. 3 Pumping Station",
+                location: "Brgy. San Antonio",
+                schedule: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "1,129.70 m³/day",
+                flowRate: "29.22 m³/hr",
+                sharePct: 5.2,
                 powerCost: "₱6.20–₱11.80 / kWh (TOU)",
-                specificEnergy: "0.52 kWh/m³",
-                status: "Standby Throttled",
-                note: "High specific energy; scheduled for evening peak shaving reduction",
-                color: "#F59E0B"
+                specificEnergy: "0.39 kWh/m³",
+                status: "Operational (Energized 2026)",
+                note: "Brgy. San Antonio / Brgy. Vicente auxiliary main grid support (Sep 2026: 33,891 m³)",
+                color: "#6366F1"
+              },
+              {
+                code: "PMP-03",
+                name: "PMP-03 · Pinagbobong Pumping Station",
+                location: "Brgy. Pinagbobong",
+                schedule: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "773.80 m³/day",
+                flowRate: "24.05 m³/hr",
+                sharePct: 3.6,
+                powerCost: "₱6.20–₱11.80 / kWh (TOU)",
+                specificEnergy: "0.42 kWh/m³",
+                status: "Operational (Sector Duty)",
+                note: "Dedicated sector feed for Brgy. Pinagbobong, Matagbak, and Bangkilingan (Sep 2026: 15,531 m³)",
+                color: "#8B5CF6"
+              },
+              {
+                code: "PMP-09",
+                name: "PMP-09 · San Vicente Pumping Station",
+                location: "Brgy. San Vicente",
+                schedule: "4:00 AM – 8:00 PM · Mon–Sun (16h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "609.83 m³/day",
+                flowRate: "16.58 m³/hr",
+                sharePct: 2.8,
+                powerCost: "₱6.20–₱11.80 / kWh (TOU)",
+                specificEnergy: "0.40 kWh/m³",
+                status: "Operational (Energized 2026)",
+                note: "Brgy. San Vicente and Brgy. Matagbak distribution line feed (Sep 2026: 11,724 m³)",
+                color: "#A855F7"
+              },
+              {
+                code: "PMP-08",
+                name: "PMP-08 · San Carlos Pumping Station",
+                location: "Brgy. San Carlos",
+                schedule: "4:00 AM – 12:00 NN · Mon–Sat (Sun Off · 8h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "330.00 m³/day",
+                flowRate: "11.71 m³/hr",
+                sharePct: 1.5,
+                powerCost: "₱6.20–₱11.80 / kWh (TOU)",
+                specificEnergy: "0.44 kWh/m³",
+                status: "Operational (Coastal Feed)",
+                note: "Northern coastal sector feed for San Carlos, Pawa, and Bariw/Malinao (Sep 2026: 9,643 m³)",
+                color: "#D946EF"
+              },
+              {
+                code: "PMP-04",
+                name: "PMP-04 · Quinastillojan Pumping Station",
+                location: "Brgy. Quinastillojan",
+                schedule: "Standby / Inactive (0h/d)",
+                type: "Deep Well (Submersible)",
+                capacity: "0.00 m³/day",
+                flowRate: "0.00 m³/hr",
+                sharePct: 0.0,
+                powerCost: "₱0.00 / kWh",
+                specificEnergy: "0.00 kWh/m³",
+                status: "Standby / Inactive (0 m³/d)",
+                note: "Inactive reserve standby asset per official TCWD 2026 records; 0 m³/day rated capacity",
+                color: "#94A3B8"
               }
             ].map(fac => (
               <div key={fac.name} className="p-3 bg-slate-50/70 rounded-xl border border-slate-200/80 space-y-2">
@@ -242,6 +378,11 @@ export function ShortageScreen() {
                       {fac.name}
                     </p>
                     <p className="text-[10px] text-slate-400 mt-0.5">{fac.type}</p>
+                    {fac.schedule && (
+                      <span className="inline-block text-[9px] font-semibold text-slate-600 bg-slate-200/70 border border-slate-300/60 px-1.5 py-0.5 rounded mt-1">
+                        ⏱ {fac.schedule}
+                      </span>
+                    )}
                   </div>
                   <div className="text-right flex-shrink-0 font-mono">
                     <span className="text-xs font-bold text-slate-900">{fac.capacity}</span>

@@ -133,7 +133,7 @@ export function ExportScreen() {
     },
     {
       label: "Pumping Dispatch & Engineering Caveat",
-      text: "Engineering Advisory: San Vicente Main PS-01 deep well scheduled for routine submersible impeller servicing on Oct 18. Booster Station A and B will absorb intermediate hydraulic flow under standard operating tariffs."
+      text: "Engineering Advisory: San Antonio no. 2 (PMP-06) deep well scheduled for routine submersible impeller servicing on Oct 18. San Antonio no. 1 (PMP-05) and Karangahan (PMP-02) will absorb intermediate hydraulic grid flow under standard operating tariffs."
     }
   ]
 

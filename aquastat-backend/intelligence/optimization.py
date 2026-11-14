@@ -32,33 +32,61 @@ logger = logging.getLogger("aquastat.optimization")
 def _get_default_facilities() -> List[Dict[str, Any]]:
     return [
         {
-            "id": "PS-MAIN-01",
-            "name": "TCWD Main Pumping Station (San Vicente)",
-            "max_capacity_m3_per_step": 6000.0,
-            "energy_kwh_per_m3": 0.38,
-            "max_steps_per_day": 20,
-        },
-        {
-            "id": "PS-BOOSTER-A",
-            "name": "Booster Station A — Panal Intermediate",
-            "max_capacity_m3_per_step": 4500.0,
-            "energy_kwh_per_m3": 0.44,
+            "id": "PMP-06",
+            "name": "San Antonio no. 2 Pumping Station",
+            "max_capacity_m3_per_step": 3746.97,
+            "energy_kwh_per_m3": 0.39,
             "max_steps_per_day": 16,
         },
         {
-            "id": "PS-BOOSTER-B",
-            "name": "Booster Station B — Buang High-Elevation",
-            "max_capacity_m3_per_step": 3200.0,
-            "energy_kwh_per_m3": 0.52,
-            "max_steps_per_day": 14,
+            "id": "PMP-05",
+            "name": "San Antonio no. 1 Pumping Station",
+            "max_capacity_m3_per_step": 2838.00,
+            "energy_kwh_per_m3": 0.39,
+            "max_steps_per_day": 16,
         },
         {
-            "id": "PS-STANDBY-01",
-            "name": "Sto. Cristo Auxiliary Well & Pump",
-            "max_capacity_m3_per_step": 2500.0,
-            "energy_kwh_per_m3": 0.60,
+            "id": "PMP-02",
+            "name": "Karangahan Pumping Station",
+            "max_capacity_m3_per_step": 2470.67,
+            "energy_kwh_per_m3": 0.39,
+            "max_steps_per_day": 16,
+        },
+        {
+            "id": "PMP-01",
+            "name": "Bongabong Pumping Station",
+            "max_capacity_m3_per_step": 1599.83,
+            "energy_kwh_per_m3": 0.41,
+            "max_steps_per_day": 16,
+        },
+        {
+            "id": "PMP-07",
+            "name": "San Antonio no. 3 Pumping Station",
+            "max_capacity_m3_per_step": 1129.70,
+            "energy_kwh_per_m3": 0.39,
+            "max_steps_per_day": 16,
+        },
+        {
+            "id": "PMP-03",
+            "name": "Pinagbobong Pumping Station",
+            "max_capacity_m3_per_step": 773.80,
+            "energy_kwh_per_m3": 0.42,
+            "max_steps_per_day": 16,
+        },
+        {
+            "id": "PMP-09",
+            "name": "San Vicente Pumping Station",
+            "max_capacity_m3_per_step": 609.83,
+            "energy_kwh_per_m3": 0.40,
+            "max_steps_per_day": 16,
+        },
+        {
+            "id": "PMP-08",
+            "name": "San Carlos Pumping Station",
+            "max_capacity_m3_per_step": 330.00,
+            "energy_kwh_per_m3": 0.44,
             "max_steps_per_day": 8,
-        }
+        },
     ]
 
 

@@ -25,9 +25,10 @@ import {
   ZONES, TOP10_ZONES, ANNUAL_TREND, FORECAST_DATA, SUPPLY_DEMAND,
   CUSTOMER_CLASS, ALERTS_DATA, PUMP_SCHEDULE, WEATHER_FORECAST,
   TEMP_DEMAND, TYPHOON_LOG, HEATMAP_MONTHS, HEATMAP_DATA,
-  TOP_ACCOUNTS, ALLOC_DIRECTIVES, ZONE_BARANGAY_MAP
+  TOP_ACCOUNTS, ALLOC_DIRECTIVES
 } from "../../constants/mockData"
 import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
+import { ZONE_TELEMETRY } from "../../constants/telemetryData"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 
 // ── IWA / LWUA STANDARD WATER BALANCE & DMA ACOUSTIC SCHEDULE DATA (§3.6.3) ──
@@ -142,9 +143,9 @@ export function NRWScreen() {
   const sortedByNRW = [...ZONES].sort((a, b) => b.nrw - a.nrw)
 
   const nrwColor = (nrw: number) => {
-    if (nrw > 20) return { bg: "#FEF2F2", border: "#FECACA", text: "#DC2626", fill: "#EF4444" }
-    if (nrw > 15) return { bg: "#FFFBEB", border: "#FDE68A", text: "#D97706", fill: "#F59E0B" }
-    return              { bg: "#F0FDF4", border: "#BBF7D0", text: "#16A34A", fill: "#10B981" }
+    if (nrw >= 20.0) return { bg: "#FEF2F2", border: "#FECACA", text: "#DC2626", fill: "#EF4444" }
+    if (nrw >= 15.0) return { bg: "#FFFBEB", border: "#FDE68A", text: "#D97706", fill: "#F59E0B" }
+    return                  { bg: "#F0FDF4", border: "#BBF7D0", text: "#16A34A", fill: "#10B981" }
   }
 
   const zoneIds = ZONES.map(z => z.id)
@@ -164,7 +165,7 @@ export function NRWScreen() {
           <p className="text-sm text-slate-500 mt-0.5">Tabaco City {ZONES.length}-Zone Grid · {kpi.latestMonth || "Dec 2025"} · LWUA Benchmark: ≤20%</p>
         </div>
         <div className="flex items-center gap-3 text-xs">
-          {[{ label: "Healthy <15%", color: "#10B981" }, { label: "Moderate 15–20%", color: "#F59E0B" }, { label: "Critical >20%", color: "#EF4444" }].map(l => (
+          {[{ label: "Healthy <15.0%", color: "#10B981" }, { label: "Moderate 15.0–19.9%", color: "#F59E0B" }, { label: "Critical ≥20.0%", color: "#EF4444" }].map(l => (
             <span key={l.label} className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-sm" style={{ background: l.color }} />
               {l.label}
@@ -198,11 +199,11 @@ export function NRWScreen() {
                 >
                   <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: c.fill }} />
-                    <p className="text-xs font-bold text-slate-900">Zone {z.id}</p>
+                    <p className="text-xs font-bold text-slate-900">{z.name}</p>
                   </div>
                   <div className="space-y-1.5 text-[11px]">
                     {[
-                      { label: "NRW Rate",    val: `${z.nrw}%`,                           hi: z.nrw > 20 },
+                      { label: "NRW Rate",    val: `${z.nrw}%`,                           hi: z.nrw >= 20.0 },
                       { label: "Volume",      val: `${(z.consumption/1000).toFixed(1)}k m³`, hi: false },
                       { label: "NRW Loss",    val: `${(nrwLoss/1000).toFixed(1)}k m³`,    hi: true  },
                       { label: "Accounts",    val: z.accounts.toLocaleString(),            hi: false },
@@ -210,7 +211,7 @@ export function NRWScreen() {
                     ].map(r => (
                       <div key={r.label} className="flex items-center justify-between">
                         <span className="text-slate-500">{r.label}</span>
-                        <span className={`font-mono font-semibold ${r.hi ? (z.nrw > 20 ? "text-red-500" : "text-amber-500") : "text-slate-800"}`}>{r.val}</span>
+                        <span className={`font-mono font-semibold ${r.hi ? (z.nrw >= 20.0 ? "text-red-500" : "text-amber-500") : "text-slate-800"}`}>{r.val}</span>
                       </div>
                     ))}
                   </div>
@@ -240,8 +241,8 @@ export function NRWScreen() {
                     >
                       <p className="text-[10px] font-bold text-slate-600">Z{String(zid).padStart(2,"0")}</p>
                       <p className="text-lg font-bold font-mono mt-0.5" style={{ color: c.text }}>{z.nrw}%</p>
-                      <p className="text-[9px] text-slate-400 font-mono mt-0.5">Zone {zid}</p>
-                      {z.nrw > 20 && (
+                      <p className="text-[9px] text-slate-400 font-mono mt-0.5">{z.name}</p>
+                      {z.nrw >= 20.0 && (
                         <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
                           className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500" />
                       )}
@@ -261,16 +262,23 @@ export function NRWScreen() {
           <div className="divide-y divide-slate-100 max-h-[440px] overflow-y-auto">
             {sortedByNRW.map((z, i) => {
               const c = nrwColor(z.nrw)
+              const isSelected = selectedNRWZone === z.id
               return (
-                <div key={z.id} className="px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors">
+                <div
+                  key={z.id}
+                  onClick={() => setSelectedNRWZone(prev => prev === z.id ? null : z.id)}
+                  className={`px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors cursor-pointer ${
+                    isSelected ? "bg-blue-50/70 ring-1 ring-[#0038A8]/30" : ""
+                  }`}
+                >
                   <span className="text-xs font-bold text-slate-400 w-5 flex-shrink-0">#{i+1}</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1.5">
-                      <p className="text-xs font-semibold text-slate-800">Zone {z.id}</p>
+                      <p className="text-xs font-semibold text-slate-800">{z.name}</p>
                       <span className="font-mono text-xs font-bold" style={{ color: c.text }}>{z.nrw}%</span>
                     </div>
                     <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                      <div className="h-full rounded-full transition-all" style={{ width: `${(z.nrw / 35) * 100}%`, background: c.fill }} />
+                      <div className="h-full rounded-full transition-all" style={{ width: `${Math.min((z.nrw / 35) * 100, 100)}%`, background: c.fill }} />
                     </div>
                   </div>
                   <MiniSparkline data={z.trend} color={c.fill} />
@@ -545,42 +553,51 @@ export function NRWScreen() {
       {/* Zone Detail Slide-Over Drawer */}
       <AnimatePresence>
         {selectedNRWZone !== null && (() => {
-          const z = ZONES.find(z => z.id === selectedNRWZone)!
+          const z = ZONES.find(z => z.id === selectedNRWZone)
+          if (!z) return null
           const c = nrwColor(z.nrw)
           const nrwLoss = Math.round(z.consumption * z.nrw / (100 - z.nrw))
+          const tel = ZONE_TELEMETRY.find(t => t.zoneId === z.id)
           return (
             <motion.div
               key={selectedNRWZone}
-              initial={{ x: 320, opacity: 0 }}
+              initial={{ x: 340, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 320, opacity: 0 }}
+              exit={{ x: 340, opacity: 0 }}
               transition={{ type: "spring", stiffness: 280, damping: 28 }}
-              className="fixed right-0 bottom-0 w-80 bg-white border-l border-slate-200 shadow-2xl z-40 overflow-y-auto"
+              className="fixed right-0 bottom-0 w-84 bg-white border-l border-slate-200 shadow-2xl z-40 overflow-y-auto"
               style={{ top: "3.5rem" }}
             >
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
                 <div>
-                  <p className="text-sm font-bold text-slate-900">Zone {z.id} · {z.name}</p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">{z.accounts.toLocaleString()} accounts · Pop. {z.population.toLocaleString()}</p>
+                  <p className="text-sm font-bold text-slate-900">{z.name}</p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">
+                    DMA {String(z.id).padStart(2, "0")} · {z.accounts.toLocaleString()} active connections · Pop. {z.population.toLocaleString()}
+                  </p>
                 </div>
                 <button onClick={() => setSelectedNRWZone(null)}
-                  className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 w-7 h-7 rounded-lg flex items-center justify-center text-base transition-colors">
+                  className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 w-7 h-7 rounded-lg flex items-center justify-center text-base transition-colors cursor-pointer">
                   ×
                 </button>
               </div>
               <div className="p-5 space-y-5">
                 <div className="rounded-xl p-4 text-center border" style={{ background: c.bg, borderColor: c.border }}>
                   <p className="text-4xl font-bold font-mono leading-none" style={{ color: c.text }}>{z.nrw}%</p>
-                  <p className="text-[11px] mt-1.5 mb-2" style={{ color: c.text }}>NRW Rate · LWUA Target ≤20%</p>
-                  <StatusBadge status={z.status} />
+                  <p className="text-[11px] mt-1.5 mb-2 font-medium" style={{ color: c.text }}>NRW Rate · LWUA Target ≤20.0%</p>
+                  <StatusBadge status={z.status} nrw={z.nrw} />
                 </div>
                 <div className="space-y-2">
                   {[
+                    { label: "Active Connections", value: `${z.accounts.toLocaleString()} accounts`, hi: false },
+                    { label: "Service Population", value: `${z.population.toLocaleString()} residents`, hi: false },
+                    {
+                      label: "Live RTU Telemetry",
+                      value: `${tel?.status === "LIVE" ? "Live RTU" : tel?.status === "IMPUTED" ? "Kalman Imputed" : "Offline Fallback"} (${tel?.confidence ?? 95}%)`,
+                      hi: tel?.status === "OFFLINE"
+                    },
                     { label: "Billed Volume",  value: `${z.consumption.toLocaleString()} m³`, hi: false },
-                    { label: "NRW Loss Vol.",   value: `${nrwLoss.toLocaleString()} m³`,       hi: z.nrw > 20 },
-                    { label: "Est. Revenue Loss", value: `₱${Math.round(nrwLoss * 24).toLocaleString()}/mo`, hi: z.nrw > 20 },
-                    { label: "Active Accounts", value: z.accounts.toLocaleString(),             hi: false },
-                    { label: "Population",      value: z.population.toLocaleString(),           hi: false },
+                    { label: "NRW Loss Vol.",   value: `${nrwLoss.toLocaleString()} m³`,       hi: z.nrw >= 20.0 },
+                    { label: "Est. Revenue Loss", value: `₱${Math.round(nrwLoss * 24).toLocaleString()}/mo`, hi: z.nrw >= 20.0 },
                   ].map(r => (
                     <div key={r.label} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg">
                       <span className="text-xs text-slate-500">{r.label}</span>

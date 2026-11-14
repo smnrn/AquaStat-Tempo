@@ -19,17 +19,17 @@ import {
 import type { ScreenId, ZoneStatus } from "../../types"
 import { useDashboard } from "../../context/DashboardContext"
 import {
-  KPICard, ChartCard, ChartTip, StatusBadge, SeverityBadge, MiniSparkline, NRWGauge, useCountUp
+  KPICard, ChartCard, ChartTip, StatusBadge, SeverityBadge, MiniSparkline, NRWGauge, useCountUp, nrwColor
 } from "../../components/common/CommonUI"
 import {
   ZONES, TOP10_ZONES, ANNUAL_TREND, FORECAST_DATA, SUPPLY_DEMAND,
   CUSTOMER_CLASS, ALERTS_DATA, PUMP_SCHEDULE, WEATHER_FORECAST,
   TEMP_DEMAND, TYPHOON_LOG, HEATMAP_MONTHS, HEATMAP_DATA,
-  TOP_ACCOUNTS, ALLOC_DIRECTIVES, ZONE_BARANGAY_MAP
+  TOP_ACCOUNTS, ALLOC_DIRECTIVES
 } from "../../constants/mockData"
 import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
 import { TelemetryDiagnosticModal } from "../../components/modals/TelemetryDiagnosticModal"
-import { ZONE_TELEMETRY } from "../../constants/telemetryData"
+import { ZONE_TELEMETRY, TELEMETRY_SUMMARY } from "../../constants/telemetryData"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 
 export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZoneId?: number | null; onClearInitialZone?: () => void }) {
@@ -95,7 +95,7 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
             <motion.div key={z.id}
               whileHover={{ y: -3, boxShadow: "0 8px 20px -4px rgba(0,0,0,0.10)" }}
               transition={{ duration: 0.18 }}
-              onClick={() => setSelectedZone(z)}
+              onClick={() => setSelectedZone(prev => prev?.id === z.id ? null : z)}
               className={`bg-white rounded-xl border p-4 cursor-pointer transition-all ${
                 selectedZone?.id === z.id
                   ? "border-[#0038A8] ring-2 ring-[#0038A8]/20 shadow-md"
@@ -105,17 +105,17 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
               <div className="flex items-start justify-between mb-2">
                 <div>
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">DMA {String(z.id).padStart(2,"0")}</span>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5 leading-tight">Zone {String(z.id).padStart(2,"0")}</p>
+                  <p className="text-sm font-bold text-slate-900 mt-0.5 leading-tight">{z.name}</p>
                 </div>
-                <StatusBadge status={z.status} />
+                <StatusBadge status={z.status} nrw={z.nrw} />
               </div>
               <p className="text-lg font-bold font-mono text-slate-900">{(z.consumption/1000).toFixed(1)}k <span className="text-xs font-normal text-slate-400">m³</span></p>
               <div className="mt-2 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] text-slate-500">{z.accounts.toLocaleString()} accounts</p>
-                  <p className="text-[10px] text-slate-400">NRW: <span className={z.nrw > 20 ? "text-red-500 font-semibold" : z.nrw > 15 ? "text-amber-500" : "text-emerald-500"}>{z.nrw}%</span></p>
+                  <p className="text-[10px] text-slate-400">NRW: <span className={z.nrw >= 20.0 ? "text-red-500 font-semibold" : z.nrw >= 15.0 ? "text-amber-500" : "text-emerald-500"}>{z.nrw}%</span></p>
                 </div>
-                <MiniSparkline data={z.trend} color={z.status === "critical" ? "#EF4444" : z.status === "warning" ? "#F59E0B" : "#10B981"} />
+                <MiniSparkline data={z.trend} color={z.nrw >= 20.0 ? "#EF4444" : z.nrw >= 15.0 ? "#F59E0B" : "#10B981"} />
               </div>
               <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px]">
                 <span className="flex items-center gap-1 text-slate-500 font-mono">
@@ -129,55 +129,125 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
         })}
       </div>
 
-      {/* Zone drill-down panel */}
-      {selectedZone && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-          className="bg-white rounded-xl border border-[#0038A8]/20 shadow-md overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#0038A8]/3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Zone {selectedZone.id} (DMA {String(selectedZone.id).padStart(2, "0")}) · Detailed Operational Drill-Down
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">{selectedZone.accounts.toLocaleString()} connections · Pop. {selectedZone.population.toLocaleString()}</p>
-            </div>
-            <button onClick={() => setSelectedZone(null)} className="text-slate-400 hover:text-slate-600 text-xs flex items-center gap-1 border border-slate-200 rounded-lg px-3 py-1.5 hover:bg-slate-50 transition-colors">
-              Close ×
-            </button>
-          </div>
-          <div className="p-6 grid grid-cols-3 gap-5">
-            <div className="col-span-2">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">6-Month Consumption Trend</p>
-              <ResponsiveContainer width="100%" height={160}>
-                <AreaChart data={selectedZone.trend.map((v, i) => ({ month: ["Apr","May","Jun","Jul","Aug","Sep"][i], v }))}>
-                  <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                  <XAxis key="xaxis" dataKey="month" tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
-                  <YAxis key="yaxis" tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
-                  <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} fmt={v => `${v.toLocaleString()} m³`} />} />
-                  <Area key="area-trend" type="monotone" dataKey="v" name="Consumption m³" stroke="#0038A8" strokeWidth={2} fill="#0038A8" fillOpacity={0.1} dot={{ fill: "#0038A8", r: 3, strokeWidth: 0 }} activeDot={false} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="space-y-3">
-              {(() => {
-                const tel = ZONE_TELEMETRY.find(t => t.zoneId === selectedZone.id)
-                return [
-                  { label: "Monthly Volume", value: `${selectedZone.consumption.toLocaleString()} m³`, hi: false },
-                  { label: "NRW Rate",       value: `${selectedZone.nrw}%`,                          hi: selectedZone.nrw > 20 },
-                  { label: "Active Accounts",value: selectedZone.accounts.toLocaleString(),           hi: false },
-                  { label: "Population",     value: selectedZone.population.toLocaleString(),         hi: false },
-                  { label: "Hardware Status",value: selectedZone.status.toUpperCase(),                hi: selectedZone.status === "critical" },
-                  { label: "Telemetry Feed", value: `${tel?.status === "LIVE" ? "Live RTU" : tel?.status === "IMPUTED" ? "Kalman Imputed" : "Offline Fallback"} (${tel?.confidence || 95}%)`, hi: tel?.status === "OFFLINE" },
-                ].map(s => (
-                  <div key={s.label} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg">
-                    <span className="text-xs text-slate-500">{s.label}</span>
-                    <span className={`font-mono text-xs font-semibold ${s.hi ? "text-red-500" : "text-slate-800"}`}>{s.value}</span>
+      {/* Zone Detail Slide-Over Drawer */}
+      <AnimatePresence>
+        {selectedZone && (() => {
+          const z = selectedZone
+          const c = nrwColor(z.nrw)
+          const nrwLoss = Math.round(z.consumption * z.nrw / (100 - z.nrw))
+          const tel = ZONE_TELEMETRY.find(t => t.zoneId === z.id)
+          return (
+            <>
+              {/* Subtle backdrop */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setSelectedZone(null)}
+                className="fixed inset-0 bg-slate-900/15 backdrop-blur-[1px] z-40 transition-opacity"
+              />
+              <motion.div
+                key={z.id}
+                initial={{ x: 380, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: 380, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 28 }}
+                className="fixed right-0 bottom-0 w-full sm:w-96 bg-white border-l border-slate-200 shadow-2xl z-50 overflow-y-auto flex flex-col"
+                style={{ top: "3.5rem" }}
+              >
+                {/* Header */}
+                <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur z-10">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">DMA {String(z.id).padStart(2, "0")}</span>
+                      <StatusBadge status={z.status} nrw={z.nrw} />
+                    </div>
+                    <h2 className="text-base font-bold text-slate-900 mt-0.5">{z.name}</h2>
+                    <p className="text-[11px] text-slate-500">Detailed Operational Drill-Down</p>
                   </div>
-                ))
-              })()}
-            </div>
-          </div>
-        </motion.div>
-      )}
+                  <button
+                    onClick={() => setSelectedZone(null)}
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                    aria-label="Close drawer"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                {/* Content */}
+                <div className="p-5 space-y-5 flex-1">
+                  {/* Hero Metric Banner */}
+                  <div className="rounded-xl p-4 text-center border" style={{ background: c.bg, borderColor: c.border }}>
+                    <p className="text-4xl font-bold font-mono leading-none" style={{ color: c.text }}>{z.nrw}%</p>
+                    <p className="text-[11px] mt-1.5 font-medium" style={{ color: c.text }}>
+                      NRW Rate · LWUA Target ≤20.0%
+                    </p>
+                  </div>
+
+                  {/* Demographics & Active Connections */}
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Zone Demographics</h3>
+                    {[
+                      { label: "Active Connections", value: `${z.accounts.toLocaleString()} accounts`, hi: false },
+                      { label: "Service Population", value: `${z.population.toLocaleString()} residents`, hi: false },
+                      { label: "Monthly Billed Volume", value: `${z.consumption.toLocaleString()} m³`, hi: false },
+                      { label: "Est. Physical Water Loss", value: `${nrwLoss.toLocaleString()} m³`, hi: z.nrw >= 20.0 },
+                      { label: "Est. Revenue Loss", value: `₱${Math.round(nrwLoss * 24).toLocaleString()}/mo`, hi: z.nrw >= 20.0 },
+                      { label: "Hardware Status", value: z.status.toUpperCase(), hi: z.status === "critical" || z.nrw >= 20.0 },
+                    ].map(r => (
+                      <div key={r.label} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg">
+                        <span className="text-xs text-slate-500">{r.label}</span>
+                        <span className={`font-mono text-xs font-bold ${r.hi ? "text-red-500" : "text-slate-800"}`}>{r.value}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Live RTU Telemetry Section */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between mb-1">
+                      <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Live RTU Telemetry</h3>
+                      <span className="text-[10px] font-mono font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        {tel?.confidence ?? 95}% Confidence
+                      </span>
+                    </div>
+                    {[
+                      {
+                        label: "Telemetry Mode",
+                        value: `${tel?.status === "LIVE" ? "Live RTU" : tel?.status === "IMPUTED" ? "Kalman Imputed" : "Offline Fallback"} (${tel?.confidence ?? 95}%)`,
+                        hi: tel?.status === "OFFLINE"
+                      },
+                      { label: "RTU Device Model", value: tel?.deviceModel ?? "SCADA-RTU-800", hi: false },
+                      { label: "Transmission Protocol", value: tel?.protocol ?? "Modbus TCP over IPsec", hi: false },
+                      { label: "Telemetry Latency", value: tel?.latency ?? "320 ms", hi: false },
+                      { label: "Signal Strength (RSSI)", value: tel?.rssi ?? "-68 dBm", hi: false },
+                      { label: "RTU Battery Status", value: tel?.batteryStatus ?? "98% (Float)", hi: false },
+                    ].map(t => (
+                      <div key={t.label} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg">
+                        <span className="text-xs text-slate-500">{t.label}</span>
+                        <span className={`font-mono text-xs font-semibold ${t.hi ? "text-red-500" : "text-slate-700"}`}>{t.value}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 6-Month Trend */}
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">6-Month Consumption Trend</p>
+                    <ResponsiveContainer width="100%" height={150}>
+                      <AreaChart data={z.trend.map((v, i) => ({ month: ["Apr","May","Jun","Jul","Aug","Sep"][i], v }))}>
+                        <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                        <XAxis key="xaxis" dataKey="month" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
+                        <YAxis key="yaxis" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v/1000).toFixed(0)}k`} width={28} />
+                        <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} fmt={v => `${v.toLocaleString()} m³`} />} />
+                        <Area key="area-trend" type="monotone" dataKey="v" name="Consumption m³" stroke={c.fill} strokeWidth={2} fill={c.fill} fillOpacity={0.12} dot={{ fill: c.fill, r: 3, strokeWidth: 0 }} activeDot={false} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </motion.div>
+            </>
+          )
+        })()}
+      </AnimatePresence>
 
       {/* Hardware Telemetry Diagnostics Modal */}
       <TelemetryDiagnosticModal

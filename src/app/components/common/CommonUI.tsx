@@ -36,21 +36,33 @@ export function useCountUp(target: string, duration = 1100): string {
   return val
 }
 
-export function StatusBadge({ status }: Readonly<{ status: ZoneStatus }>) {
+export function StatusBadge({ status, nrw }: Readonly<{ status?: ZoneStatus; nrw?: number }>) {
+  let effectiveStatus: ZoneStatus = status ?? "normal"
+  if (nrw !== undefined) {
+    if (nrw >= 20.0) effectiveStatus = "critical"
+    else if (nrw >= 15.0) effectiveStatus = "warning"
+    else effectiveStatus = "normal"
+  }
   const map = {
     critical: "bg-red-50 text-red-600 border-red-200",
     warning:  "bg-amber-50 text-amber-600 border-amber-200",
     normal:   "bg-emerald-50 text-emerald-600 border-emerald-200",
   }
   let label = "NORMAL"
-  if (status === "critical") label = "CRITICAL"
-  else if (status === "warning") label = "WARNING"
+  if (effectiveStatus === "critical") label = "CRITICAL"
+  else if (effectiveStatus === "warning") label = "WARNING"
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide border ${map[status]}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wide border ${map[effectiveStatus]}`}>
       {label}
     </span>
   )
+}
+
+export function nrwColor(nrw: number) {
+  if (nrw >= 20.0) return { bg: "#FEF2F2", border: "#FECACA", text: "#DC2626", fill: "#EF4444", status: "critical" as const }
+  if (nrw >= 15.0) return { bg: "#FFFBEB", border: "#FDE68A", text: "#D97706", fill: "#F59E0B", status: "warning" as const }
+  return                  { bg: "#F0FDF4", border: "#BBF7D0", text: "#16A34A", fill: "#10B981", status: "normal" as const }
 }
 
 export function SeverityBadge({ severity }: Readonly<{ severity: "critical" | "warning" | "info" }>) {
