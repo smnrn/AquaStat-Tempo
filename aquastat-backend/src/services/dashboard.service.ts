@@ -779,7 +779,7 @@ export interface PrescriptiveOptimizationPayload {
   tariffs: TariffBlock[];
   facilities: FacilityScheduleRow[];
   mcdaPrioritization: MCDAZoneRow[];
-  fpGrowthRules: FPGrowthRule[];
+  fpGrowthRules?: FPGrowthRule[];
 }
 
 export interface PredictiveAnalyticsPayload {
@@ -988,45 +988,6 @@ const totalCurrent = facilities.reduce((s, f) => s + f.totalCurrentCostPhp, 0);
     { rank: 6, zone: 'Zone 03',  topsisScore: 0.2640, priorityLevel: 'LOW',      nrwPct: 18.4, deficitM3: 1420, populationDensity: 3140, pipeAgeYears: 22, revenueLossPhp: 84000,  rationedHours: 24, recommendedAction: 'Normal baseline 24-hour continuous supply maintained', estimatedRecoveryM3: 923,  tankerPriority: 6 },
   ];
 
-  const fpGrowthRules: FPGrowthRule[] = [
-    {
-      ruleId: 'FP-01',
-      antecedents: ['Heat Index > 38°C', 'Peak Midday Hour (12:00-14:00)'],
-      consequents: ['Demand Spike > +25%', 'Karangahan Pumping Station Suction Pressure Drop'],
-      support: '42.0%',
-      confidence: '88.0%',
-      lift: '2.10x',
-      insight: 'Elevated ambient heat index during peak midday hours reliably triggers suction pressure drops at Karangahan Pumping Station (PMP-02) due to concurrent commercial air conditioning and domestic showering.'
-    },
-    {
-      ruleId: 'FP-02',
-      antecedents: ['Rainfall > 80 mm / 24h', 'Amihan Monsoon Season'],
-      consequents: ['Raw Water Turbidity Spike', 'Unbilled Storm Infiltration NRW'],
-      support: '35.0%',
-      confidence: '82.0%',
-      lift: '2.34x',
-      insight: 'Intense tropical rainfall correlates with main pipeline storm infiltration in low-elevation sector 15-C, causing backflow pressure and billing variance.'
-    },
-    {
-      ruleId: 'FP-03',
-      antecedents: ['Minimum Night Flow > 180%', 'Off-Peak Tariff Window (01:00-04:00)'],
-      consequents: ['Hidden Trunk Line Burst', 'Zone NRW > 25%'],
-      support: '28.0%',
-      confidence: '79.0%',
-      lift: '2.82x',
-      insight: 'Excessive night flow between 01:00 and 04:00 reliably flags undetected underground transmission ruptures along Panal and Sto. Cristo distribution mains.'
-    },
-    {
-      ruleId: 'FP-04',
-      antecedents: ['Pump Efficiency < 75%', 'Operating Hours > 22h / day'],
-      consequents: ['Specific Energy > 0.55 kWh/m³', 'Motor Thermodynamic Overheating'],
-      support: '24.0%',
-      confidence: '74.0%',
-      lift: '1.95x',
-      insight: 'Continuous unoptimized pumping beyond allowable thermal duty cycles leads to accelerated thermodynamic degradation and elevated power tariffs.'
-    }
-  ];
-
   return {
     lpProblemSummary: {
       objectiveFunction: 'Minimize C_total = Σ Σ (EnergyCost_s,t + Maint_s) · X_s,t',
@@ -1039,12 +1000,12 @@ const totalCurrent = facilities.reduce((s, f) => s + f.totalCurrentCostPhp, 0);
       monthlySavingsPhp: totalSav,
       savingsPercentage: savPct,
       peakTariffKwhShaved: 9616,
-      hydraulicReliabilityPct: 99.4
+      hydraulicReliabilityPct: 99.4,
     },
     tariffs,
     facilities,
     mcdaPrioritization,
-    fpGrowthRules
+    fpGrowthRules: [],
   };
 }
 
@@ -1252,6 +1213,222 @@ export async function getPredictiveAnalytics(): Promise<PredictiveAnalyticsPaylo
 
 // ─── Full Dashboard Payload ───────────────────────────────────────────────────
 
+export interface DistributionReservoir {
+  id: string;
+  name: string;
+  sector: string;
+  capacityM3: number;
+  currentM3: number;
+  levelPct: number;
+  pressureHeadPsi: number;
+  drawdownHours: number;
+  status: 'OPTIMAL BUFFER' | 'PRE-FILLED FOR PEAK' | 'MODERATE LEVEL' | 'DRAWDOWN WARNING' | 'CRITICAL DEFICIT';
+  color: string;
+  dailyInflowM3: number;
+  dailyDemandM3: number;
+  connectedSources: string[];
+  servedZones: string[];
+}
+
+export async function getDistributionReservoirs(): Promise<DistributionReservoir[]> {
+  try {
+    const prodRes = await query<{
+      source_code: string;
+      source_name: string;
+      source_type: string;
+      rated_capacity_m3_day: string | null;
+      produced_volume_m3: string | null;
+    }>(`
+      SELECT s.source_code, s.source_name, s.source_type, s.rated_capacity_m3_day, p.produced_volume_m3
+      FROM dim_water_source s
+      LEFT JOIN (
+        SELECT source_id, produced_volume_m3
+        FROM fact_production
+        WHERE time_id = (SELECT MAX(time_id) FROM fact_production)
+      ) p ON s.source_id = p.source_id
+      ORDER BY s.source_id;
+    `);
+
+    const zoneRes = await query<{
+      zone_code: string;
+      service_zone_name: string;
+      billed_volume_m3: string | null;
+      nrw_volume_m3: string | null;
+      nrw_percentage: string | null;
+    }>(`
+      SELECT l.zone_code, l.service_zone_name, n.billed_volume_m3, n.nrw_volume_m3, n.nrw_percentage
+      FROM dim_location l
+      LEFT JOIN (
+        SELECT location_id, billed_volume_m3, nrw_volume_m3, nrw_percentage
+        FROM fact_nrw
+        WHERE time_id = (SELECT MAX(time_id) FROM fact_nrw)
+      ) n ON l.location_id = n.location_id
+      ORDER BY l.location_id;
+    `);
+
+    const prodMap = new Map<string, number>();
+    for (const r of prodRes.rows) {
+      const vol = r.produced_volume_m3
+        ? Number(r.produced_volume_m3) / 30
+        : (r.rated_capacity_m3_day ? Number(r.rated_capacity_m3_day) : 0);
+      prodMap.set(r.source_code, Math.round(vol));
+    }
+
+    const zoneDemandMap = new Map<number, number>();
+    for (const z of zoneRes.rows) {
+      const zNum = parseInt(z.zone_code.replace(/\D/g, ''), 10);
+      const totalDemand = ((Number(z.billed_volume_m3 || 0) + Number(z.nrw_volume_m3 || 0)) / 30);
+      zoneDemandMap.set(zNum, Math.round(totalDemand));
+    }
+
+    // Sector 1: Central Poblacion Grid (RES-01: San Vicente Elevated Reservoir)
+    const s1Sources = ['SPR-01', 'PMP-05', 'PMP-06', 'PMP-07', 'PMP-09'];
+    const s1Inflow = s1Sources.reduce((acc, code) => acc + (prodMap.get(code) || 0), 0);
+    const s1Zones = [1, 4, 5, 8, 9, 11, 12, 13];
+    const s1Demand = s1Zones.reduce((acc, zid) => acc + (zoneDemandMap.get(zid) || 450), 0);
+    const s1Capacity = 2500;
+    const s1Ratio = Math.min(0.96, Math.max(0.65, (s1Inflow / (s1Demand * 1.1))));
+    const s1CurrentM3 = Math.round(s1Capacity * s1Ratio);
+    const s1LevelPct = Math.round((s1CurrentM3 / s1Capacity) * 100);
+    const s1HourlyDemand = Math.max(1, s1Demand / 24);
+    const s1Drawdown = Math.round((s1CurrentM3 / s1HourlyDemand) * 10) / 10;
+    const s1Pressure = Math.round((28.0 + 5.0 * (s1LevelPct / 100)) * 10) / 10;
+
+    // Sector 2: Commercial & South-East Industrial Grid (RES-02: Sector 2 Ground Balancing Tank)
+    const s2Sources = ['PMP-01', 'PMP-02', 'PMP-03', 'PMP-08'];
+    const s2Inflow = s2Sources.reduce((acc, code) => acc + (prodMap.get(code) || 0), 0);
+    const s2Zones = [2, 3, 6, 7, 10, 14, 16];
+    const s2Demand = s2Zones.reduce((acc, zid) => acc + (zoneDemandMap.get(zid) || 620), 0);
+    const s2Capacity = 3800;
+    const s2Ratio = Math.min(0.95, Math.max(0.60, (s2Inflow / (s2Demand * 1.05))));
+    const s2CurrentM3 = Math.round(s2Capacity * s2Ratio);
+    const s2LevelPct = Math.round((s2CurrentM3 / s2Capacity) * 100);
+    const s2HourlyDemand = Math.max(1, s2Demand / 24);
+    const s2Drawdown = Math.round((s2CurrentM3 / s2HourlyDemand) * 10) / 10;
+    const s2Pressure = Math.round((24.0 + 4.5 * (s2LevelPct / 100)) * 10) / 10;
+
+    // Sector 3: Upland Mountain Intake Grid (RES-03: Upland Mountain Break-Pressure Tank)
+    const s3Sources = ['SPR-02', 'SPR-03'];
+    const s3Inflow = s3Sources.reduce((acc, code) => acc + (prodMap.get(code) || 0), 0);
+    const s3Zones = [15, 17, 18, 19, 20, 21];
+    const s3Demand = s3Zones.reduce((acc, zid) => acc + (zoneDemandMap.get(zid) || 380), 0);
+    const s3Capacity = 1200;
+    const s3Ratio = Math.min(0.92, Math.max(0.55, (s3Inflow / (s3Demand * 1.15))));
+    const s3CurrentM3 = Math.round(s3Capacity * s3Ratio);
+    const s3LevelPct = Math.round((s3CurrentM3 / s3Capacity) * 100);
+    const s3HourlyDemand = Math.max(1, s3Demand / 24);
+    const s3Drawdown = Math.round((s3CurrentM3 / s3HourlyDemand) * 10) / 10;
+    const s3Pressure = Math.round((16.0 + 4.0 * (s3LevelPct / 100)) * 10) / 10;
+
+    const res1Status = s1LevelPct >= 85 ? 'OPTIMAL BUFFER' : s1LevelPct >= 70 ? 'MODERATE LEVEL' : 'DRAWDOWN WARNING';
+    const res2Status = s2LevelPct >= 88 ? 'PRE-FILLED FOR PEAK' : s2LevelPct >= 70 ? 'OPTIMAL BUFFER' : 'DRAWDOWN WARNING';
+    const res3Status = s3LevelPct >= 75 ? 'OPTIMAL BUFFER' : s3LevelPct >= 65 ? 'MODERATE LEVEL' : 'DRAWDOWN WARNING';
+
+    return [
+      {
+        id: 'RES-01',
+        name: 'San Vicente Elevated Reservoir',
+        sector: 'Sector 1 (Central Poblacion & Lowland Grid)',
+        capacityM3: s1Capacity,
+        currentM3: s1CurrentM3,
+        levelPct: s1LevelPct,
+        pressureHeadPsi: s1Pressure,
+        drawdownHours: s1Drawdown,
+        status: res1Status,
+        color: '#0038A8',
+        dailyInflowM3: s1Inflow,
+        dailyDemandM3: s1Demand,
+        connectedSources: s1Sources,
+        servedZones: ['Zone 01', 'Zone 04', 'Zone 05', 'Zone 08', 'Zone 09', 'Zone 11', 'Zone 12', 'Zone 13'],
+      },
+      {
+        id: 'RES-02',
+        name: 'Sector 2 Ground Balancing Tank',
+        sector: 'Sector 2 (Karangahan & Commercial Grid)',
+        capacityM3: s2Capacity,
+        currentM3: s2CurrentM3,
+        levelPct: s2LevelPct,
+        pressureHeadPsi: s2Pressure,
+        drawdownHours: s2Drawdown,
+        status: res2Status,
+        color: '#10B981',
+        dailyInflowM3: s2Inflow,
+        dailyDemandM3: s2Demand,
+        connectedSources: s2Sources,
+        servedZones: ['Zone 02', 'Zone 03', 'Zone 06', 'Zone 07', 'Zone 10', 'Zone 14', 'Zone 16'],
+      },
+      {
+        id: 'RES-03',
+        name: 'Upland Mountain Break-Pressure Tank',
+        sector: 'Sector 3 (High-Elevation Gravity Inflow)',
+        capacityM3: s3Capacity,
+        currentM3: s3CurrentM3,
+        levelPct: s3LevelPct,
+        pressureHeadPsi: s3Pressure,
+        drawdownHours: s3Drawdown,
+        status: res3Status,
+        color: '#F59E0B',
+        dailyInflowM3: s3Inflow,
+        dailyDemandM3: s3Demand,
+        connectedSources: s3Sources,
+        servedZones: ['Zone 15', 'Zone 17', 'Zone 18', 'Zone 19', 'Zone 20', 'Zone 21'],
+      },
+    ];
+  } catch (err) {
+    logger.error('[DashboardService] getDistributionReservoirs error:', err);
+    return [
+      {
+        id: 'RES-01',
+        name: 'San Vicente Elevated Reservoir',
+        sector: 'Sector 1 (Central Poblacion & Lowland Grid)',
+        capacityM3: 2500,
+        currentM3: 2200,
+        levelPct: 88,
+        pressureHeadPsi: 32.4,
+        drawdownHours: 14.2,
+        status: 'OPTIMAL BUFFER',
+        color: '#0038A8',
+        dailyInflowM3: 8213,
+        dailyDemandM3: 5500,
+        connectedSources: ['SPR-01', 'PMP-05', 'PMP-06', 'PMP-07', 'PMP-09'],
+        servedZones: ['Zone 01', 'Zone 04', 'Zone 05', 'Zone 08', 'Zone 09', 'Zone 11', 'Zone 12', 'Zone 13'],
+      },
+      {
+        id: 'RES-02',
+        name: 'Sector 2 Ground Balancing Tank',
+        sector: 'Sector 2 (Karangahan & Commercial Grid)',
+        capacityM3: 3800,
+        currentM3: 3496,
+        levelPct: 92,
+        pressureHeadPsi: 28.1,
+        drawdownHours: 18.6,
+        status: 'PRE-FILLED FOR PEAK',
+        color: '#10B981',
+        dailyInflowM3: 3897,
+        dailyDemandM3: 4500,
+        connectedSources: ['PMP-01', 'PMP-02', 'PMP-03', 'PMP-08'],
+        servedZones: ['Zone 02', 'Zone 03', 'Zone 06', 'Zone 07', 'Zone 10', 'Zone 14', 'Zone 16'],
+      },
+      {
+        id: 'RES-03',
+        name: 'Upland Mountain Break-Pressure Tank',
+        sector: 'Sector 3 (High-Elevation Gravity Inflow)',
+        capacityM3: 1200,
+        currentM3: 936,
+        levelPct: 78,
+        pressureHeadPsi: 19.8,
+        drawdownHours: 8.5,
+        status: 'MODERATE LEVEL',
+        color: '#F59E0B',
+        dailyInflowM3: 2208,
+        dailyDemandM3: 2600,
+        connectedSources: ['SPR-02', 'SPR-03'],
+        servedZones: ['Zone 15', 'Zone 17', 'Zone 18', 'Zone 19', 'Zone 20', 'Zone 21'],
+      },
+    ];
+  }
+}
+
 export interface DashboardPayload {
   kpi: DashboardKPI;
   zones: ZoneSummary[];
@@ -1263,6 +1440,7 @@ export interface DashboardPayload {
   heatmap: { months: string[]; data: HeatmapRow[] };
   predictive: PredictiveAnalyticsPayload;
   prescriptive: PrescriptiveOptimizationPayload;
+  reservoirs: DistributionReservoir[];
 }
 
 let cachedDashboard: { data: DashboardPayload; timestamp: number } | null = null;
@@ -1277,7 +1455,7 @@ export async function getFullDashboard(forceRefresh = false): Promise<DashboardP
 
   logger.info('[DashboardService] === Loading full dashboard from Supabase ===');
 
-  const [kpi, zones, annualTrend, supplyDemand, customerClasses, topAccounts, monthlyNrw, heatmap, predictive] =
+  const [kpi, zones, annualTrend, supplyDemand, customerClasses, topAccounts, monthlyNrw, heatmap, predictive, reservoirs] =
     await Promise.all([
       getDashboardKPI(),
       getZoneSummary(),
@@ -1288,6 +1466,7 @@ export async function getFullDashboard(forceRefresh = false): Promise<DashboardP
       getMonthlyNrw(),
       getHeatmapData(),
       getPredictiveAnalytics(),
+      getDistributionReservoirs(),
     ]);
 
   const prescriptive = getPrescriptiveOptimization();
@@ -1305,6 +1484,7 @@ export async function getFullDashboard(forceRefresh = false): Promise<DashboardP
     heatmap,
     predictive,
     prescriptive,
+    reservoirs,
   };
 
   cachedDashboard = { data: payload, timestamp: now };

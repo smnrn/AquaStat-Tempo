@@ -28,6 +28,7 @@ import {
   TOP_ACCOUNTS, ALLOC_DIRECTIVES, ZONE_BARANGAY_MAP
 } from "../../constants/mockData"
 import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
+import { AIAssistantCard } from "../../components/ai/AIAssistantCard"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 
 // ── DEFAULT PRESCRIPTIVE FALLBACK DATA ──────────────────────────────────────
@@ -935,61 +936,8 @@ export function OptimizationScreen() {
         </div>
       </div>
 
-      {/* FP-Growth Association Rule Mining (§3.1.5) */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-          <div>
-            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <Sparkles size={15} className="text-purple-600" />
-              FP-Growth Frequent Pattern Mining — Joint Operational Risk Rules (§3.1.5)
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Uncovered association rules linking climatological thresholds, peak electricity tariffs, and pipeline failure incidents
-            </p>
-          </div>
-          <span className="text-[10px] font-mono text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded">
-            Min Support: 20% · Min Confidence: 60%
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {fpRules.map(rule => (
-            <div
-              key={rule.ruleId}
-              className="p-4 rounded-xl border border-slate-200 bg-slate-50/40 hover:bg-white hover:shadow-md transition-all space-y-2.5"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-[#0038A8] bg-blue-100 px-2 py-0.5 rounded">
-                  {rule.ruleId}
-                </span>
-                <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500">
-                  <span>Support: <strong>{rule.support}</strong></span>
-                  <span>Confidence: <strong>{rule.confidence}</strong></span>
-                  <span className="text-purple-700 font-bold">Lift: {rule.lift}</span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                {(rule.antecedents || []).map((ant, idx) => (
-                  <span key={idx} className="bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded text-[10px] font-medium">
-                    {ant}
-                  </span>
-                ))}
-                <ArrowRight size={12} className="text-slate-400" />
-                {(rule.consequents || []).map((con, idx) => (
-                  <span key={idx} className="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-medium">
-                    {con}
-                  </span>
-                ))}
-              </div>
-
-              <p className="text-[11px] text-slate-600 leading-relaxed border-t border-slate-100 pt-2 italic">
-                {rule.insight}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* AquaStat Generative AI Executive Assistant Directives (Replaces static FP-Growth rules) */}
+      <AIAssistantCard />
     </div>
   )
 }

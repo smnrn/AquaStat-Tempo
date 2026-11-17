@@ -29,6 +29,7 @@ import {
 } from "../../constants/mockData"
 import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
 import { TelemetryDiagnosticModal } from "../../components/modals/TelemetryDiagnosticModal"
+import { AIAssistantCard } from "../../components/ai/AIAssistantCard"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 import { TELEMETRY_SUMMARY, ZONE_TELEMETRY } from "../../constants/telemetryData"
 
@@ -424,6 +425,9 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
           })()}
         </div>
       </div>
+
+      {/* Generative AI Executive Assistant Directives */}
+      <AIAssistantCard />
 
       {/* Telemetry Confidence & Sensor Gap Diagnostics Modal */}
       <TelemetryDiagnosticModal

@@ -76,3 +76,25 @@ export async function getKPI(_req: Request, res: Response): Promise<void> {
     });
   }
 }
+
+/**
+ * GET /api/v1/dashboard/reservoirs
+ * Returns distribution reservoir storage gauges computed from Supabase telemetry.
+ */
+export async function getReservoirs(_req: Request, res: Response): Promise<void> {
+  try {
+    const reservoirs = await DashboardService.getDistributionReservoirs();
+    res.status(StatusCodes.OK).json({
+      success: true,
+      data: reservoirs,
+    });
+  } catch (err) {
+    logger.error('[DashboardController] Failed to load reservoirs.', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+      success: false,
+      error: 'Failed to load reservoir data.',
+    });
+  }
+}

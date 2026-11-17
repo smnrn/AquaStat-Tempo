@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "motion/react"
 import { toast } from "sonner"
 import {
@@ -129,7 +130,8 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
         })}
       </div>
 
-      {/* Zone Detail Slide-Over Drawer */}
+      {/* Zone Detail Slide-Over Drawer — rendered via portal to escape overflow-hidden ancestors */}
+      {typeof document !== "undefined" && createPortal(
       <AnimatePresence>
         {selectedZone && (() => {
           const z = selectedZone
@@ -233,7 +235,7 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
                   <div>
                     <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">6-Month Consumption Trend</p>
                     <ResponsiveContainer width="100%" height={150}>
-                      <AreaChart data={z.trend.map((v, i) => ({ month: ["Apr","May","Jun","Jul","Aug","Sep"][i], v }))}>
+                      <AreaChart data={(z.trend ?? []).map((v, i) => { const months = ["Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan","Feb","Mar"]; return { month: months[i % months.length], v }; })}>
                         <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                         <XAxis key="xaxis" dataKey="month" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
                         <YAxis key="yaxis" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v/1000).toFixed(0)}k`} width={28} />
@@ -248,6 +250,7 @@ export function ZonesScreen({ initialZoneId, onClearInitialZone }: { initialZone
           )
         })()}
       </AnimatePresence>
+      , document.body)}
 
       {/* Hardware Telemetry Diagnostics Modal */}
       <TelemetryDiagnosticModal

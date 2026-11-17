@@ -31,7 +31,7 @@ import { CustomerClassDrilldownModal } from "../../components/modals/CustomerCla
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 
 export function ShortageScreen() {
-  const { supplyDemand, kpi } = useDashboard()
+  const { supplyDemand, kpi, reservoirs, isLive } = useDashboard()
   const chartSupplyDemand = supplyDemand.length > 0 ? supplyDemand.slice(-18) : SUPPLY_DEMAND
   return (
     <div className="space-y-5">
@@ -401,87 +401,89 @@ export function ShortageScreen() {
 
         {/* Right: Elevated Reservoir Storage Level Gauges (5 Cols) */}
         <div className="lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <Activity size={16} className="text-[#0038A8]" />
-              Distribution Reservoir Storage Gauges
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Live telemetry: tank volume, head pressure &amp; estimated drawdown time
-            </p>
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <Activity size={16} className="text-[#0038A8]" />
+                Distribution Reservoir Storage Gauges
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Live telemetry: tank volume, head pressure &amp; estimated drawdown time
+              </p>
+            </div>
+            <span className="text-[10px] font-mono font-semibold bg-blue-50 text-[#0038A8] border border-blue-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {isLive ? "Live Supabase" : "Telemetry Fleet"}
+            </span>
           </div>
 
           <div className="space-y-4">
-            {[
-              {
-                id: "RES-01",
-                name: "San Vicente Elevated Reservoir",
-                capacityM3: 2500,
-                currentM3: 2200,
-                levelPct: 88,
-                pressureHeadPsi: 32.4,
-                drawdownHours: 14.2,
-                status: "OPTIMAL BUFFER",
-                color: "#0038A8"
-              },
-              {
-                id: "RES-02",
-                name: "Sector 2 Ground Balancing Tank",
-                capacityM3: 3800,
-                currentM3: 3496,
-                levelPct: 92,
-                pressureHeadPsi: 28.1,
-                drawdownHours: 18.6,
-                status: "PRE-FILLED FOR PEAK",
-                color: "#10B981"
-              },
-              {
-                id: "RES-03",
-                name: "Upland Mountain Break-Pressure Tank",
-                capacityM3: 1200,
-                currentM3: 936,
-                levelPct: 78,
-                pressureHeadPsi: 19.8,
-                drawdownHours: 8.5,
-                status: "MODERATE LEVEL",
-                color: "#F59E0B"
-              }
-            ].map(res => (
-              <div key={res.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2.5">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[10px] font-mono font-bold text-[#0038A8] bg-blue-100 px-1.5 py-0.5 rounded">
-                      {res.id}
+            {(reservoirs && reservoirs.length > 0 ? reservoirs : []).map(res => {
+              const statusColorClass =
+                res.status === "OPTIMAL BUFFER"
+                  ? "bg-blue-50 text-blue-700 border-blue-200"
+                  : res.status === "PRE-FILLED FOR PEAK"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  : res.status === "MODERATE LEVEL"
+                  ? "bg-amber-50 text-amber-700 border-amber-200"
+                  : "bg-red-50 text-red-700 border-red-200";
+
+              const barColor =
+                res.levelPct >= 85 ? "#0038A8" : res.levelPct >= 70 ? "#10B981" : res.levelPct >= 50 ? "#F59E0B" : "#D32F2F";
+
+              return (
+                <div key={res.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2.5">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[10px] font-mono font-bold text-[#0038A8] bg-blue-100 px-1.5 py-0.5 rounded">
+                          {res.id}
+                        </span>
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${statusColorClass}`}>
+                          {res.status}
+                        </span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-800 mt-1">{res.name}</h4>
+                      <p className="text-[10px] text-slate-400 font-medium">{res.sector}</p>
+                    </div>
+                    <div className="text-right font-mono">
+                      <span className="text-base font-bold text-slate-900">{res.levelPct}%</span>
+                      <p className="text-[10px] text-slate-400">{res.currentM3.toLocaleString()} / {res.capacityM3.toLocaleString()} m³</p>
+                    </div>
+                  </div>
+
+                  {/* Animated Level Bar */}
+                  <div className="h-2.5 bg-slate-200 rounded-full overflow-hidden p-0.5">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${Math.min(100, Math.max(0, res.levelPct))}%`,
+                        backgroundColor: barColor
+                      }}
+                    />
+                  </div>
+
+                  {/* Telemetry Metrics Grid */}
+                  <div className="grid grid-cols-2 gap-2 text-[10px] pt-1 border-t border-slate-200/50">
+                    <div className="text-slate-500">
+                      Pressure Head: <strong className="text-slate-800">{res.pressureHeadPsi} psi</strong>
+                    </div>
+                    <div className="text-slate-500 text-right">
+                      Drawdown Buffer: <strong className={res.drawdownHours < 8 ? "text-amber-600 font-bold" : "text-emerald-700"}>{res.drawdownHours}h</strong>
+                    </div>
+                  </div>
+
+                  {/* Database-Driven Real Inflow & Demand Balances */}
+                  <div className="flex flex-wrap items-center justify-between text-[9px] pt-1 border-t border-dashed border-slate-200 text-slate-400 font-mono">
+                    <span>Inflow: <strong className="text-slate-600 font-semibold">{res.dailyInflowM3.toLocaleString()} m³/d</strong></span>
+                    <span>Demand: <strong className="text-slate-600 font-semibold">{res.dailyDemandM3.toLocaleString()} m³/d</strong></span>
+                    <span className="truncate max-w-[130px]" title={res.connectedSources.join(', ')}>
+                      Fed: {res.connectedSources.join(', ')}
                     </span>
-                    <h4 className="text-xs font-bold text-slate-800 mt-1">{res.name}</h4>
-                  </div>
-                  <div className="text-right font-mono">
-                    <span className="text-base font-bold text-slate-900">{res.levelPct}%</span>
-                    <p className="text-[10px] text-slate-400">{res.currentM3} / {res.capacityM3} m³</p>
                   </div>
                 </div>
-
-                {/* Animated Level Bar */}
-                <div className="h-2.5 bg-slate-200 rounded-full overflow-hidden p-0.5">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${res.levelPct}%`,
-                      backgroundColor: res.color
-                    }}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-[10px] pt-1 border-t border-slate-200/50">
-                  <div className="text-slate-500">
-                    Pressure Head: <strong className="text-slate-800">{res.pressureHeadPsi} psi</strong>
-                  </div>
-                  <div className="text-slate-500 text-right">
-                    Drawdown Buffer: <strong className="text-emerald-700">{res.drawdownHours}h</strong>
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

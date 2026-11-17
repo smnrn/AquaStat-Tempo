@@ -7,6 +7,33 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { toast } from "sonner";
 
+export interface AIRecommendation {
+  id: string;
+  title: string;
+  description: string;
+  priorityLevel: 'CRITICAL' | 'WARNING' | 'OPTIMIZATION';
+  category?: string;
+  targetAsset?: string;
+  estimatedImpact?: string;
+}
+
+export interface DistributionReservoirItem {
+  id: string;
+  name: string;
+  sector: string;
+  capacityM3: number;
+  currentM3: number;
+  levelPct: number;
+  pressureHeadPsi: number;
+  drawdownHours: number;
+  status: 'OPTIMAL BUFFER' | 'PRE-FILLED FOR PEAK' | 'MODERATE LEVEL' | 'DRAWDOWN WARNING' | 'CRITICAL DEFICIT';
+  color: string;
+  dailyInflowM3: number;
+  dailyDemandM3: number;
+  connectedSources: string[];
+  servedZones: string[];
+}
+
 export type ZoneStatus = "normal" | "warning" | "critical";
 
 export interface ZoneItem {
@@ -96,27 +123,27 @@ export interface HeatmapItem {
 // ── DEFAULT FALLBACK DATA (guarantees UI always renders even before fetch) ──
 
 const DEFAULT_ZONES: ZoneItem[] = [
-  { id: 1,  name: "Zone 01", consumption: 18240, nrw: 24.2, accounts: 892,  population: 4120, status: "critical", trend: [14200,15400,16100,16900,17600,18240] },
-  { id: 2,  name: "Zone 02", consumption: 22150, nrw: 27.0, accounts: 1124, population: 5280, status: "critical", trend: [18200,19400,20100,20900,21600,22150] },
-  { id: 3,  name: "Zone 03", consumption: 14320, nrw: 18.4, accounts: 698,  population: 3140, status: "warning",  trend: [13100,13400,13800,14000,14200,14320] },
-  { id: 4,  name: "Zone 04", consumption: 11840, nrw: 14.8, accounts: 582,  population: 2680, status: "normal",   trend: [11200,11400,11500,11600,11720,11840] },
-  { id: 5,  name: "Zone 05", consumption: 9420,  nrw: 16.2, accounts: 461,  population: 2100, status: "warning",  trend: [8800,9000,9100,9200,9320,9420]    },
-  { id: 6,  name: "Zone 06", consumption: 8760,  nrw: 12.4, accounts: 428,  population: 1980, status: "normal",   trend: [8400,8500,8580,8640,8700,8760]    },
-  { id: 7,  name: "Zone 07", consumption: 16480, nrw: 19.8, accounts: 802,  population: 3720, status: "warning",  trend: [14800,15200,15600,15900,16200,16480] },
-  { id: 8,  name: "Zone 08", consumption: 7840,  nrw: 11.2, accounts: 384,  population: 1760, status: "normal",   trend: [7500,7580,7640,7700,7770,7840]    },
-  { id: 9,  name: "Zone 09", consumption: 10240, nrw: 17.6, accounts: 502,  population: 2320, status: "warning",  trend: [9600,9800,9940,10040,10140,10240]  },
-  { id: 10, name: "Zone 10", consumption: 6480,  nrw: 10.8, accounts: 318,  population: 1440, status: "normal",   trend: [6200,6280,6340,6400,6440,6480]    },
-  { id: 11, name: "Zone 11", consumption: 8920,  nrw: 15.4, accounts: 437,  population: 2020, status: "warning",  trend: [8500,8620,8720,8800,8860,8920]    },
-  { id: 12, name: "Zone 12", consumption: 5840,  nrw: 9.8,  accounts: 286,  population: 1320, status: "normal",   trend: [5600,5680,5720,5770,5810,5840]    },
-  { id: 13, name: "Zone 13", consumption: 9180,  nrw: 16.8, accounts: 449,  population: 2080, status: "warning",  trend: [8700,8820,8940,9020,9100,9180]    },
-  { id: 14, name: "Zone 14", consumption: 7420,  nrw: 13.2, accounts: 363,  population: 1680, status: "normal",   trend: [7100,7180,7260,7320,7380,7420]    },
-  { id: 15, name: "Zone 15", consumption: 14840, nrw: 22.3, accounts: 726,  population: 3360, status: "critical", trend: [12800,13200,13600,14000,14400,14840] },
-  { id: 16, name: "Zone 16", consumption: 8640,  nrw: 14.6, accounts: 423,  population: 1960, status: "normal",   trend: [8200,8320,8420,8500,8580,8640]    },
-  { id: 17, name: "Zone 17", consumption: 10480, nrw: 18.9, accounts: 513,  population: 2380, status: "warning",  trend: [9800,10000,10140,10260,10380,10480] },
-  { id: 18, name: "Zone 18", consumption: 6820,  nrw: 11.6, accounts: 334,  population: 1540, status: "normal",   trend: [6500,6580,6640,6700,6760,6820]    },
-  { id: 19, name: "Zone 19", consumption: 9640,  nrw: 17.2, accounts: 472,  population: 2180, status: "warning",  trend: [9100,9240,9360,9460,9560,9640]    },
-  { id: 20, name: "Zone 20", consumption: 11240, nrw: 20.4, accounts: 550,  population: 2540, status: "critical", trend: [10200,10480,10720,10920,11080,11240] },
-  { id: 21, name: "Zone 21", consumption: 10120, nrw: 13.8, accounts: 495,  population: 2280, status: "normal",   trend: [9200,9400,9600,9800,9980,10120] },
+  { id: 1, name: "Zone 01", consumption: 18240, nrw: 24.2, accounts: 892, population: 4120, status: "critical", trend: [14200, 15400, 16100, 16900, 17600, 18240] },
+  { id: 2, name: "Zone 02", consumption: 22150, nrw: 27.0, accounts: 1124, population: 5280, status: "critical", trend: [18200, 19400, 20100, 20900, 21600, 22150] },
+  { id: 3, name: "Zone 03", consumption: 14320, nrw: 18.4, accounts: 698, population: 3140, status: "warning", trend: [13100, 13400, 13800, 14000, 14200, 14320] },
+  { id: 4, name: "Zone 04", consumption: 11840, nrw: 14.8, accounts: 582, population: 2680, status: "normal", trend: [11200, 11400, 11500, 11600, 11720, 11840] },
+  { id: 5, name: "Zone 05", consumption: 9420, nrw: 16.2, accounts: 461, population: 2100, status: "warning", trend: [8800, 9000, 9100, 9200, 9320, 9420] },
+  { id: 6, name: "Zone 06", consumption: 8760, nrw: 12.4, accounts: 428, population: 1980, status: "normal", trend: [8400, 8500, 8580, 8640, 8700, 8760] },
+  { id: 7, name: "Zone 07", consumption: 16480, nrw: 19.8, accounts: 802, population: 3720, status: "warning", trend: [14800, 15200, 15600, 15900, 16200, 16480] },
+  { id: 8, name: "Zone 08", consumption: 7840, nrw: 11.2, accounts: 384, population: 1760, status: "normal", trend: [7500, 7580, 7640, 7700, 7770, 7840] },
+  { id: 9, name: "Zone 09", consumption: 10240, nrw: 17.6, accounts: 502, population: 2320, status: "warning", trend: [9600, 9800, 9940, 10040, 10140, 10240] },
+  { id: 10, name: "Zone 10", consumption: 6480, nrw: 10.8, accounts: 318, population: 1440, status: "normal", trend: [6200, 6280, 6340, 6400, 6440, 6480] },
+  { id: 11, name: "Zone 11", consumption: 8920, nrw: 15.4, accounts: 437, population: 2020, status: "warning", trend: [8500, 8620, 8720, 8800, 8860, 8920] },
+  { id: 12, name: "Zone 12", consumption: 5840, nrw: 9.8, accounts: 286, population: 1320, status: "normal", trend: [5600, 5680, 5720, 5770, 5810, 5840] },
+  { id: 13, name: "Zone 13", consumption: 9180, nrw: 16.8, accounts: 449, population: 2080, status: "warning", trend: [8700, 8820, 8940, 9020, 9100, 9180] },
+  { id: 14, name: "Zone 14", consumption: 7420, nrw: 13.2, accounts: 363, population: 1680, status: "normal", trend: [7100, 7180, 7260, 7320, 7380, 7420] },
+  { id: 15, name: "Zone 15", consumption: 14840, nrw: 22.3, accounts: 726, population: 3360, status: "critical", trend: [12800, 13200, 13600, 14000, 14400, 14840] },
+  { id: 16, name: "Zone 16", consumption: 8640, nrw: 14.6, accounts: 423, population: 1960, status: "normal", trend: [8200, 8320, 8420, 8500, 8580, 8640] },
+  { id: 17, name: "Zone 17", consumption: 10480, nrw: 18.9, accounts: 513, population: 2380, status: "warning", trend: [9800, 10000, 10140, 10260, 10380, 10480] },
+  { id: 18, name: "Zone 18", consumption: 6820, nrw: 11.6, accounts: 334, population: 1540, status: "normal", trend: [6500, 6580, 6640, 6700, 6760, 6820] },
+  { id: 19, name: "Zone 19", consumption: 9640, nrw: 17.2, accounts: 472, population: 2180, status: "warning", trend: [9100, 9240, 9360, 9460, 9560, 9640] },
+  { id: 20, name: "Zone 20", consumption: 11240, nrw: 20.4, accounts: 550, population: 2540, status: "critical", trend: [10200, 10480, 10720, 10920, 11080, 11240] },
+  { id: 21, name: "Zone 21", consumption: 10120, nrw: 13.8, accounts: 495, population: 2280, status: "normal", trend: [9200, 9400, 9600, 9800, 9980, 10120] },
 ];
 
 const DEFAULT_ANNUAL_TREND: AnnualTrendItem[] = [
@@ -132,18 +159,18 @@ const DEFAULT_ANNUAL_TREND: AnnualTrendItem[] = [
 ];
 
 const DEFAULT_CUSTOMER_CLASS: CustomerClassItem[] = [
-  { name: "Residential",     value: 112840, revenue: 3482000, accounts: 8240, color: "#0038A8" },
-  { name: "Commercial",      value: 10680,  revenue: 621000,  accounts: 680,  color: "#0284C7" },
-  { name: "Government",      value: 11200,  revenue: 784000,  accounts: 220,  color: "#10B981" },
-  { name: "Semi-Commercial", value: 4779,   revenue: 298000,  accounts: 860,  color: "#F59E0B" },
+  { name: "Residential", value: 112840, revenue: 3482000, accounts: 8240, color: "#0038A8" },
+  { name: "Commercial", value: 10680, revenue: 621000, accounts: 680, color: "#0284C7" },
+  { name: "Government", value: 11200, revenue: 784000, accounts: 220, color: "#10B981" },
+  { name: "Semi-Commercial", value: 4779, revenue: 298000, accounts: 860, color: "#F59E0B" },
 ];
 
 const DEFAULT_TOP_ACCOUNTS: TopAccountItem[] = [
-  { id: "ACC-00023", zone: "Zone 2", class: "Government",    monthly: 2840, bill: 168420, flag: "82% above gov avg — Flag for audit" },
-  { id: "ACC-00487", zone: "Zone 1", class: "Commercial",    monthly: 2210, bill: 132600, flag: "High-density commercial complex"    },
-  { id: "ACC-01094", zone: "Zone 7", class: "Commercial",    monthly: 1980, bill: 118800, flag: "Consistent above-baseline trend"    },
-  { id: "ACC-00318", zone: "Zone 15",class: "Residential",   monthly: 1740, bill: 104400, flag: "Suspected sub-metering violation"   },
-  { id: "ACC-00762", zone: "Zone 3", class: "Semi-Commercial",monthly:1520, bill: 91200,  flag: "Seasonal irrigation spike"          },
+  { id: "ACC-00023", zone: "Zone 2", class: "Government", monthly: 2840, bill: 168420, flag: "82% above gov avg — Flag for audit" },
+  { id: "ACC-00487", zone: "Zone 1", class: "Commercial", monthly: 2210, bill: 132600, flag: "High-density commercial complex" },
+  { id: "ACC-01094", zone: "Zone 7", class: "Commercial", monthly: 1980, bill: 118800, flag: "Consistent above-baseline trend" },
+  { id: "ACC-00318", zone: "Zone 15", class: "Residential", monthly: 1740, bill: 104400, flag: "Suspected sub-metering violation" },
+  { id: "ACC-00762", zone: "Zone 3", class: "Semi-Commercial", monthly: 1520, bill: 91200, flag: "Seasonal irrigation spike" },
 ];
 
 const DEFAULT_KPI: DashboardKPIItem = {
@@ -203,7 +230,7 @@ const DEFAULT_KPI: DashboardKPIItem = {
   ],
 };
 
-const DEFAULT_HEATMAP_MONTHS = ["Oct '24","Nov '24","Dec '24","Jan '25","Feb '25","Mar '25","Apr '25","May '25","Jun '25","Jul '25","Aug '25","Sep '25"];
+const DEFAULT_HEATMAP_MONTHS = ["Oct '24", "Nov '24", "Dec '24", "Jan '25", "Feb '25", "Mar '25", "Apr '25", "May '25", "Jun '25", "Jul '25", "Aug '25", "Sep '25"];
 
 export interface ForecastDataPoint {
   month: string;
@@ -352,13 +379,13 @@ const DEFAULT_PREDICTIVE: PredictiveAnalyticsPayload = {
     },
   },
   spikePredictions: [
-    { month: "February 2026", zone: "Zone 1",  volume: 22480, spike: 28.4, confidence: "94.2%", risk: "critical", action: "Initiate off-peak booster pumping; alert TCWD maintenance" },
-    { month: "March 2026",    zone: "Zone 15", volume: 19840, spike: 33.7, confidence: "91.8%", risk: "critical", action: "Dry season early rationing protocol; reservoir buffer activation" },
-    { month: "April 2026",    zone: "Zone 2",  volume: 24120, spike: 21.6, confidence: "88.4%", risk: "critical", action: "Pressure management at Station 2; meter audit for illegal bypass" },
-    { month: "February 2026", zone: "Zone 7",  volume: 17240, spike: 16.8, confidence: "85.1%", risk: "warning",  action: "Monitor commercial high-draw accounts; verify night flow" },
-    { month: "March 2026",    zone: "Zone 9",  volume: 12840, spike: 14.2, confidence: "82.6%", risk: "warning",  action: "Pre-emptive valve regulation during afternoon peak" },
-    { month: "April 2026",    zone: "Zone 17", volume: 13480, spike: 11.4, confidence: "79.3%", risk: "warning",  action: "Scheduled water tank replenishment schedule" },
-    { month: "May 2026",      zone: "Zone 20", volume: 14210, spike: 18.9, confidence: "90.5%", risk: "critical", action: "High elevation distribution priority; activate mobile tanker backup" },
+    { month: "February 2026", zone: "Zone 1", volume: 22480, spike: 28.4, confidence: "94.2%", risk: "critical", action: "Initiate off-peak booster pumping; alert TCWD maintenance" },
+    { month: "March 2026", zone: "Zone 15", volume: 19840, spike: 33.7, confidence: "91.8%", risk: "critical", action: "Dry season early rationing protocol; reservoir buffer activation" },
+    { month: "April 2026", zone: "Zone 2", volume: 24120, spike: 21.6, confidence: "88.4%", risk: "critical", action: "Pressure management at Station 2; meter audit for illegal bypass" },
+    { month: "February 2026", zone: "Zone 7", volume: 17240, spike: 16.8, confidence: "85.1%", risk: "warning", action: "Monitor commercial high-draw accounts; verify night flow" },
+    { month: "March 2026", zone: "Zone 9", volume: 12840, spike: 14.2, confidence: "82.6%", risk: "warning", action: "Pre-emptive valve regulation during afternoon peak" },
+    { month: "April 2026", zone: "Zone 17", volume: 13480, spike: 11.4, confidence: "79.3%", risk: "warning", action: "Scheduled water tank replenishment schedule" },
+    { month: "May 2026", zone: "Zone 20", volume: 14210, spike: 18.9, confidence: "90.5%", risk: "critical", action: "High elevation distribution priority; activate mobile tanker backup" },
   ],
   featureImportance: [
     { feature: "Autoregressive Lag-1 Month (consumption_lag_1m)", weight: 41.2, description: "Immediate sequential consumption inertia forming the predictive backbone (SHAP: 0.412)." },
@@ -449,7 +476,8 @@ export interface PrescriptiveOptimizationPayload {
   tariffs: TariffBlock[];
   facilities: FacilityScheduleRow[];
   mcdaPrioritization: MCDAZoneRow[];
-  fpGrowthRules: FPGrowthRule[];
+  fpGrowthRules?: FPGrowthRule[];
+  aiRecommendations?: AIRecommendation[];
 }
 
 const DEFAULT_PRESCRIPTIVE: PrescriptiveOptimizationPayload = {
@@ -619,12 +647,12 @@ const DEFAULT_PRESCRIPTIVE: PrescriptiveOptimizationPayload = {
     },
   ],
   mcdaPrioritization: [
-    { rank: 1, zone: 'Zone 2 (DMA 02)',  topsisScore: 0.8420, priorityLevel: 'CRITICAL', nrwPct: 27.0, deficitM3: 4120, populationDensity: 5280, pipeAgeYears: 32, revenueLossPhp: 248000, rationedHours: 8,  recommendedAction: 'Immediate pipe replacement & active sector pressure step-down (PRV-02)', estimatedRecoveryM3: 2678, tankerPriority: 1 },
-    { rank: 2, zone: 'Zone 1 (DMA 01)',  topsisScore: 0.7810, priorityLevel: 'CRITICAL', nrwPct: 24.2, deficitM3: 3840, populationDensity: 4120, pipeAgeYears: 28, revenueLossPhp: 184000, rationedHours: 10, recommendedAction: 'Pre-charge elevated booster storage & throttle commercial valves', estimatedRecoveryM3: 2496, tankerPriority: 2 },
-    { rank: 3, zone: 'Zone 15 (DMA 15)', topsisScore: 0.6890, priorityLevel: 'HIGH',     nrwPct: 22.3, deficitM3: 3280, populationDensity: 3360, pipeAgeYears: 30, revenueLossPhp: 196000, rationedHours: 12, recommendedAction: 'DMA flow acoustic leak sweep & auxiliary well pre-commissioning', estimatedRecoveryM3: 2132, tankerPriority: 3 },
-    { rank: 4, zone: 'Zone 7 (DMA 07)',  topsisScore: 0.5420, priorityLevel: 'HIGH',     nrwPct: 19.8, deficitM3: 2640, populationDensity: 3720, pipeAgeYears: 26, revenueLossPhp: 142000, rationedHours: 14, recommendedAction: 'Acoustic leak sweep & valve packing replacement', estimatedRecoveryM3: 1716, tankerPriority: 4 },
-    { rank: 5, zone: 'Zone 20 (DMA 20)', topsisScore: 0.4180, priorityLevel: 'MEDIUM',   nrwPct: 20.4, deficitM3: 2180, populationDensity: 2540, pipeAgeYears: 24, revenueLossPhp: 115000, rationedHours: 16, recommendedAction: 'Routine preventative maintenance & AMR meter calibration', estimatedRecoveryM3: 1417, tankerPriority: 5 },
-    { rank: 6, zone: 'Zone 3 (DMA 03)',  topsisScore: 0.2640, priorityLevel: 'LOW',      nrwPct: 18.4, deficitM3: 1420, populationDensity: 3140, pipeAgeYears: 22, revenueLossPhp: 84000,  rationedHours: 24, recommendedAction: 'Normal baseline 24-hour continuous supply maintained', estimatedRecoveryM3: 923,  tankerPriority: 6 },
+    { rank: 1, zone: 'Zone 2 (DMA 02)', topsisScore: 0.8420, priorityLevel: 'CRITICAL', nrwPct: 27.0, deficitM3: 4120, populationDensity: 5280, pipeAgeYears: 32, revenueLossPhp: 248000, rationedHours: 8, recommendedAction: 'Immediate pipe replacement & active sector pressure step-down (PRV-02)', estimatedRecoveryM3: 2678, tankerPriority: 1 },
+    { rank: 2, zone: 'Zone 1 (DMA 01)', topsisScore: 0.7810, priorityLevel: 'CRITICAL', nrwPct: 24.2, deficitM3: 3840, populationDensity: 4120, pipeAgeYears: 28, revenueLossPhp: 184000, rationedHours: 10, recommendedAction: 'Pre-charge elevated booster storage & throttle commercial valves', estimatedRecoveryM3: 2496, tankerPriority: 2 },
+    { rank: 3, zone: 'Zone 15 (DMA 15)', topsisScore: 0.6890, priorityLevel: 'HIGH', nrwPct: 22.3, deficitM3: 3280, populationDensity: 3360, pipeAgeYears: 30, revenueLossPhp: 196000, rationedHours: 12, recommendedAction: 'DMA flow acoustic leak sweep & auxiliary well pre-commissioning', estimatedRecoveryM3: 2132, tankerPriority: 3 },
+    { rank: 4, zone: 'Zone 7 (DMA 07)', topsisScore: 0.5420, priorityLevel: 'HIGH', nrwPct: 19.8, deficitM3: 2640, populationDensity: 3720, pipeAgeYears: 26, revenueLossPhp: 142000, rationedHours: 14, recommendedAction: 'Acoustic leak sweep & valve packing replacement', estimatedRecoveryM3: 1716, tankerPriority: 4 },
+    { rank: 5, zone: 'Zone 20 (DMA 20)', topsisScore: 0.4180, priorityLevel: 'MEDIUM', nrwPct: 20.4, deficitM3: 2180, populationDensity: 2540, pipeAgeYears: 24, revenueLossPhp: 115000, rationedHours: 16, recommendedAction: 'Routine preventative maintenance & AMR meter calibration', estimatedRecoveryM3: 1417, tankerPriority: 5 },
+    { rank: 6, zone: 'Zone 3 (DMA 03)', topsisScore: 0.2640, priorityLevel: 'LOW', nrwPct: 18.4, deficitM3: 1420, populationDensity: 3140, pipeAgeYears: 22, revenueLossPhp: 84000, rationedHours: 24, recommendedAction: 'Normal baseline 24-hour continuous supply maintained', estimatedRecoveryM3: 923, tankerPriority: 6 },
   ],
   fpGrowthRules: [
     {
@@ -642,6 +670,87 @@ const DEFAULT_PRESCRIPTIVE: PrescriptiveOptimizationPayload = {
   ]
 };
 
+const DEFAULT_AI_RECOMMENDATIONS: AIRecommendation[] = [
+  {
+    id: 'DIR-01',
+    title: 'Zone 02 Sector Pressure Step-Down & Urgent Leak Isolation',
+    description: 'Telemetry detects Zone 02 is a critical non-revenue water hotspot at 27.0% NRW (10,100 m³ monthly physical loss). Deploy acoustic leak sweep crews along Panal and Sto. Cristo distribution mains, and step-down PRV-02 night pressure to 2.4 bar.',
+    priorityLevel: 'CRITICAL',
+    category: 'NRW_REDUCTION',
+    targetAsset: 'Zone 02 (DMA 02)',
+    estimatedImpact: 'Recover ~2,680 m³/mo billed volume',
+  },
+  {
+    id: 'DIR-02',
+    title: 'Dry-Season Surface Spring Depletion & Tanker Staging Directive',
+    description: 'Hydraulic models forecast a 34,200 m³ deficit in March–April 2026 as Basagan, San Isidro, and Nagsipit gravity springs drop to 30% nominal yield. Pre-commission auxiliary deep well PMP-07 (San Antonio no. 3) and stage rotational mobile water tankers for high-elevation Zone 15.',
+    priorityLevel: 'WARNING',
+    category: 'DRY_SEASON_MITIGATION',
+    targetAsset: 'Basagan & San Isidro Gravity Intakes',
+    estimatedImpact: 'Buffer 34,200 m³ dry-season supply gap',
+  },
+  {
+    id: 'DIR-03',
+    title: 'Time-of-Use Off-Peak Pumping Dispatch Reconfiguration',
+    description: 'By shifting primary base-load runtimes of PMP-06 (San Antonio no. 2, 117.2 m³/hr) and PMP-02 (Karangahan, 92.7 m³/hr) to the Night Off-Peak block (22:00–06:00 @ ₱6.20/kWh), TCWD can save ₱246,000 monthly in power tariffs.',
+    priorityLevel: 'OPTIMIZATION',
+    category: 'PUMP_OPTIMIZATION',
+    targetAsset: 'PMP-06 (San Antonio) & PMP-02 (Karangahan)',
+    estimatedImpact: 'Save ₱246,000/mo electricity cost',
+  },
+];
+
+const DEFAULT_RESERVOIRS: DistributionReservoirItem[] = [
+  {
+    id: "RES-01",
+    name: "San Vicente Elevated Reservoir",
+    sector: "Sector 1 (Central Poblacion & Lowland Grid)",
+    capacityM3: 2500,
+    currentM3: 2400,
+    levelPct: 96,
+    pressureHeadPsi: 32.8,
+    drawdownHours: 9.0,
+    status: "OPTIMAL BUFFER",
+    color: "#0038A8",
+    dailyInflowM3: 8214,
+    dailyDemandM3: 6398,
+    connectedSources: ["SPR-01", "PMP-05", "PMP-06", "PMP-07", "PMP-09"],
+    servedZones: ["Zone 01", "Zone 04", "Zone 05", "Zone 08", "Zone 09", "Zone 11", "Zone 12", "Zone 13"],
+  },
+  {
+    id: "RES-02",
+    name: "Sector 2 Ground Balancing Tank",
+    sector: "Sector 2 (Karangahan & Commercial Grid)",
+    capacityM3: 3800,
+    currentM3: 2414,
+    levelPct: 64,
+    pressureHeadPsi: 26.9,
+    drawdownHours: 9.9,
+    status: "DRAWDOWN WARNING",
+    color: "#10B981",
+    dailyInflowM3: 3896,
+    dailyDemandM3: 5841,
+    connectedSources: ["PMP-01", "PMP-02", "PMP-03", "PMP-08"],
+    servedZones: ["Zone 02", "Zone 03", "Zone 06", "Zone 07", "Zone 10", "Zone 14", "Zone 16"],
+  },
+  {
+    id: "RES-03",
+    name: "Upland Mountain Break-Pressure Tank",
+    sector: "Sector 3 (High-Elevation Gravity Inflow)",
+    capacityM3: 1200,
+    currentM3: 706,
+    levelPct: 59,
+    pressureHeadPsi: 18.4,
+    drawdownHours: 5.2,
+    status: "DRAWDOWN WARNING",
+    color: "#F59E0B",
+    dailyInflowM3: 2208,
+    dailyDemandM3: 3263,
+    connectedSources: ["SPR-02", "SPR-03"],
+    servedZones: ["Zone 15", "Zone 17", "Zone 18", "Zone 19", "Zone 20", "Zone 21"],
+  },
+];
+
 export interface DashboardContextValue {
   kpi: DashboardKPIItem;
   zones: ZoneItem[];
@@ -655,11 +764,16 @@ export interface DashboardContextValue {
   heatmapMonths: string[];
   predictive: PredictiveAnalyticsPayload;
   prescriptive: PrescriptiveOptimizationPayload;
+  reservoirs: DistributionReservoirItem[];
   isLive: boolean;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   lastUpdated: Date | null;
+  aiRecommendations: AIRecommendation[];
+  aiProvider: string;
+  aiLoading: boolean;
+  refreshAiRecommendations: (force?: boolean) => Promise<void>;
 }
 
 const DEFAULT_DASHBOARD_FALLBACK: DashboardContextValue = {
@@ -675,11 +789,16 @@ const DEFAULT_DASHBOARD_FALLBACK: DashboardContextValue = {
   heatmapMonths: DEFAULT_HEATMAP_MONTHS,
   predictive: DEFAULT_PREDICTIVE,
   prescriptive: DEFAULT_PRESCRIPTIVE,
+  reservoirs: DEFAULT_RESERVOIRS,
   isLive: false,
   loading: false,
   error: null,
-  refresh: async () => {},
+  refresh: async () => { },
   lastUpdated: null,
+  aiRecommendations: DEFAULT_AI_RECOMMENDATIONS,
+  aiProvider: 'AquaStat Decision Engine',
+  aiLoading: false,
+  refreshAiRecommendations: async () => { },
 };
 
 const DashboardContext = createContext<DashboardContextValue>(DEFAULT_DASHBOARD_FALLBACK);
@@ -696,6 +815,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [heatmapData, setHeatmapData] = useState<HeatmapItem[]>([]);
   const [predictive, setPredictive] = useState<PredictiveAnalyticsPayload>(DEFAULT_PREDICTIVE);
   const [prescriptive, setPrescriptive] = useState<PrescriptiveOptimizationPayload>(DEFAULT_PRESCRIPTIVE);
+  const [reservoirs, setReservoirs] = useState<DistributionReservoirItem[]>(DEFAULT_RESERVOIRS);
+
+  const [aiRecommendations, setAiRecommendations] = useState<AIRecommendation[]>(DEFAULT_AI_RECOMMENDATIONS);
+  const [aiProvider, setAiProvider] = useState<string>('AquaStat AI Engine');
+  const [aiLoading, setAiLoading] = useState<boolean>(false);
 
   const [isLive, setIsLive] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -723,6 +847,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         if (data.monthlyNrw && data.monthlyNrw.length > 0) setMonthlyNrw(data.monthlyNrw);
         if (data.predictive) setPredictive(data.predictive);
         if (data.prescriptive) setPrescriptive(data.prescriptive);
+        if (data.reservoirs && data.reservoirs.length > 0) setReservoirs(data.reservoirs);
         if (data.heatmap) {
           if (data.heatmap.months && data.heatmap.months.length > 0) setHeatmapMonths(data.heatmap.months);
           if (data.heatmap.data && data.heatmap.data.length > 0) setHeatmapData(data.heatmap.data);
@@ -748,9 +873,38 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const fetchAiRecommendations = useCallback(async (force = false) => {
+    try {
+      setAiLoading(true);
+      const url = force ? "/api/v1/intelligence/ai-recommendations?refresh=true" : "/api/v1/intelligence/ai-recommendations";
+      const res = await fetch(url);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.data) {
+          if (json.data.recommendations && json.data.recommendations.length > 0) {
+            setAiRecommendations(json.data.recommendations);
+          }
+          if (json.data.provider) {
+            setAiProvider(json.data.provider);
+          }
+          if (force) {
+            toast.success("AI Directives regenerated!", {
+              description: `Generated via ${json.data.provider || "AquaStat AI"}`,
+            });
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("[DashboardContext] Failed to load AI recommendations:", err);
+    } finally {
+      setAiLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchDashboardData(false);
-  }, [fetchDashboardData]);
+    fetchAiRecommendations(false);
+  }, [fetchDashboardData, fetchAiRecommendations]);
 
   const top10Zones = [...zones].sort((a, b) => b.consumption - a.consumption).slice(0, 10);
 
@@ -773,11 +927,18 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     heatmapMonths,
     predictive,
     prescriptive,
+    reservoirs,
     isLive,
     loading,
     error,
-    refresh: () => fetchDashboardData(true),
+    refresh: async () => {
+      await Promise.all([fetchDashboardData(true), fetchAiRecommendations(true)]);
+    },
     lastUpdated,
+    aiRecommendations,
+    aiProvider,
+    aiLoading,
+    refreshAiRecommendations: (force = true) => fetchAiRecommendations(force),
   };
 
   return (

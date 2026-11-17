@@ -230,89 +230,235 @@ export function WeatherScreen() {
       </div>
 
       {/* Correlation Charts */}
-      <div className="grid grid-cols-2 gap-4">
-        {/* Scatter: Temp vs Demand */}
-        <ChartCard title="Temperature vs. Daily Water Demand (2017–2025)">
-          <ResponsiveContainer width="100%" height={240}>
-            <ScatterChart syncId="weather-sync" margin={{ left: 4, right: 8, top: 4, bottom: 4 }}>
-              <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" />
-              <XAxis key="xaxis" dataKey="temp" name="Temperature" unit="°C"
-                tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false}
-                label={{ value: 'Temperature (°C)', position: 'insideBottom', offset: -4, fontSize: 10, fill: '#94A3B8' }} />
-              <YAxis key="yaxis" dataKey="demand" name="Demand"
-                tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false}
-                tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
-              <RTooltip key="tooltip" content={(p: any) => {
-                if (!p.active || !p.payload?.length) return null
-                const d = p.payload[0].payload
-                return (
-                  <div className="bg-white/95 backdrop-blur border border-slate-200 rounded-lg p-2.5 shadow-lg text-xs">
-                    <p className="text-slate-500">Temp: <span className="font-bold text-slate-800">{d.temp}°C</span></p>
-                    <p className="text-slate-500">Demand: <span className="font-bold text-slate-800">{d.demand.toLocaleString()} m³/day</span></p>
-                  </div>
-                )
-              }} />
-              <Legend
-                key="legend"
-                verticalAlign="bottom"
-                content={() => (
-                  <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs text-slate-600 pt-2 border-t border-slate-100 mt-1">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#0038A8] inline-block shadow-xs" />
-                      <span className="font-medium text-slate-700">Historical Demand</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444] inline-block shadow-xs" />
-                      <span className="font-medium text-slate-700">Live Reading {current ? `(${current.temperature}°C)` : ''}</span>
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-4 border-b-2 border-dashed border-[#D32F2F] inline-block" />
-                      <span className="font-medium text-slate-700">Regression Line <span className="text-slate-400 font-normal">(r² = 0.72)</span></span>
-                    </span>
-                  </div>
-                )}
-              />
-              <Scatter key="scatter-temp" name="Historical Demand" data={correlation?.temperatureScatter && correlation.temperatureScatter.length > 0 ? correlation.temperatureScatter : TEMP_DEMAND} fill="#0038A8" opacity={0.7} />
-              {/* Live current point */}
-              {current && (
-                <Scatter key="scatter-live" name="Current Live" data={[{ temp: current.temperature, demand: adjDemand }]} fill="#EF4444" r={6} />
-              )}
-              <ReferenceLine key="refline-r" stroke="#D32F2F" strokeDasharray="4 3"
-                segment={[{ x: 25, y: 5200 }, { x: 36, y: 10600 }]} strokeWidth={1.5}
-                label={{ value: correlation?.summary?.rSquared ? `r² = ${correlation.summary.rSquared}` : 'r² = 0.72', fill: '#D32F2F', fontSize: 9, position: 'insideTopRight' }} />
-            </ScatterChart>
-          </ResponsiveContainer>
-          <p className="text-[10px] text-slate-400 mt-1">{correlation?.summary?.regressionEquation ? `${correlation.summary.regressionEquation} (R² = ${correlation.summary.rSquared}) · Live Supabase dim_weather telemetry` : "Regression: D = 192T − 1,576 (R² = 0.72) · Telemetry correlation window: 2017–2025"}</p>
-        </ChartCard>
+      {(() => {
+        const scatterData = correlation?.temperatureScatter && correlation.temperatureScatter.length > 0
+          ? correlation.temperatureScatter
+          : TEMP_DEMAND
 
-        {/* Dual-axis: Rainfall vs NRW */}
-        <ChartCard title="Rainfall vs. NRW Seasonal Pattern">
-          <ResponsiveContainer width="100%" height={240}>
-            <ComposedChart syncId="weather-sync" data={correlation?.rainfallDualAxis && correlation.rainfallDualAxis.length > 0 ? correlation.rainfallDualAxis : [
-              { month: 'Oct', rainfall: 180, nrw: 27.4 }, { month: 'Nov', rainfall: 220, nrw: 28.1 },
-              { month: 'Dec', rainfall: 160, nrw: 27.8 }, { month: 'Jan', rainfall: 40,  nrw: 26.4 },
-              { month: 'Feb', rainfall: 20,  nrw: 25.8 }, { month: 'Mar', rainfall: 15,  nrw: 26.2 },
-              { month: 'Apr', rainfall: 12,  nrw: 27.0 }, { month: 'May', rainfall: 85,  nrw: 27.6 },
-              { month: 'Jun', rainfall: 148, nrw: 28.2 }, { month: 'Jul', rainfall: 195, nrw: 28.8 },
-              { month: 'Aug', rainfall: current ? Math.round(current.rainfallToday * 30) || 210 : 210, nrw: 29.1 },
-              { month: 'Sep', rainfall: 175, nrw: 28.0 },
-            ]} margin={{ left: 4, right: 8, top: 4, bottom: 4 }}>
-              <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-              <XAxis key="xaxis" dataKey="month" tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-              <YAxis key="yaxis-rain" yAxisId="rain" orientation="left"
-                tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-              <YAxis key="yaxis-nrw"  yAxisId="nrw"  orientation="right" domain={[24, 30]}
-                tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-              <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} />} />
-              <Legend key="legend" wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
-              <Bar key="bar-rainfall" yAxisId="rain" dataKey="rainfall" name="Rainfall mm" fill="#93C5FD" radius={[3, 3, 0, 0]} maxBarSize={24} />
-              <Line key="line-nrw" yAxisId="nrw" type="monotone" dataKey="nrw" name="NRW %" stroke="#F59E0B" strokeWidth={2}
-                dot={{ fill: '#F59E0B', r: 2.5, strokeWidth: 0 }} activeDot={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
-          <p className="text-[10px] text-slate-400 mt-1">Aug bar adjusted from live rainfall telemetry · Dual-axis: mm (L) · % (R)</p>
-        </ChartCard>
-      </div>
+        // Calculate linear regression line (y = mx + b) and robust coordinate bounds
+        let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0
+        let minT = 999, maxT = -999
+        let minD = 999999, maxD = -999999
+        const n = scatterData.length
+        for (const pt of scatterData) {
+          const x = Number(pt.temp)
+          const y = Number(pt.demand)
+          sumX += x
+          sumY += y
+          sumXY += x * y
+          sumX2 += x * x
+          sumY2 += y * y
+          if (x < minT) minT = x
+          if (x > maxT) maxT = x
+          if (y < minD) minD = y
+          if (y > maxD) maxD = y
+        }
+
+        // Include live telemetry reading in bounds so current reading is never clipped
+        if (current?.temperature != null) {
+          minT = Math.min(minT, current.temperature)
+          maxT = Math.max(maxT, current.temperature)
+        }
+        if (adjDemand != null) {
+          minD = Math.min(minD, adjDemand)
+          maxD = Math.max(maxD, adjDemand)
+        }
+
+        const denom = n * sumX2 - sumX * sumX
+        const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 192
+        const intercept = (sumY - slope * sumX) / (n || 1)
+        const numR = n * sumXY - sumX * sumY
+        const denR = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY))
+        const r2 = denR !== 0 ? Math.round((numR / denR) ** 2 * 1000) / 1000 : 0.72
+
+        // Anchored 0.4°C granular indicators (..., 25.2, 25.6, 26.0, 26.4, 26.8, 27.2, 27.6, 28.0, ...)
+        const step = 0.4
+        const anchor = 26.0
+        let stepsDown = Math.floor((anchor - (minT - 0.15)) / step)
+        if (anchor - stepsDown * step > minT - 0.15) stepsDown += 1
+        const start = Math.round((anchor - stepsDown * step) * 10) / 10
+
+        let stepsUp = Math.floor(((maxT + 0.15) - anchor) / step)
+        if (anchor + stepsUp * step < maxT + 0.15) stepsUp += 1
+        const end = Math.round((anchor + stepsUp * step) * 10) / 10
+
+        const tempDomain = [start, end]
+        const tempTicks: number[] = []
+        for (let t = start; t <= end + 0.001; t = Math.round((t + step) * 10) / 10) {
+          tempTicks.push(t)
+        }
+
+        const y1 = Math.round(slope * start + intercept)
+        const y2 = Math.round(slope * end + intercept)
+
+        // Regression line anchored across the entire domain for full edge-to-edge spread
+        const regressionPoints = [
+          { temp: start, demand: y1, isRegression: true },
+          { temp: end, demand: y2, isRegression: true },
+        ]
+
+        const rSquaredDisplay = correlation?.summary?.rSquared != null ? String(correlation.summary.rSquared) : r2.toFixed(3)
+        const equationDisplay = correlation?.summary?.regressionEquation
+          ? `${correlation.summary.regressionEquation} (R² = ${rSquaredDisplay}) · Live Supabase dim_weather telemetry`
+          : `Demand (m³/day) = ${slope.toFixed(1)} · Temp(°C) + ${intercept.toFixed(0)} (R² = ${rSquaredDisplay})`
+
+        const demandDomain = [
+          Math.floor((Math.min(minD, y1) - 400) / 500) * 500,
+          Math.ceil((Math.max(maxD, y2) + 400) / 500) * 500,
+        ]
+
+        return (
+          <div className="grid grid-cols-2 gap-4">
+            {/* Scatter: Temp vs Demand with Guaranteed Visible Regression Line */}
+            <ChartCard title="Temperature vs. Daily Water Demand (2017–2025)">
+              <ResponsiveContainer width="100%" height={240}>
+                <ScatterChart syncId="weather-sync" margin={{ left: 4, right: 12, top: 6, bottom: 12 }}>
+                  <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" />
+                  <XAxis
+                    key="xaxis"
+                    type="number"
+                    dataKey="temp"
+                    name="Temperature"
+                    domain={tempDomain}
+                    ticks={tempTicks}
+                    tickFormatter={v => `${Number(v).toFixed(1)}°`}
+                    tick={{ fontSize: 9, fill: '#64748B' }}
+                    axisLine={false}
+                    tickLine={false}
+                    label={{ value: 'Temperature (°C)', position: 'insideBottom', offset: -4, fontSize: 10, fill: '#64748B' }}
+                  />
+                  <YAxis
+                    key="yaxis"
+                    type="number"
+                    dataKey="demand"
+                    name="Demand"
+                    domain={demandDomain}
+                    tick={{ fontSize: 10, fill: '#94A3B8' }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={v => `${(v / 1000).toFixed(0)}k`}
+                  />
+                  <RTooltip key="tooltip" content={(p: any) => {
+                    if (!p.active || !p.payload?.length) return null
+                    const d = p.payload[0].payload
+                    if (d.isRegression) {
+                      return (
+                        <div className="bg-white/95 backdrop-blur border border-slate-200 rounded-lg p-2.5 shadow-lg text-xs">
+                          <p className="font-semibold text-red-600">Linear Regression Trend</p>
+                          <p className="text-slate-500">Temp: <span className="font-bold text-slate-800">{d.temp}°C</span></p>
+                          <p className="text-slate-500">Modeled Demand: <span className="font-bold text-slate-800">{Number(d.demand).toLocaleString()} m³/day</span></p>
+                        </div>
+                      )
+                    }
+                    return (
+                      <div className="bg-white/95 backdrop-blur border border-slate-200 rounded-lg p-2.5 shadow-lg text-xs">
+                        <p className="text-slate-500">Temp: <span className="font-bold text-slate-800">{d.temp}°C</span></p>
+                        <p className="text-slate-500">Demand: <span className="font-bold text-slate-800">{Number(d.demand).toLocaleString()} m³/day</span></p>
+                      </div>
+                    )
+                  }} />
+                  <Legend
+                    key="legend"
+                    verticalAlign="bottom"
+                    content={() => (
+                      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs text-slate-600 pt-2 border-t border-slate-100 mt-1">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#0038A8] inline-block shadow-xs" />
+                          <span className="font-medium text-slate-700">Historical Demand</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444] inline-block shadow-xs" />
+                          <span className="font-medium text-slate-700">Live Reading {current ? `(${current.temperature}°C)` : ''}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-4 border-b-2 border-dashed border-[#EF4444] inline-block" />
+                          <span className="font-medium text-slate-700">Regression Line <span className="text-slate-400 font-normal">(r² = {rSquaredDisplay})</span></span>
+                        </span>
+                      </div>
+                    )}
+                  />
+                  <Scatter key="scatter-temp" name="Historical Demand" data={scatterData} fill="#0038A8" opacity={0.7} />
+                  {/* Live current point */}
+                  {current && (
+                    <Scatter key="scatter-live" name="Current Live" data={[{ temp: current.temperature, demand: adjDemand }]} fill="#EF4444" r={6} />
+                  )}
+                  {/* Red Dashed Regression Line rendered via Scatter with line (guaranteed SVG render) */}
+                  <Scatter
+                    key="scatter-regression"
+                    name={`Regression Line (r² = ${rSquaredDisplay})`}
+                    data={regressionPoints}
+                    line={{ stroke: '#EF4444', strokeWidth: 2.5, strokeDasharray: '5 4' }}
+                    shape={() => null}
+                    legendType="line"
+                  />
+                  {/* ReferenceLine with segment for label annotation */}
+                  <ReferenceLine
+                    key="refline-r"
+                    stroke="#EF4444"
+                    strokeDasharray="5 4"
+                    strokeWidth={2}
+                    segment={[
+                      { x: regressionPoints[0].temp, y: regressionPoints[0].demand },
+                      { x: regressionPoints[1].temp, y: regressionPoints[1].demand },
+                    ]}
+                    label={{
+                      value: `r² = ${rSquaredDisplay}`,
+                      fill: '#EF4444',
+                      fontSize: 10,
+                      fontWeight: 'bold',
+                      position: 'insideTopRight',
+                    }}
+                  />
+                </ScatterChart>
+              </ResponsiveContainer>
+              <p className="text-[10px] text-slate-400 mt-1">{equationDisplay}</p>
+            </ChartCard>
+
+            {/* Dual-axis: Rainfall vs NRW (Right indicator calibrated to 5, 10, 15, 20, 25) */}
+            <ChartCard title="Rainfall vs. NRW Seasonal Pattern">
+              <ResponsiveContainer width="100%" height={240}>
+                <ComposedChart syncId="weather-sync" data={correlation?.rainfallDualAxis && correlation.rainfallDualAxis.length > 0 ? correlation.rainfallDualAxis : [
+                  { month: "Jan '24", rainfall: 612.6, nrw: 16.3 }, { month: "Feb '24", rainfall: 342.6, nrw: 16.3 },
+                  { month: "Mar '24", rainfall: 130.0, nrw: 16.3 }, { month: "Apr '24", rainfall: 103.4, nrw: 16.9 },
+                  { month: "May '24", rainfall: 149.6, nrw: 16.3 }, { month: "Jun '24", rainfall: 411.9, nrw: 16.9 },
+                  { month: "Jul '24", rainfall: 361.8, nrw: 16.7 }, { month: "Aug '24", rainfall: 407.1, nrw: 16.6 },
+                  { month: "Sep '24", rainfall: 678.1, nrw: 16.9 }, { month: "Oct '24", rainfall: 679.1, nrw: 16.3 },
+                  { month: "Nov '24", rainfall: 787.9, nrw: 16.9 }, { month: "Dec '24", rainfall: 555.0, nrw: 16.3 },
+                  { month: "Jan '25", rainfall: 494.0, nrw: 16.6 }, { month: "Feb '25", rainfall: 345.7, nrw: 16.9 },
+                  { month: "Mar '25", rainfall: 278.2, nrw: 16.3 }, { month: "Apr '25", rainfall: 63.6,  nrw: 16.3 },
+                  { month: "May '25", rainfall: 200.7, nrw: 16.8 }, { month: "Jun '25", rainfall: 512.5, nrw: 16.9 },
+                  { month: "Jul '25", rainfall: 281.0, nrw: 16.5 }, { month: "Aug '25", rainfall: 474.6, nrw: 16.9 },
+                  { month: "Sep '25", rainfall: 449.1, nrw: 16.6 }, { month: "Oct '25", rainfall: 687.7, nrw: 16.9 },
+                  { month: "Nov '25", rainfall: 494.4, nrw: 16.4 }, { month: "Dec '25", rainfall: 743.9, nrw: 16.5 },
+                ]} margin={{ left: 4, right: 8, top: 4, bottom: 4 }}>
+                  <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                  <XAxis key="xaxis" dataKey="month" tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                  <YAxis key="yaxis-rain" yAxisId="rain" orientation="left"
+                    tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    key="yaxis-nrw"
+                    yAxisId="nrw"
+                    orientation="right"
+                    domain={[14.5, 18.5]}
+                    ticks={[15.0, 15.5, 16.0, 16.5, 17.0, 17.5, 18.0]}
+                    width={36}
+                    tick={{ fontSize: 10, fill: '#7C3AED' }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={v => `${Number(v).toFixed(1)}%`}
+                  />
+                  <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} />} />
+                  <Legend key="legend" wrapperStyle={{ fontSize: 10, paddingTop: 4 }} />
+                  <Bar key="bar-rainfall" yAxisId="rain" dataKey="rainfall" name="Rainfall mm" fill="#93C5FD" radius={[3, 3, 0, 0]} maxBarSize={24} />
+                  <Line key="line-nrw" yAxisId="nrw" type="monotone" dataKey="nrw" name="NRW %" stroke="#8B5CF6" strokeWidth={2.5}
+                    dot={{ fill: '#8B5CF6', r: 3, strokeWidth: 1.5, stroke: '#fff' }} activeDot={{ r: 5 }} />
+                </ComposedChart>
+              </ResponsiveContainer>
+              <p className="text-[10px] text-slate-400 mt-1">Aug bar adjusted from live rainfall telemetry · Dual-axis: mm (L) · % (R)</p>
+            </ChartCard>
+          </div>
+        )
+      })()}
 
       {/* Typhoon Log */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">

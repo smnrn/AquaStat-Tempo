@@ -81,6 +81,31 @@ export interface ForecastRecord {
   ciUpperM3: number;
 }
 
+export interface AIRecommendation {
+  id: string;
+  title: string;
+  description: string;
+  priorityLevel: 'CRITICAL' | 'WARNING' | 'OPTIMIZATION';
+  category: string;
+  targetAsset: string;
+  estimatedImpact: string;
+}
+
+export interface AIRecommendationsResponse {
+  provider: string;
+  model?: string;
+  generatedAt: string;
+  systemContext: {
+    systemNrwPct: number;
+    monthlyBilledVolumeM3: number;
+    totalAccounts: number;
+    topHotspots: Array<{ zone: string; nrwPct: number; consumptionM3: number }>;
+    drySeasonDeficitM3: number;
+    monthlyTouSavingsPhp: number;
+  };
+  recommendations: AIRecommendation[];
+}
+
 export interface WeatherCorrelationData {
   summary: {
     totalRecords: number;
@@ -150,5 +175,8 @@ export const analyticsApi = {
 
   getDashboard: (refresh = false) =>
     fetchJson<any>(`/dashboard${refresh ? '?refresh=true' : ''}`),
+
+  getAiRecommendations: (refresh = false) =>
+    fetchJson<AIRecommendationsResponse>(`/intelligence/ai-recommendations${refresh ? '?refresh=true' : ''}`),
 };
 

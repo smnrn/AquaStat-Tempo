@@ -33,4 +33,10 @@ router.get('/zones', wrap(DashboardController.getZones));
  */
 router.get('/kpi', wrap(DashboardController.getKPI));
 
+/**
+ * GET /api/v1/dashboard/reservoirs
+ * Live distribution reservoir storage gauges from Supabase.
+ */
+router.get('/reservoirs', wrap(DashboardController.getReservoirs));
+
 export default router;
