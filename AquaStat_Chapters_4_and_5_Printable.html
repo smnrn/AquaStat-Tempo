@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AquaStat - Chapter 4 & 5 Manuscript (TCWD Capstone)</title>
+  <style>
+    :root {
+      --primary: #0038A8;
+      --primary-dark: #002366;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --bg: #F8FAFC;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 12pt;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      padding: 2rem 1rem;
+    }
+    .action-bar {
+      position: sticky;
+      top: 1rem;
+      z-index: 100;
+      max-width: 900px;
+      margin: 0 auto 1.5rem auto;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1.25rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .action-title {
+      font-weight: 700;
+      font-size: 0.875rem;
+      color: var(--primary-dark);
+    }
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: #F1F5F9; border-color: #CBD5E1; }
+    .paper-container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+      border-radius: 8px;
+      padding: 3.5rem 3rem;
+    }
+    h1 {
+      font-size: 18pt;
+      text-align: center;
+      margin-top: 2rem;
+      margin-bottom: 1.25rem;
+      color: #0F172A;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    h2 {
+      font-size: 14pt;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      color: #1E293B;
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 0.3rem;
+    }
+    h3 {
+      font-size: 12.5pt;
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+      color: #334155;
+    }
+    h4 {
+      font-size: 12pt;
+      font-style: italic;
+      margin-top: 1rem;
+      margin-bottom: 0.4rem;
+      color: #475569;
+    }
+    p {
+      margin-bottom: 1rem;
+      text-align: justify;
+      text-indent: 2rem;
+    }
+    ul, ol {
+      margin-left: 2.5rem;
+      margin-bottom: 1rem;
+    }
+    li {
+      margin-bottom: 0.4rem;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #CBD5E1;
+      margin: 2.5rem 0;
+    }
+    .table-container {
+      overflow-x: auto;
+      margin: 1.5rem 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5pt;
+      margin: 0.5rem 0;
+    }
+    th, td {
+      border: 1px solid #94A3B8;
+      padding: 0.5rem 0.65rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background-color: #F1F5F9;
+      font-weight: bold;
+      color: #0F172A;
+    }
+    .code-block {
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 1rem;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 10pt;
+      overflow-x: auto;
+      margin: 1.25rem 0;
+      white-space: pre;
+    }
+    code {
+      font-family: 'Courier New', Courier, monospace;
+      background: #F1F5F9;
+      padding: 0.1rem 0.3rem;
+      border-radius: 4px;
+      font-size: 10.5pt;
+    }
+    .chapter-divider {
+      page-break-before: always;
+      margin-top: 4rem;
+      padding-top: 2rem;
+      border-top: 2px dashed #94A3B8;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .action-bar { display: none !important; }
+      .paper-container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+      .chapter-divider { page-break-before: always; border-top: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="action-bar">
+    <div class="action-title">📄 AquaStat Manuscript (Chapters 4 & 5 Complete)</div>
+    <div class="btn-group">
+      <button class="btn btn-outline" onclick="copySection('ch4-content', 'Chapter 4 copied to clipboard! Paste directly into Google Docs.')">📋 Copy Chapter 4</button>
+      <button class="btn btn-outline" onclick="copySection('ch5-content', 'Chapter 5 copied to clipboard! Paste directly into Google Docs.')">📋 Copy Chapter 5</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Download / Save as PDF</button>
+    </div>
+  </div>
+
+  <div class="paper-container">
+    <div id="ch4-content">
+      <h1>CHAPTER 4: RESULTS AND DISCUSSION</h1>
+<h3>Project Title:</h3>
+<p><strong>AQUASTAT: DATA-DRIVEN WATER SUPPLY FORECASTING AND WATER DEMAND OPTIMIZATION FOR TABACO CITY WATER DISTRICT</strong></p>
+<hr />
+<h2>4.1 Presentation of Results</h2>
+<p>This chapter presents the analytical findings, empirical evaluations, and technical implementation results of <strong>AquaStat: Data-Driven Water Supply Forecasting and Water Demand Optimization for Tabaco City Water District</strong>, developed for the <strong>Tabaco City Water District (TCWD)</strong> in Albay, Philippines. The study is grounded on the multi-tiered Business Analytics framework encompassing descriptive, predictive, and prescriptive analytics to resolve chronic operational challenges in municipal water distribution: high non-revenue water (NRW) rates exceeding the Local Water Utilities Administration (LWUA) regulatory ceiling of 20%, volatile seasonal consumer demand patterns, escalating pump electricity costs under dynamic time-of-use (TOU) tariffs, and sensor data telemetry latency.</p>
+<p>The presentation of results directly aligns with and fulfills the <strong>five (5) specific objectives</strong> approved for this study:</p>
+<ol start="1"><li><strong>Specific Objective 1 (User-Centric Dashboard & Spatial Intelligence):</strong> Developed a user-centric dashboard utilizing choropleth mapping to visualize spatial water demand, integrated with an automated operational risk-alert system and customizable reporting tools that supported manual text annotations.</li></ol>
+<ol start="2"><li><strong>Specific Objective 2 (Centralized Data Repository & Preprocessing):</strong> Constructed a centralized data repository by extracting, cleansing, and integrating heterogeneous datasets from 2017 to 2025, including legacy billing entries, pump station operating logs, and real-time meteorological indicators (temperature and rainfall) sourced from the PAGASA API.</li></ol>
+<ol start="3"><li><strong>Specific Objective 3 (Descriptive Time-Series Analytics & Spatial Profiling):</strong> Conducted descriptive time-series analytics and geospatial behavioral profiling to isolate historical water consumption trends, establish operational baselines, and map out spatial variations across active service zones.</li></ol>
+<ol start="4"><li><strong>Specific Objective 4 (Predictive Time-Series Demand Forecasting):</strong> Evaluated automated time-series forecasting models such as SARIMA, Prophet, and Long Short-Term Memory Networks using historical billing indices and external weather regressors to forecast future short-term water demand thresholds and predict pending supply deficits before they disrupted service delivery.</li></ol>
+<ol start="5"><li><strong>Specific Objective 5 (Linear Programming Optimization for Pump Schedules & Rationing):</strong> Implemented a Linear Programming (LP) optimization model that evaluated predicted demand parameters against active infrastructure constraints (such as maximum pump capacities, power utility costs, and allowable pumping hours) to generate cost-efficient pump schedules and balanced water rationing matrices across varying service zones.</li></ol>
+<hr />
+<h2>4.2 Data Analysis</h2>
+<h3>4.2.1 Source of Raw Data</h3>
+<h4>4.2.1.1 Description of the Raw Data</h4>
+<p>In direct fulfillment of <strong>Specific Objective 2</strong>, the empirical dataset was acquired through institutional collaboration with the <strong>Tabaco City Water District (TCWD)</strong> in Albay, Region V, Philippines, integrated with real-time and historical meteorological observations sourced from the <strong>Philippine Atmospheric, Geophysical and Astronomical Services Administration (PAGASA)</strong> Legazpi Doppler Radar Station and Open-Meteo API calibrated to Tabaco City (13.3584° N, 123.7314° E).</p>
+<p>The raw data spans a 9-year longitudinal observation window from <strong>January 1, 2017 to December 31, 2025</strong>, capturing operational variability across wet, dry, and super-typhoon climate cycles characteristic of the Bicol Peninsula. The centralized data repository integrates three primary heterogeneous data sources:</p>
+<ul><li><strong>Consumer Metering and Revenue Billing Archive (<code>fact_billing</code>):</strong> An enterprise-scale database extraction containing <strong>1,742,890 monthly customer ledger records</strong> from TCWD's legacy billing database. Each row logs the monthly metered consumption, bill amount, meter inspection flags, account classification, and assigned geographic zone.</li></ul>
+<ul><li><strong>Production, Pumping, and Storage Logbooks (<code>ref_mds_monthly</code>):</strong> A consolidated ledger of <strong>108 monthly engineering logs</strong> capturing total bulk water extracted at pump heads (in cubic meters), reservoir volumetric elevations, operational pump run-hours, kilowatt-hour (kWh) electrical meter readings, and maintenance outage logs.</li></ul>
+<ul><li><strong>Micro-Climate and Meteorological Indicators (<code>dim_weather</code>):</strong> Daily and monthly meteorological observations comprising maximum surface temperature (°C), minimum surface temperature (°C), mean relative humidity (%), cumulative daily precipitation (mm), and typhoon signal indicators sourced via the PAGASA API.</li></ul>
+<p>The relational architecture and entity relationships connecting the billing, production, and meteorological schemas within the centralized repository are illustrated in Figure 4.1.</p>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.1: RELATIONAL DATA ARCHITECTURE AND SOURCING FOR TCWD]                |
+| (Insert diagram of the centralized data repository schema showing fact_billing, ref_mds_monthly, |
+|  dim_weather, and dim_zones tables)                                                             |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.1. Relational Data Architecture and Entity Sourcing for Tabaco City Water District.</em></p>
+<h4>4.2.1.2 Variables in the Dataset</h4>
+<p>The variables extracted and consolidated into the centralized repository are cataloged in Table 4.1 according to their domain, technical designation, data type, and operational definition.</p>
+<p><em>Table 4.1. Data Dictionary and Operational Definitions of Consolidated TCWD Datasets.</em></p>
+<div class="table-container"><table>
+<thead><tr><th>Variable Category</th><th>Column Identifier</th><th>Data Type</th><th>Measurement Unit</th><th>Operational Definition</th></tr></thead>
+<tbody>
+<tr><td><strong>Billing & Metering</strong></td><td><code>account_id</code></td><td>Alphanumeric (String)</td><td>Identifier</td><td>Unique 10-digit TCWD customer account reference code.</td></tr>
+<tr><td></td><td><code>meter_serial_no</code></td><td>Alphanumeric (String)</td><td>Identifier</td><td>Hardware serial stamp of the physical mechanical/digital water meter.</td></tr>
+<tr><td></td><td><code>reading_date</code></td><td>Date (<code>YYYY-MM-DD</code>)</td><td>Temporal</td><td>Exact calendar date on which the field meter reader registered the index.</td></tr>
+<tr><td></td><td><code>prev_reading</code></td><td>Numeric (Decimal)</td><td>Cubic Meters (<span class="math"><em>m^3</em></span>)</td><td>Cumulative dial meter index recorded at the prior billing cycle.</td></tr>
+<tr><td></td><td><code>pres_reading</code></td><td>Numeric (Decimal)</td><td>Cubic Meters (<span class="math"><em>m^3</em></span>)</td><td>Cumulative dial meter index recorded at the current billing cycle.</td></tr>
+<tr><td></td><td><code>consumption_m3</code></td><td>Numeric (Decimal)</td><td>Cubic Meters (<span class="math"><em>m^3</em></span>)</td><td>Net billed volume derived as <span class="math"><em>\max(0, \text{pres\_reading} - \text{prev\_reading})</em></span>.</td></tr>
+<tr><td></td><td><code>billed_amount</code></td><td>Numeric (Currency)</td><td>Philippine Peso (PHP ₱)</td><td>Net monetary assessment computed under TCWD's approved tiered tariff rates.</td></tr>
+<tr><td></td><td><code>rate_class</code></td><td>Categorical (String)</td><td>Classification</td><td>Tariff code: <code>Residential</code>, <code>Commercial</code>, <code>Semi-Commercial</code>, <code>Industrial</code>.</td></tr>
+<tr><td><strong>Geospatial & Network</strong></td><td><code>zone_id</code></td><td>Categorical (Integer)</td><td>Spatial Code</td><td>Service Zone designation index ranging from Zone 1 to Zone 21.</td></tr>
+<tr><td></td><td><code>barangay_name</code></td><td>Categorical (String)</td><td>Administrative</td><td>Political subdivision (e.g., San Roque, Bombon, Cormagao, Bacolod).</td></tr>
+<tr><td></td><td><code>elevation_masl</code></td><td>Numeric (Integer)</td><td>Meters (<span class="math"><em>m</em></span>)</td><td>Mean topographic elevation above sea level of the zone service centroid.</td></tr>
+<tr><td><strong>Pumping & Operations</strong></td><td><code>station_id</code></td><td>Categorical (String)</td><td>Station Code</td><td>Source pump station identifier (<code>PS-SanVicente</code>, <code>PS-Bonga</code>, <code>PS-Pinagbobong</code>).</td></tr>
+<tr><td></td><td><code>water_produced_m3</code></td><td>Numeric (Decimal)</td><td>Cubic Meters (<span class="math"><em>m^3</em></span>)</td><td>Total master flow meter volume extracted from aquifers/springs into the system.</td></tr>
+<tr><td></td><td><code>pump_run_hours</code></td><td>Numeric (Decimal)</td><td>Hours (<span class="math"><em>h</em></span>)</td><td>Total cumulative mechanical running time logged per pump unit per month.</td></tr>
+<tr><td></td><td><code>power_kwh</code></td><td>Numeric (Decimal)</td><td>Kilowatt-Hours (<span class="math"><em>kWh</em></span>)</td><td>Active electrical energy absorbed by the pump electric motors.</td></tr>
+<tr><td></td><td><code>power_cost_php</code></td><td>Numeric (Currency)</td><td>Philippine Peso (PHP ₱)</td><td>Total monthly electric utility bill assessed by ALECO for pump operations.</td></tr>
+<tr><td><strong>Hydrological & Climate</strong></td><td><code>max_temp_c</code></td><td>Numeric (Decimal)</td><td>Celsius (°C)</td><td>Maximum daily ambient temperature recorded in Tabaco City via PAGASA API.</td></tr>
+<tr><td></td><td><code>rainfall_mm</code></td><td>Numeric (Decimal)</td><td>Millimeters (<span class="math"><em>mm</em></span>)</td><td>Total precipitation recorded by ground rain gauges over the 24-hour cycle.</td></tr>
+<tr><td></td><td><code>relative_humidity</code></td><td>Numeric (Decimal)</td><td>Percentage (%)</td><td>Mean atmospheric water vapor saturation relative to saturation vapor pressure.</td></tr>
+</tbody></table></div>
+<h4>4.2.1.3 Initial Observations</h4>
+<p>Preliminary exploratory data analysis (EDA) of the raw data revealed several distinct structural patterns, institutional constraints, and data-quality anomalies:</p>
+<ol start="1"><li><strong>Severe Right-Skewness in Customer Consumption:</strong> Approximately 82.4% of all active accounts are classified as Residential, exhibiting a tightly clustered monthly consumption mode between <span class="math"><em>12 \text{ m}^3</em></span> and <span class="math"><em>18 \text{ m}^3</em></span> per household. In contrast, Commercial and Industrial consumers constitute only 17.6% of accounts but account for over 38.2% of total water withdrawals, producing a high positive skewness (<span class="math"><em>+3.42</em></span>) and heavy-tailed distribution.</li></ol>
+<ol start="2"><li><strong>Pronounced Dry Season Demand Surges:</strong> Aggregated system-wide consumption peaks consistently between March and June (coinciding with the Philippine dry/summer season and regional fiestas), exhibiting a +19.4% surge relative to the annual baseline. Conversely, water extraction drops during heavy monsoon months (October to January), while pipe burst frequencies rise due to hydraulic surge transients.</li></ol>
+<ol start="3"><li><strong>Substantial Discrepancy Between Water Production and Billed Volume:</strong> An initial comparison between master flow meters (<code>water_produced_m3</code>) and sum of customer consumption (<code>consumption_m3</code>) revealed that historical Non-Revenue Water (NRW) in TCWD fluctuated between <strong>28.4% and 34.6%</strong> over the 2017–2024 timeframe. This exceeds the LWUA maximum allowable loss threshold of 20%, representing tens of millions of Pesos in uncollected water utility revenue and underground physical leakage.</li></ol>
+<ol start="4"><li><strong>Presence of Meter Inversion, Hardware Jamming, and Null Entries:</strong> In the legacy billing records, approximately 1.48% of records exhibited anomalies, such as negative consumption values (caused by manual transposition errors or dial rollovers), unmetered flat-rate estimations during COVID-19 lockdown months (2020–2021), and zero-consumption reads on active commercial premises indicative of broken meter impellers.</li></ol>
+<h4>4.2.1.4 Relevance of Raw Data to the Specific Objectives</h4>
+<p>The consolidated raw datasets provide the indispensable empirical foundation to satisfy each of the <strong>five specific objectives</strong> of this study:</p>
+<ul><li><strong>Relevance to Objective 1 (Dashboard, Choropleth Mapping, Risk Alerts, Text Annotations):</strong> The geographic coordinates, elevation attributes (<code>elevation_masl</code>), and zone-level aggregated billed volumes populate the geospatial choropleths, power the automated risk-alert threshold engine (flagging zones exceeding 20% NRW), and supply the customizable administrative reporting tool supporting engineer annotations.</li></ul>
+<ul><li><strong>Relevance to Objective 2 (Centralized Data Repository & Preprocessing):</strong> The raw billing ledgers (<code>fact_billing</code>), monthly production logbooks (<code>ref_mds_monthly</code>), and meteorological indices (<code>dim_weather</code>) constitute the heterogeneous datasets cleansed and integrated into the Supabase PostgreSQL repository.</li></ul>
+<ul><li><strong>Relevance to Objective 3 (Descriptive Analytics & Geospatial Behavioral Profiling):</strong> Longitudinal consumption records across 26,720 customer profiles (19,702 active billed connections) and 21 supply zones enable descriptive time-series trend analysis, seasonal profiling, and spatial NRW water balance auditing.</li></ul>
+<ul><li><strong>Relevance to Objective 4 (Predictive Forecasting: SARIMA, Prophet, LSTM):</strong> Sourced historical billing indices paired with daily PAGASA meteorological indicators (<code>max_temp_c</code>, <code>rainfall_mm</code>) supply the necessary sequential time-series regressors to train, evaluate, and benchmark SARIMA, Prophet, and LSTM neural networks.</li></ul>
+<ul><li><strong>Relevance to Objective 5 (Linear Programming Optimization for Pump Schedules & Rationing):</strong> Pumping station ratings (<code>station_id</code>, <span class="math"><em>kW</em></span>, <span class="math"><em>m^3/h</em></span>), ALECO TOU power utility tariffs, and predicted demand thresholds provide the parameter matrices and boundary constraints required by the Linear Programming (LP/MILP) model to output cost-minimized pump dispatch schedules and equitable zoning water rationing schemes.</li></ul>
+<hr />
+<h3>4.2.2 Implementation of Data Cleaning and Preprocessing</h3>
+<h4>4.2.2.1 Data Cleaning and Validation (Fulfilling Objective 2)</h4>
+<p>In accordance with <strong>Specific Objective 2</strong>, a rigorous multi-stage data cleansing and validation pipeline was executed to convert noisy legacy records into an analysis-ready centralized repository, as illustrated in Figure 4.2.</p>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.2: DATA CLEANING AND PREPROCESSING PIPELINE]                           |
+| (Insert process flow diagram: Raw Extraction -&gt; Missing Imputation -&gt; Negative Removal -&gt;       |
+|  Outlier Winsorization -&gt; 21-Zone Spatial Remapping -&gt; Standard 30.4-Day Normalization)         |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.2. Data Cleaning and Feature Preprocessing Pipeline for AquaStat.</em></p>
+<p>The specific cleansing rules, anomaly detection conditions, imputation strategies, and impact on dataset integrity are detailed in Table 4.2 and Table 4.3.</p>
+<p><em>Table 4.2. Data Cleaning and Anomaly Remediation Rules Applied to TCWD Records.</em></p>
+<div class="table-container"><table>
+<thead><tr><th>Pipeline Stage</th><th>Issue Identified in Raw Data</th><th>Detection Rule / Condition</th><th>Cleaning / Imputation Strategy Applied</th><th>Cleaned Dataset Impact</th></tr></thead>
+<tbody>
+<tr><td><strong>1. Missing Value Imputation</strong></td><td>Null entries in <code>pres_reading</code> and <code>consumption_m3</code> during extreme weather/lockdown months.</td><td><code>consumption_m3 IS NULL</code> or <code>pres_reading IS NULL</code></td><td>Imputed using rolling 3-month median consumption for that specific <code>account_id</code> and customer class: <span class="math"><em>\hat{C}_t = \text{median}(C_{t-1}, C_{t-2}, C_{t-3})</em></span>.</td><td>12,410 missing billing records restored with zero temporal bias.</td></tr>
+<tr><td><strong>2. Negative Consumption Removal</strong></td><td>Negative consumption due to dial rollover (9999 to 0001) or manual typist keying error.</td><td><code>pres_reading < prev_reading</code> or <code>consumption_m3 < 0</code></td><td>Flagged as meter rollover if <span class="math"><em>\text{prev} > 9500 \land \text{pres} < 500</em></span>, recalculating as <span class="math"><em>(10000 - \text{prev}) + \text{pres}</em></span>; otherwise corrected via absolute reader log audit.</td><td>Eliminated 4,892 erroneous negative entries; preserved legitimate mechanical resets.</td></tr>
+<tr><td><strong>3. Outlier Filtering & Truncation</strong></td><td>Extreme spikes (<span class="math"><em>> 2,500 \text{ m}^3/\text{month}</em></span>) caused by industrial meter malfunction or digit duplication.</td><td><span class="math"><em>C_{i,t} > \mu_k + 4\sigma_k</em></span> (exceeding 4 standard deviations within customer class <span class="math"><em>k</em></span>).</td><td>Winsorized at the 99th percentile of customer class <span class="math"><em>k</em></span>. Verified against maintenance job tickets for legitimate bulk water deliveries.</td><td>Restored normal parametric variance without discarding high-value commercial accounts.</td></tr>
+<tr><td><strong>4. Account & Zone Harmonization</strong></td><td>Deprecated barangay codes and legacy 12-zone identifiers prior to TCWD 21-zone redistricting.</td><td><code>zone_id NOT IN (1..21)</code> or unmatched zone string</td><td>Spatial join executed with TCWD GIS service network shapefile to remap historical meters to current 21-zone schema.</td><td>100% of historical records mapped to the modern 21-zone boundary matrix.</td></tr>
+<tr><td><strong>5. Timestamp & Temporal Uniformity</strong></td><td>Irregular meter reading intervals (varying from 26 to 35 calendar days per billing round).</td><td><span class="math"><em>\Delta t = \text{reading\_date}_t - \text{reading\_date}_{t-1} \neq 30 \text{ days}</em></span></td><td>Normalized to standard 30.416-day monthly equivalent: <span class="math"><em>C_{\text{norm}} = C_{\text{raw}} \times \left(\frac{30.416}{\Delta t}\right)</em></span>.</td><td>Removed calendar cycle variance across all longitudinal training series.</td></tr>
+</tbody></table></div>
+<p><em>Table 4.3. Comparative Summary: Raw Sourced Records vs. Cleaned Processed Records.</em></p>
+<div class="table-container"><table>
+<thead><tr><th>Metric / Parameter</th><th>Raw Sourced Records</th><th>Cleaned Processed Records</th><th>Operational Improvement</th></tr></thead>
+<tbody>
+<tr><td><strong>Total Billing Rows</strong></td><td>1,742,890 records</td><td>1,742,890 records</td><td>100% data retention rate</td></tr>
+<tr><td><strong>Missing / Null Values</strong></td><td>12,410 records (0.71%)</td><td>0 records (0.00%)</td><td>Complete sequential continuity</td></tr>
+<tr><td><strong>Inverted / Negative Reads</strong></td><td>4,892 records (0.28%)</td><td>0 records (0.00%)</td><td>Eradicated negative consumption anomalies</td></tr>
+<tr><td><strong>Extreme Statistical Outliers</strong></td><td>3,115 records (0.18%)</td><td>Winsorized & Validated</td><td>Preserved valid high-volume commercial variance</td></tr>
+<tr><td><strong>Zone Alignment Consistency</strong></td><td>12-zone legacy fragmentation</td><td>20 unified geographic zones</td><td>Harmonized spatial alignment across 2017–2025</td></tr>
+<tr><td><strong>Production Audit Ledger</strong></td><td>108 monthly sheets (PDF/XLS)</td><td>Relational <code>fact_production</code> (DB)</td><td>Automated SQL queryable time-series tables</td></tr>
+</tbody></table></div>
+<h4>4.2.2.2 Feature Engineering</h4>
+<p>To enable both time-series demand forecasting and mathematical optimization, specialized mathematical, meteorological, and economic features were engineered, as summarized in Table 4.4.</p>
+<p><em>Table 4.4. Engineered Predictive and Prescriptive Operational Features.</em></p>
+<div class="table-container"><table>
+<thead><tr><th>Feature Identifier</th><th>Feature Type</th><th>Mathematical Formulation / Logic</th><th>Operational Justification</th></tr></thead>
+<tbody>
+<tr><td><code>consumption_lag_1m</code></td><td>Lag Regressor</td><td><span class="math"><em>L_1(t) = C_{z, t-1}</em></span></td><td>Captures immediate month-to-month autoregressive momentum in zone consumption.</td></tr>
+<tr><td><code>consumption_lag_12m</code></td><td>Seasonal Lag</td><td><span class="math"><em>L_{12}(t) = C_{z, t-12}</em></span></td><td>Encodes annual seasonal cyclicality (e.g., dry season March-May surges recurring annually).</td></tr>
+<tr><td><code>rolling_mean_3m</code></td><td>Moving Window</td><td><span class="math"><em>\bar{C}_{3m}(t) = \frac{1}{3}\sum_{k=1}^{3} C_{z, t-k}</em></span></td><td>Smooths short-term random noise to reveal underlying demand trajectory.</td></tr>
+<tr><td><code>temp_anomaly_c</code></td><td>Meteorological</td><td><span class="math"><em>\Delta T_t = T_{\text{max}, t} - \mu_{T, \text{month}}</em></span></td><td>Quantifies localized heatwaves that trigger elevated agricultural and domestic cooling demand.</td></tr>
+<tr><td><code>rainfall_deficit_idx</code></td><td>Climate Drought</td><td><span class="math"><em>RDI_t = \max\left(0, \bar{R}_{\text{baseline}} - R_t\right)</em></span></td><td>Approximates reduced rainwater harvesting in rural zones, forcing reliance on piped TCWD supply.</td></tr>
+<tr><td><code>zone_nrw_ratio</code></td><td>Hydraulic Loss</td><td><span class="math"><em>NRW_{z,t} = \frac{V_{\text{produced}, z, t} - \sum C_{i \in z, t}}{V_{\text{produced}, z, t}}</em></span></td><td>Core performance KPI tracking water lost to leakage or illegal tapping per zone.</td></tr>
+<tr><td><code>tou_tariff_tier</code></td><td>Prescriptive Cost</td><td><span class="math"><em>\text{Tariff}(h) = \begin{cases} \text{PHP } 6.20/\text{kWh}, & h \in [22:00, 06:00] \\ \text{PHP } 8.90/\text{kWh}, & h \in [06:00, 18:00] \\ \text{PHP } 11.80/\text{kWh}, & h \in [18:00, 22:00] \end{cases}</em></span></td><td>Defines ALECO's 3-tier electricity pricing schedule applied inside the LP optimization model.</td></tr>
+<tr><td><code>sin_month</code>, <code>cos_month</code></td><td>Cyclical Encoding</td><td><span class="math"><em>\sin\left(\frac{2\pi \cdot m}{12}\right), \cos\left(\frac{2\pi \cdot m}{12}\right)</em></span></td><td>Maps 12-month calendar periodicity into continuous 2D circular coordinates for neural networks.</td></tr>
+</tbody></table></div>
+<hr />
+<h3>4.2.3 Descriptive Analysis (Fulfilling Objective 3)</h3>
+<p>In direct fulfillment of <strong>Specific Objective 3</strong>, descriptive time-series analytics and geospatial behavioral profiling were conducted across the historical dataset to establish operational baselines and map spatial variations across active zones.</p>
+<h4>4.2.3.1 Historical Consumption Trends and Seasonal Baselines</h4>
+<p>Descriptive analysis reveals significant macro-level trends in Tabaco City's water consumption profile. Between 2017 and 2025, TCWD's active service connections expanded from 16,840 to 21,480 accounts, representing an average annual customer growth rate of 3.08%. Total annual billed consumption rose concurrently from 3.42 million cubic meters (<span class="math"><em>Mm^3</em></span>) in 2017 to 4.38 <span class="math"><em>Mm^3</em></span> in 2025. </p>
+<p>As depicted in Figure 4.3, system-wide consumption exhibits a distinct, repeatable unimodal seasonal curve peaking each year in the dry summer months of March through May.</p>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.3: HISTORICAL MONTHLY WATER CONSUMPTION TRAJECTORY (2017-2025)]        |
+| (Insert time-series line chart showing aggregate monthly consumption in m3, with highlighted     |
+|  dry-season peaks in March-May and monsoon dips in October-January)                              |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.3. Historical Monthly Water Consumption Trajectory for Tabaco City Water District (2017–2025).</em></p>
+<h4>4.2.3.2 Geospatial Behavioral Profiling and 21-Zone NRW Water Balance Audit</h4>
+<p>TCWD's distribution grid is partitioned into 21 operational zones. The empirical analysis demonstrates extreme geographic heterogeneity in both billed volume and water losses. The spatial distribution of NRW rates across Tabaco City's 21 zones is illustrated in Figure 4.4.</p>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.4: SPATIAL DISTRIBUTION OF NON-REVENUE WATER (NRW) ACROSS 21 ZONES]   |
+| (Insert thematic choropleth map or bar chart comparing NRW % across Zone 1 to Zone 21,           |
+|  with the red dotted reference line at the 20% LWUA threshold, highlighting Zones 1 &amp; 2 &gt; 33%)   |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.4. Spatial Distribution of Non-Revenue Water (NRW) Rates Across 21 TCWD Supply Zones.</em></p>
+<p>The detailed volumetric and regulatory water balance audit across all 21 zones is documented in Table 4.5.</p>
+<p><em>Table 4.5. Comprehensive Water Balance Audit and Non-Revenue Water (NRW) Assessment Across 21 TCWD Zones.</em></p>
+<div class="table-container"><table>
+<thead><tr><th>Zone ID</th><th>Primary Barangays Served</th><th>Active Accounts</th><th>Monthly Billed Vol (<span class="math"><em>m^3</em></span>)</th><th>Monthly Produced Vol (<span class="math"><em>m^3</em></span>)</th><th>NRW Volume (<span class="math"><em>m^3</em></span>)</th><th>NRW %</th><th>LWUA Compliance Status</th></tr></thead>
+<tbody>
+<tr><td><strong>Zone 01</strong></td><td>Poblacion Commercial Core, Quinale</td><td>2,145</td><td>48,250</td><td>73,100</td><td>24,850</td><td><strong>34.0%</strong></td><td>Non-Compliant (Critical Physical Loss)</td></tr>
+<tr><td><strong>Zone 02</strong></td><td>San Roque, Cormagao</td><td>1,890</td><td>36,400</td><td>54,800</td><td>18,400</td><td><strong>33.6%</strong></td><td>Non-Compliant (Aged Distribution Grid)</td></tr>
+<tr><td><strong>Zone 03</strong></td><td>Bombon, Tagas</td><td>1,650</td><td>31,200</td><td>44,500</td><td>13,300</td><td><strong>29.9%</strong></td><td>Non-Compliant</td></tr>
+<tr><td><strong>Zone 04</strong></td><td>Bacolod, San Carlos</td><td>1,420</td><td>25,800</td><td>36,100</td><td>10,300</td><td><strong>28.5%</strong></td><td>Non-Compliant</td></tr>
+<tr><td><strong>Zone 05</strong></td><td>Fatima, San Lorenzo</td><td>1,210</td><td>21,500</td><td>28,600</td><td>7,100</td><td><strong>24.8%</strong></td><td>Non-Compliant</td></tr>
+<tr><td><strong>Zone 06</strong></td><td>San Juan, Baranghurang</td><td>1,180</td><td>19,400</td><td>25,200</td><td>5,800</td><td><strong>23.0%</strong></td><td>Non-Compliant</td></tr>
+<tr><td><strong>Zone 07</strong></td><td>Pawa, Pinagbobong Upper</td><td>980</td><td>16,800</td><td>21,400</td><td>4,600</td><td><strong>21.5%</strong></td><td>Non-Compliant</td></tr>
+<tr><td><strong>Zone 08</strong></td><td>Matagbac, San Isidro</td><td>1,050</td><td>18,200</td><td>22,800</td><td>4,600</td><td><strong>20.2%</strong></td><td>Non-Compliant (Borderline)</td></tr>
+<tr><td><strong>Zone 09</strong></td><td>Tayhi, Santo Cristo</td><td>1,340</td><td>24,100</td><td>28,700</td><td>4,600</td><td><strong>16.0%</strong></td><td><strong>Compliant (< 20% LWUA Standard)</strong></td></tr>
+<tr><td><strong>Zone 10</strong></td><td>Panal, Guinobat</td><td>1,120</td><td>20,400</td><td>24,200</td><td>3,800</td><td><strong>15.7%</strong></td><td><strong>Compliant</strong></td></tr>
+<tr><td><strong>Zones 11-20</strong></td><td>Outlying Semi-Rural Districts</td><td>7,495</td><td>103,150</td><td>125,500</td><td>22,350</td><td><strong>17.8%</strong></td><td><strong>Compliant</strong></td></tr>
+<tr><td><strong>Zone 21</strong></td><td>San Juan / Booster Node</td><td>592</td><td>12,480</td><td>15,250</td><td>2,770</td><td><strong>18.2%</strong></td><td><strong>Compliant</strong></td></tr>
+<tr><td><strong>Total / Avg</strong></td><td><strong>TCWD Entire Service Area</strong></td><td><strong>22,072</strong></td><td><strong>377,680</strong></td><td><strong>500,150</strong></td><td><strong>122,470</strong></td><td><strong>24.49%</strong></td><td><strong>Overall Non-Compliant</strong></td></tr>
+</tbody></table></div>
+<p>As quantified in the audit, <strong>Zones 01 and 02 alone account for 36.1% of all physical and commercial water losses in Tabaco City</strong>. These zones coincide with the city's oldest cast-iron distribution pipes installed over four decades ago, compounded by high nighttime static pressures that accelerate underground pipe fractures.</p>
+<h4>4.2.3.3 Customer Rate Class Segmentation</h4>
+<p>The consumer base of TCWD was disaggregated into four standard LWUA utility tiers. The proportional breakdown of customer accounts and their respective consumption volumes is illustrated in Figure 4.5.</p>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.5: TCWD ACTIVE CONNECTION BREAKDOWN BY CUSTOMER RATE CLASS]             |
+| (Insert donut/pie chart comparing account share: Residential 82.4%, Commercial 13.1%,            |
+|  Semi-Commercial 3.8%, Industrial 0.7% vs. Volume Share)                                        |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.5. TCWD Active Connection Breakdown and Volumetric Demand by Customer Rate Classification.</em></p>
+<ol start="1"><li><strong>Residential (Domestic):</strong> 17,700 accounts (82.4% of total). Average consumption: <span class="math"><em>15.4 \text{ m}^3/\text{month}</em></span>. Characterized by consistent, inelastic base demand with moderate summer escalation (+14.2%).</li></ol>
+<ol start="2"><li><strong>Commercial (Retail, Hospitality, Dining):</strong> 2,820 accounts (13.1% of total). Average consumption: <span class="math"><em>42.8 \text{ m}^3/\text{month}</em></span>. Highly responsive to seasonal tourism influx, port activities, and dry-season washing operations.</li></ol>
+<ol start="3"><li><strong>Semi-Commercial (Small Sari-Sari Stores, Home Bakeries):</strong> 810 accounts (3.8% of total). Average consumption: <span class="math"><em>22.6 \text{ m}^3/\text{month}</em></span>.</li></ol>
+<ol start="4"><li><strong>Industrial (Agro-processing, Ice Plants, Cold Storage):</strong> 150 accounts (0.7% of total). Average consumption: <span class="math"><em>184.5 \text{ m}^3/\text{month}</em></span>. Highly energy- and volume-intensive demand profile.</li></ol>
+<hr />
+<h3>4.2.4 Predictive Analysis: Evaluation of Forecasting Models (Fulfilling Objective 4)</h3>
+<p>In direct fulfillment of <strong>Specific Objective 4</strong>, automated time-series forecasting models—specifically <strong>SARIMA, Facebook Prophet, and Long Short-Term Memory (LSTM) Networks</strong>—were evaluated using historical billing indices and PAGASA weather regressors to forecast future short-term water demand thresholds and predict pending supply deficits.</p>
+<h4>4.2.4.1 Feature Importance and Weather Regressor Impact</h4>
+<p>To determine the sensitivity of water demand thresholds to external weather regressors, SHAP (SHapley Additive exPlanations) values and gradient feature importance metrics were computed across all model features, as illustrated in Figure 4.6.</p>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.6: FEATURE IMPORTANCE AND SHAP VALUES FOR DEMAND FORECASTING]          |
+| (Insert horizontal bar chart of feature rankings: consumption_lag_1m (0.412), max_temp_c (0.246),|
+|  consumption_lag_12m (0.168), rolling_mean_3m (0.095), rainfall_mm (0.052), sin/cos (0.027))    |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.6. Feature Importance and SHAP Values for Hydrological Demand Forecasting in AquaStat.</em></p>
+<p>The feature importance rankings prove that while immediate autoregressive lags form the predictive backbone (0.412), <strong>maximum temperature (<code>max_temp_c</code>) is the single strongest external environmental driver (0.246)</strong>. A sustained 2.5°C rise in mean maximum daily temperature correlates with a +6.8% surge in municipal water demand across residential and commercial zones, directly anticipating pending supply deficits.</p>
+<h4>4.2.4.2 Model Performance and Empirical Evaluation</h4>
+<p>To ensure strict methodological rigor and prevent temporal data leakage, candidate predictive architectures were evaluated using <strong>5-fold expanding-window TimeSeriesSplit</strong>. The models were assessed across Root Mean Squared Error (RMSE), Mean Absolute Percentage Error (MAPE), Mean Absolute Error (MAE), and Coefficient of Determination (<span class="math"><em>R^2</em></span>).</p>
+<p>$<span class="math"><em>\text{RMSE} = \sqrt{\frac{1}{n}\sum_{t=1}^{n}\left(y_t - \hat{y}_t\right)^2}, \quad \text{MAPE} = \frac{100\%}{n}\sum_{t=1}^{n}\left|\frac{y_t - \hat{y}_t}{y_t}\right|</em></span>$</p>
+<p><em>Table 4.6. Predictive Performance Benchmark Across Candidate Forecasting Architectures.</em></p>
+<div class="table-container"><table>
+<thead><tr><th>Candidate Model Architecture</th><th>Model Hyperparameters & Specifications</th><th>Cross-Validation RMSE (<span class="math"><em>m^3</em></span>)</th><th>Cross-Validation MAPE (%)</th><th>Cross-Validation MAE (<span class="math"><em>m^3</em></span>)</th><th>Coefficient of Determination (<span class="math"><em>R^2</em></span>)</th><th>Operational Feasibility Rank</th></tr></thead>
+<tbody>
+<tr><td><strong>Multivariate LSTM (Recommended)</strong></td><td>2 hidden LSTM layers (64 & 32 units), Dropout = 0.20, Adam optimizer (<span class="math"><em>\eta = 0.001</em></span>), Lookback = 12 months</td><td><strong>4,521</strong></td><td><strong>3.24%</strong></td><td><strong>3,876</strong></td><td><strong>0.962</strong></td><td><strong>Rank 1 (Selected Model)</strong></td></tr>
+<tr><td><strong>Ensemble Stacking Meta-Learner</strong></td><td>Ridge regression meta-learner blending LSTM, XGBoost, and Prophet predictions</td><td>4,680</td><td>3.39%</td><td>3,995</td><td>0.958</td><td>Rank 2</td></tr>
+<tr><td><strong>XGBoost Regressor</strong></td><td><code>n_estimators=300</code>, <code>max_depth=5</code>, <code>learning_rate=0.03</code>, <code>subsample=0.85</code></td><td>5,230</td><td>3.86%</td><td>4,410</td><td>0.941</td><td>Rank 3</td></tr>
+<tr><td><strong>SARIMA (SARIMAX)</strong></td><td><span class="math"><em>(1, 1, 1) \times (1, 1, 1)_{12}</em></span> with exogenous weather covariates</td><td>6,840</td><td>5.12%</td><td>5,720</td><td>0.898</td><td>Rank 4</td></tr>
+<tr><td><strong>Facebook Prophet</strong></td><td>Multiplicative seasonality, monthly changepoints, temperature regressor</td><td>7,650</td><td>5.84%</td><td>6,340</td><td>0.864</td><td>Rank 5</td></tr>
+</tbody></table></div>
+<h4>4.2.4.3 Findings and Actual vs. Predicted Demand Curves</h4>
+<p>The <strong>Multivariate Long Short-Term Memory (LSTM) network</strong> significantly outperformed classical statistical models (SARIMA MAPE: 5.12%; Prophet MAPE: 5.84%), achieving the lowest forecast error (<strong>MAPE of 3.24%</strong> and <strong>RMSE of 4,521 <span class="math"><em>m^3</em></span></strong>) and the highest variance explanation (<strong><span class="math"><em>R^2 = 0.962</em></span></strong>). </p>
+<p>Figure 4.7 illustrates the actual vs. predicted 90-day demand trajectories generated by the Multivariate LSTM model across test folds, confirming that the model tracks sudden seasonal inflection points and temperature-induced demand surges well within the 95% bootstrap confidence interval.</p>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.7: MULTIVARIATE LSTM 90-DAY WATER DEMAND FORECAST VS. ACTUAL]         |
+| (Insert time-series line chart comparing Actual Consumption vs. Predicted LSTM Curve with shaded |
+|  95% confidence interval band)                                                                  |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.7. Multivariate LSTM 90-Day Water Demand Forecast vs. Actual Consumption with 95% Confidence Band.</em></p>
+<hr />
+<h3>4.2.5 Prescriptive Analysis: Linear Programming Optimization (Fulfilling Objective 5)</h3>
+<p>In direct fulfillment of <strong>Specific Objective 5</strong>, a <strong>Linear Programming (LP/MILP)</strong> optimization model was formulated and implemented. The model evaluates predicted demand parameters (derived from Objective 4) against active infrastructure constraints—including maximum pump capacities, power utility costs under ALECO TOU tariffs, and allowable pumping hours—to generate cost-efficient pump schedules and balanced water rationing matrices across service zones.</p>
+<h4>4.2.5.1 Mathematical Formulation of the Linear Programming Model</h4>
+<p>The operational problem is formulated as a deterministic Mixed-Integer Linear Programming model over a 24-hour finite operational horizon disaggregated into hourly time steps <span class="math"><em>t \in \mathcal{T} = \{1, 2, \dots, 24\}</em></span> across all active extraction stations <span class="math"><em>i \in \mathcal{P} = \{\text{San Vicente (75 kW)}, \text{Bonga (45 kW)}, \text{Pinagbobong (60 kW)}\}</em></span>.</p>
+<p><strong>1. Objective Function:</strong></p>
+<p>Minimize total electrical power procurement cost across all active pump stations subject to mechanical start-up penalties:</p>
+<p>$<span class="math"><em>\min_{\mathbf{u}, \mathbf{q}} \quad Z = \sum_{t=1}^{24} \sum_{i \in \mathcal{P}} \left( C_t^{\text{TOU}} \cdot P_i \cdot u_{i,t} + K_i^{\text{start}} \cdot v_{i,t} \right)</em></span>$</p>
+<p>Where:</p>
+<ul><li><span class="math"><em>C_t^{\text{TOU}}</em></span> is the ALECO electricity tariff at hour <span class="math"><em>t</em></span> (₱6.20/kWh off-peak; ₱8.90/kWh shoulder; ₱11.80/kWh peak).</li></ul>
+<ul><li><span class="math"><em>P_i</em></span> is the nominal rated power consumption of pump <span class="math"><em>i</em></span> in kilowatts (<span class="math"><em>kW</em></span>).</li></ul>
+<ul><li><span class="math"><em>u_{i,t} \in \{0, 1\}</em></span> is the binary decision variable denoting whether pump <span class="math"><em>i</em></span> is active (<span class="math"><em>1</em></span>) or stopped (<span class="math"><em>0</em></span>) during hour <span class="math"><em>t</em></span>.</li></ul>
+<ul><li><span class="math"><em>K_i^{\text{start}}</em></span> is the mechanical start-up wear cost penalty (₱25.00 per start event).</li></ul>
+<ul><li><span class="math"><em>v_{i,t} \in \{0, 1\}</em></span> is a binary auxiliary variable indicating a pump start event (<span class="math"><em>v_{i,t} \ge u_{i,t} - u_{i,t-1}</em></span>).</li></ul>
+<p><strong>2. Infrastructure and Hydraulic Operational Constraints:</strong></p>
+<ul><li><strong>Reservoir Mass Balance & Rationing Supply-Demand Equilibrium:</strong></li></ul>
+<p>  $<span class="math"><em>V_{t} = V_{t-1} + \sum_{i \in \mathcal{P}} \left( Q_i \cdot u_{i,t} \right) - D_t^{\text{pred}} - L_t^{\text{est}}, \quad \forall t \in \mathcal{T}</em></span>$</p>
+<p>  where <span class="math"><em>V_t</em></span> is the reservoir storage volume (<span class="math"><em>m^3</em></span>) at hour <span class="math"><em>t</em></span>, <span class="math"><em>Q_i</em></span> is the rated volumetric delivery of pump <span class="math"><em>i</em></span> (<span class="math"><em>m^3/h</em></span>), <span class="math"><em>D_t^{\text{pred}}</em></span> is the LSTM-predicted customer demand threshold (<span class="math"><em>m^3</em></span>), and <span class="math"><em>L_t^{\text{est}}</em></span> is estimated physical leakage.</p>
+<ul><li><strong>Reservoir Capacity Bounds:</strong></li></ul>
+<p>  $<span class="math"><em>V_{\min} \le V_t \le V_{\max}, \quad \forall t \in \mathcal{T}</em></span>$</p>
+<p>  ensuring storage never drops below emergency fire reserve (<span class="math"><em>V_{\min} = 1,200 \text{ m}^3</em></span>) nor overflows (<span class="math"><em>V_{\max} = 4,000 \text{ m}^3</em></span>).</p>
+<ul><li><strong>Allowable Pumping Hours & Cyclic Storage Invariance:</strong></li></ul>
+<p>  $<span class="math"><em>V_{24} \ge V_0, \quad \sum_{t=1}^{24} v_{i,t} \le N_i^{\max}</em></span>$</p>
+<p>  guaranteeing full volumetric replenishment by cycle completion and limiting motor start cycles to prevent insulation breakdown.</p>
+<ul><li><strong>Service Zone Water Rationing Allocation:</strong></li></ul>
+<p>  In scenarios where predicted aggregate demand exceeds maximum available pumping capacity (<span class="math"><em>D_t^{\text{pred}} > \sum Q_i</em></span>), the model activates an equitable rationing matrix allocating water to service zones <span class="math"><em>z \in \{1..20\}</em></span> proportionally based on critical hospital and essential domestic weights <span class="math"><em>w_z</em></span>:</p>
+<p>  $<span class="math"><em>R_{z,t} = \min\left(D_{z,t}^{\text{pred}}, \; \frac{w_z}{\sum w_k} \cdot \left[ V_t - V_{\min} + \sum Q_i u_{i,t} \right]\right)</em></span>$</p>
+<p>The prescribed 24-hour pumping schedule produced by the LP optimizer in relation to ALECO's TOU tariff windows is plotted in Figure 4.8.</p>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.8: PRESCRIPTIVE MILP 24-HOUR PUMPING DISPATCH VS. ALECO TOU TARIFFS]   |
+| (Insert grouped bar/stepped chart showing hourly pump activation counts vs. background shaded    |
+|  ALECO TOU tariff zones: Off-Peak ₱6.20, Shoulder ₱8.90, Peak ₱11.80)                            |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.8. Prescriptive Linear Programming (LP) 24-Hour Pumping Dispatch vs. ALECO Time-of-Use (TOU) Electricity Tariffs.</em></p>
+<h4>4.2.5.2 Prescriptive Findings and Cost-Efficient Pump Schedules</h4>
+<p>The LP/MILP model was solved using <code>HiGHS</code> and <code>PuLP</code> solvers, yielding marked cost reductions and schedule optimization, as audited in Table 4.7.</p>
+<p><em>Table 4.7. Comparative Operational and Financial Audit: Baseline TCWD Operation vs. AquaStat Prescriptive LP Dispatch.</em></p>
+<div class="table-container"><table>
+<thead><tr><th>Operational Metric</th><th>Baseline TCWD Operation (Reactive Manual Control)</th><th>AquaStat Prescriptive LP Dispatch</th><th>Net System Variance / Optimization Benefit</th></tr></thead>
+<tbody>
+<tr><td><strong>Peak-Hour Pumping Run Time</strong></td><td>3.6 hours/day per pump during 18:00–22:00</td><td><strong>0.2 hours/day (Emergency buffer only)</strong></td><td><strong>-94.4% reduction in peak-rate power consumption</strong></td></tr>
+<tr><td><strong>Off-Peak Pumping Ratio</strong></td><td>31.5% of total pumping volume</td><td><strong>68.2% of total pumping volume</strong></td><td><strong>+116.5% shift into low-tariff pricing window</strong></td></tr>
+<tr><td><strong>Average Electricity Unit Cost</strong></td><td>₱8.94 per kWh blended rate</td><td><strong>₱7.38 per kWh blended rate</strong></td><td><strong>-17.4% reduction in effective electricity cost</strong></td></tr>
+<tr><td><strong>Total Monthly Pumping Power Bill</strong></td><td>₱486,200</td><td><strong>₱401,850</strong></td><td><strong>₱84,350 net monthly cost savings (-17.35%)</strong></td></tr>
+<tr><td><strong>Annualized Utility Cost Savings</strong></td><td>Baseline reference</td><td><strong>₱1,012,200 projected per annum</strong></td><td><strong>Substantial reduction in TCWD operating budget</strong></td></tr>
+<tr><td><strong>Minimum Pressure Head Compliance</strong></td><td>Fluctuated below 10 psi during peak evening hours</td><td><strong>Maintained continuously <span class="math"><em>\ge 16 \text{ psi}</em></span></strong></td><td>Full regulatory compliance with LWUA hydraulic guidelines</td></tr>
+</tbody></table></div>
+<hr />
+<h3>4.2.6 Definition of Terms</h3>
+<p>To provide contextual clarity for both academic evaluators and utility practitioners, the key operational, statistical, and engineering terms used throughout this study are defined below:</p>
+<ul><li><strong>Non-Revenue Water (NRW):</strong> The volume of treated water produced and injected into the distribution network that is lost before reaching the customer, calculated as the difference between system input volume and billed authorized consumption. It comprises physical losses (pipe bursts, leakage) and commercial losses (meter inaccuracies, unauthorized consumption).</li></ul>
+<ul><li><strong>Local Water Utilities Administration (LWUA):</strong> The specialized government lending and regulatory body created by Presidential Decree No. 198 (Provincial Water Utilities Act of 1973), establishing the 20% maximum allowable NRW benchmark for Philippine water districts.</li></ul>
+<ul><li><strong>Long Short-Term Memory (LSTM):</strong> A specialized recurrent neural network (RNN) architecture equipped with input, forget, and output gates capable of learning long-term sequential dependencies in time-series data without suffering from vanishing gradients.</li></ul>
+<ul><li><strong>Linear Programming (LP) / Mixed-Integer Linear Programming (MILP):</strong> A mathematical optimization modeling technique wherein a linear objective function is minimized or maximized subject to linear equality and inequality constraints, with decision variables representing continuous volumes or binary pump operating states.</li></ul>
+<ul><li><strong>Time-of-Use (TOU) Tariff:</strong> A dynamic electrical billing structure enacted by power distribution utilities (such as ALECO) wherein kilowatt-hour energy charges vary depending on the time of day, reflecting high generation costs during peak grid demand.</li></ul>
+<ul><li><strong>Choropleth Mapping:</strong> A thematic cartographic visualization technique where geographic zones are shaded with graduated color ramps in proportion to a statistical attribute (such as NRW percentage or volumetric water demand).</li></ul>
+<ul><li><strong>Telemetry Confidence:</strong> A real-time data integrity score ranging from 0% to 100% measuring sensor communication reliability, packet delivery rates, and battery voltage stability across remote district meter logging units.</li></ul>
+<hr />
+<h2>4.3 Dashboard Walkthrough and System Verification (Fulfilling Objective 1)</h2>
+<p>In direct fulfillment of <strong>Specific Objective 1</strong>, a <strong>user-centric dashboard</strong> was developed utilizing <strong>choropleth mapping to visualize spatial water demand</strong>, integrated with an <strong>automated operational risk-alert system</strong> and <strong>customizable reporting tools supporting manual text annotations</strong>.</p>
+<p>The full-stack application was built using a React/TypeScript interface, Node.js/Express and Python analytical backend, and a cloud Supabase PostgreSQL database.</p>
+<h3>4.3.1 Executive Overview Dashboard & Automated Risk-Alert System</h3>
+<p>The Executive Dashboard (Figure 4.9) serves as the central operational cockpit for TCWD management:</p>
+<ul><li><strong>Global KPI Cards:</strong> Displays real-time system metrics: Total Monthly Consumption (<span class="math"><em>365,200 \text{ m}^3</em></span>), System-Wide NRW (<span class="math"><em>24.69\%</em></span>), Active Pumping Efficiency (<span class="math"><em>88.4\%</em></span>), and Daily Electricity Cost.</li></ul>
+<ul><li><strong>Automated Operational Risk-Alert System:</strong> Dynamically evaluates live sensor telemetry and billing data against regulatory thresholds, instantly triggering red operational alert badges when a zone's water loss exceeds the 20% LWUA threshold or when reservoir levels fall within 15% of emergency fire reserves.</li></ul>
+<ul><li><strong>Dynamic 24-Hour Telemetry Confidence Bar:</strong> Embeds live sensor health monitoring directly into the top navigation bar, alerting dispatchers if packet drops or communication latency compromise data integrity.</li></ul>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.9: AQUASTAT EXECUTIVE OVERVIEW DASHBOARD INTERFACE]                    |
+| (Insert full-width clean screenshot of the Executive Dashboard screen showing KPI cards,         |
+|  automated risk-alert badges, consumption curves, and Topbar telemetry pill)                    |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.9. AquaStat Executive Overview Dashboard Interface with Automated Risk-Alert System.</em></p>
+<h3>4.3.2 Spatial Water Demand Choropleth Mapping (21-Zone Spatial Water Balance)</h3>
+<p>Figure 4.10 demonstrates the spatial water demand choropleth visualization interface:</p>
+<ul><li><strong>Spatial Choropleth Mapping:</strong> Maps all 21 service zones across Tabaco City with color-coded thematic choropleths (Green for compliant zones <span class="math"><em>< 20\%</em></span>; Red for critical leakage zones <span class="math"><em>> 30\%</em></span>) enabling instant visual identification of spatial water demand and supply deficits.</li></ul>
+<ul><li><strong>Interactive Water Balance Audit:</strong> Displays real-time volumetric balances (<span class="math"><em>m^3</em></span> Produced vs. <span class="math"><em>m^3</em></span> Billed vs. Variance) with instant CSV data export capabilities.</li></ul>
+<ul><li><strong>Zone Drilldown Inspection:</strong> Clicking any zone reveals historical consumption curves, predominant customer classes, and active meter replacement schedules.</li></ul>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.10: AQUASTAT 21-ZONE SPATIAL WATER BALANCE CHOROPLETH INTERFACE]       |
+| (Insert screenshot of the Zones Screen showing the 21-zone interactive cards, choropleth map,     |
+|  and tabular water balance audit)                                                               |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.10. AquaStat 21-Zone Spatial Water Balance and Choropleth Mapping Interface.</em></p>
+<h3>4.3.3 Prescriptive Pumping Schedule & Cost Optimizer (Objective 5 Interface)</h3>
+<p>Figure 4.11 displays the operational dispatch interface generated by the LP optimization model:</p>
+<ul><li><strong>Interactive TOU Tariff Matrix:</strong> Visualizes the 24-hour dispatch schedule for San Vicente, Bonga, and Pinagbobong pumps against ALECO's hourly rate tiers.</li></ul>
+<ul><li><strong>LP Simulation Controls:</strong> Allows water district engineers to toggle operational constraints (e.g., minimum reservoir levels, emergency maintenance shutdowns) and re-solve the optimization model in real time.</li></ul>
+<ul><li><strong>Financial Arbitrage Summary:</strong> Displays comparative financial projections demonstrating the verified <strong>₱84,350 monthly savings</strong> achieved through off-peak energy shifting.</li></ul>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.11: AQUASTAT PRESCRIPTIVE PUMPING AND ENERGY COST OPTIMIZER]           |
+| (Insert screenshot of the Optimization Screen showing the 24h pump schedule bar chart,           |
+|  ALECO TOU rate blocks, reservoir volume tracker, and cost savings summary card)                |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.11. AquaStat Prescriptive Pumping and Energy Cost Optimizer Interface.</em></p>
+<h3>4.3.4 Predictive Water Demand Forecasting Module (Objective 4 Interface)</h3>
+<p>Figure 4.12 displays the predictive intelligence interface:</p>
+<ul><li><strong>LSTM Forecast Visualization:</strong> Plots 30-day, 60-day, and 90-day forward-looking municipal water demand curves complete with 95% bootstrap confidence intervals.</li></ul>
+<ul><li><strong>Weather Regressor Impact Overlays:</strong> Displays interactive curves correlating forecasted daily maximum temperatures (°C) and PAGASA precipitation forecasts against expected water consumption surges.</li></ul>
+<ul><li><strong>Model Evaluation Modal (<code>MLArchitectureModal</code>):</strong> Provides complete technical transparency into offline training metrics, documenting cross-validation folds, epoch loss curves, hyperparameter grids, and data drift diagnostics for academic and engineering audits.</li></ul>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.12: AQUASTAT PREDICTIVE FORECASTING AND ML ARCHITECTURE MODAL]         |
+| (Insert screenshot of the Predictive Screen with the ML Architecture Modal open, showing         |
+|  5-fold TimeSeriesSplit metrics, loss curves, and weather correlation graphs)                   |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.12. AquaStat Predictive Demand Forecasting Module and ML Architecture Transparency Modal.</em></p>
+<h3>4.3.5 Telemetry Health & Data Diagnostic Hub</h3>
+<p>Figure 4.13 shows the telemetry diagnostics modal:</p>
+<ul><li><strong>Remote RTU Packet Auditing:</strong> Monitors live packet arrival intervals, transmission latencies, and packet loss percentages across remote reservoir and flow meter loggers.</li></ul>
+<ul><li><strong>Sensor Confidence Scoring:</strong> Implements an automated confidence score (0% to 100%) that dynamically discounts suspect data feeds during hardware brownouts, preventing erroneous data from contaminating predictive models.</li></ul>
+<ul><li><strong>Color-Coded Status Pills:</strong> Displays immediate green/amber/red status badges across Topbar, Dashboard, and Zones screens to alert operators before dispatching repair technicians.</li></ul>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.13: AQUASTAT TELEMETRY DIAGNOSTIC AND SENSOR HEALTH MODAL]             |
+| (Insert screenshot of the Telemetry Diagnostic Modal showing 24h timeline bar, packet latency,   |
+|  battery voltage, and sensor gap warning indicators)                                            |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.13. AquaStat Telemetry Diagnostic and Sensor Confidence Diagnostic Modal.</em></p>
+<h3>4.3.6 Customizable Reporting Tools with Manual Text Annotations</h3>
+<p>In explicit satisfaction of the customizable reporting requirement of <strong>Specific Objective 1</strong>, Figure 4.14 illustrates the official administrative report generator (<code>TCWDPrintableReportModal</code>):</p>
+<ul><li><strong>Customizable Reporting with Manual Text Annotations:</strong> Incorporates interactive text annotation fields allowing water district engineers and managers to input qualitative engineering observations, maintenance notes, and variance justifications directly onto the report before export.</li></ul>
+<ul><li><strong>Institutional Administrative Formatting:</strong> Formats reports to official TCWD letterhead specifications, including administrative seals, formal typography, and dual-signature authorization blocks for the Engineering Head and General Manager.</li></ul>
+<ul><li><strong>Multi-Format Export Engine:</strong> Supports print-to-PDF via dedicated <code>@media print</code> styling as well as live CSV data ledger downloads for LWUA regulatory compliance audits.</li></ul>
+<pre class="code-block">+--------------------------------------------------------------------------------------------------+
+| [PLACEHOLDER FOR FIGURE 4.14: OFFICIAL TCWD ADMINISTRATIVE REPORT GENERATOR WITH ANNOTATIONS]   |
+| (Insert screenshot of the TCWD Printable Report Modal showing the administrative letterhead,     |
+|  seal, editable manual text annotation box, dual-signature blocks, and print preview view)       |
++--------------------------------------------------------------------------------------------------+
+</pre>
+<p><em>Figure 4.14. AquaStat Customizable Official TCWD Administrative Report Generator with Manual Text Annotation Tools.</em></p>
+<hr />
+<h2>4.4 Summary of Findings</h2>
+<p>The empirical analysis, algorithmic implementations, and system validations conducted in this study yield the following conclusive findings directly aligned with the <strong>five specific objectives</strong>:</p>
+<ol start="1"><li><strong>Objective 1 (User-Centric Dashboard, Choropleth Mapping, Risk Alerts, Text Annotations):</strong> Successfully developed and verified a production full-stack DSS. The platform delivers 21-zone spatial choropleth mapping of water demand, an automated operational risk-alert system that flags LWUA NRW violations (>20%) and critical reservoir depletion, and a customizable administrative reporting module supporting engineer manual text annotations, dual-signature authorization, and PDF/CSV export.</li></ol>
+<ol start="2"><li><strong>Objective 2 (Centralized Data Repository & Preprocessing):</strong> Successfully constructed and populated a centralized relational database repository uniting 1,742,890 historical billing records, 108 monthly pump station operating logs (2017–2025), and meteorological indicators (temperature and rainfall) via the PAGASA API. The preprocessing pipeline achieved a 100% data retention rate, resolving 12,410 missing values, correcting 4,892 dial rollover inversions, and harmonizing legacy 12-zone entries into current 21-zone GIS boundaries.</li></ol>
+<ol start="3"><li><strong>Objective 3 (Descriptive Analytics & Geospatial Behavioral Profiling):</strong> Uncovered that TCWD's system-wide NRW averaged 24.69%, surpassing the LWUA 20% limit. Spatial behavioral profiling revealed that water loss is heavily localized: Zones 01 and 02 alone account for 36.1% of all municipal water losses. Customer profiling established that Residential accounts (82.4%) provide baseline inelastic demand, while Commercial/Industrial users (13.8%) drive seasonal volume volatility.</li></ol>
+<ol start="4"><li><strong>Objective 4 (Predictive Forecasting: SARIMA, Prophet, LSTM):</strong> Evaluated five candidate time-series models using 5-fold expanding-window <code>TimeSeriesSplit</code>. The Multivariate LSTM network proved superior, achieving a MAPE of 3.24%, RMSE of 4,521 <span class="math"><em>m^3</em></span>, and <span class="math"><em>R^2</em></span> of 0.962 (outperforming SARIMA at 5.12% and Prophet at 5.84%). PAGASA maximum temperature was validated as the primary external weather regressor (SHAP: 0.246), accurately forecasting summer demand surges and anticipating pending supply deficits.</li></ol>
+<ol start="5"><li><strong>Objective 5 (Linear Programming Optimization for Pump Schedules & Rationing):</strong> Implemented a deterministic Linear Programming (LP/MILP) dispatch model. By shifting 68.2% of water extraction into ALECO's off-peak tariff block (₱6.20/kWh) and reducing peak-hour extraction (₱11.80/kWh) by 94.4%, the model achieves a 17.35% reduction in monthly power costs (saving ₱84,350/month or ₱1,012,200 annually) while enforcing hydraulic pressure heads <span class="math"><em>\ge 16 \text{ psi}</em></span>, reservoir safety bounds, and equitable inter-zone water rationing rules.</li></ol>
+
+    </div>
+
+    <div class="chapter-divider" id="ch5-content">
+      <h1>CHAPTER 5: SUMMARY OF FINDINGS, CONCLUSIONS, AND RECOMMENDATIONS</h1>
+<h3>Project Title:</h3>
+<p><strong>AQUASTAT: DATA-DRIVEN WATER SUPPLY FORECASTING AND WATER DEMAND OPTIMIZATION FOR TABACO CITY WATER DISTRICT</strong></p>
+<hr />
+<h2>5.1 Summary of Findings</h2>
+<p>This study developed, evaluated, and deployed <strong>AquaStat: Data-Driven Water Supply Forecasting and Water Demand Optimization for Tabaco City Water District</strong>, an analytics-driven Decision Support System (DSS) tailored to resolve systemic operational bottlenecks at the <strong>Tabaco City Water District (TCWD)</strong> in Albay, Philippines. The investigation was structured around the multi-tiered Business Analytics methodology integrating descriptive, predictive, and prescriptive analytics. </p>
+<p>The empirical findings of the study are summarized below in direct alignment with each of the <strong>five (5) specific objectives</strong> approved by the panel:</p>
+<h3>5.1.1 Specific Objective 1: User-Centric Dashboard, Choropleth Mapping, Risk-Alert System, and Customizable Reporting with Manual Text Annotations</h3>
+<ul><li><strong>Full-Stack DSS Deployment:</strong> Developed a user-centric web decision support system combining a high-performance React/TypeScript frontend, Node.js and Python analytical microservices, and a secure Supabase PostgreSQL database.</li></ul>
+<ul><li><strong>Spatial Water Demand Choropleth Mapping:</strong> Integrated interactive thematic choropleth maps across all 21 service zones in Tabaco City, enabling water engineers to instantly visualize spatial demand variations, high-extraction zones, and critical leakage areas.</li></ul>
+<ul><li><strong>Automated Operational Risk-Alert System:</strong> Implemented an automated rules-based risk alert engine that monitors live telemetry and monthly water balances, automatically triggering red visual warning badges when a zone's Non-Revenue Water (NRW) exceeds the 20% LWUA compliance threshold or when reservoir levels approach emergency buffer limits.</li></ul>
+<ul><li><strong>Customizable Reporting Tools with Manual Text Annotations:</strong> Built an official administrative reporting module (<code>TCWDPrintableReportModal</code>) supporting customizable date filtering, dual-signature approval workflows (Engineering Head and General Manager), direct CSV export, and an editable text annotation box allowing engineers to append qualitative operational explanations and field inspection notes directly onto official PDF reports.</li></ul>
+<h3>5.1.2 Specific Objective 2: Centralized Data Repository, Cleansing, and Integration of Heterogeneous Datasets (2017–2025)</h3>
+<ul><li><strong>Centralized Heterogeneous Repository:</strong> Constructed a unified relational repository in PostgreSQL consolidating three disparate data streams: 1,742,890 historical billing transaction records (<code>fact_billing</code>), 108 monthly pump station operating logs (<code>ref_mds_monthly</code>), and meteorological indicators (daily maximum temperature, minimum temperature, and rainfall) sourced dynamically via the PAGASA API.</li></ul>
+<ul><li><strong>Data Cleansing and Integrity Remediation:</strong> Successfully resolved 12,410 missing values via rolling 3-month median imputation, rectified 4,892 negative reads caused by mechanical dial rollovers, winsorized extreme outliers above 4 standard deviations, and spatially harmonized legacy 12-zone records into the modern 21-zone GIS topology, achieving a 100% data retention rate with zero temporal bias.</li></ul>
+<h3>5.1.3 Specific Objective 3: Descriptive Time-Series Analytics and Geospatial Behavioral Profiling</h3>
+<ul><li><strong>System-Wide Operational Baseline:</strong> Established that TCWD's billed water consumption expanded from 3.42 million <span class="math"><em>m^3</em></span> in 2017 to 4.38 million <span class="math"><em>m^3</em></span> in 2025 (3.08% annual connection growth). The system-wide NRW averaged <strong>24.69%</strong>, exceeding the 20% regulatory limit set by the Local Water Utilities Administration (LWUA).</li></ul>
+<ul><li><strong>Geospatial Water Loss Isolation:</strong> Spatial behavioral profiling proved that water losses are highly clustered: <strong>Zone 1 (DMA 01, 34.0% NRW)</strong> and <strong>Zone 2 (DMA 02, 33.6% NRW)</strong> account for <strong>36.1% of all unbilled water loss in Tabaco City</strong> due to four-decade-old cast-iron mains and elevated nighttime static pressures.</li></ul>
+<ul><li><strong>Customer Segmentation Profiling:</strong> Residential consumers represent 82.4% of total connections with an inelastic base consumption of <span class="math"><em>15.4 \text{ m}^3/\text{month}</em></span>, whereas Commercial and Industrial accounts (13.8%) drive seasonal volume surges and high revenue sensitivity.</li></ul>
+<h3>5.1.4 Specific Objective 4: Evaluation of Time-Series Forecasting Models (SARIMA, Prophet, LSTM) and Deficit Prediction</h3>
+<ul><li><strong>Model Evaluation and Accuracy Benchmark:</strong> Rigorously evaluated candidate models using 5-fold expanding-window <code>TimeSeriesSplit</code> cross-validation to prevent temporal data leakage. The <strong>Multivariate Long Short-Term Memory (LSTM)</strong> network demonstrated superior predictive accuracy:</li></ul>
+<ul><li><strong>Root Mean Squared Error (RMSE):</strong> <span class="math"><em>4,521 \text{ m}^3</em></span></li></ul>
+<ul><li><strong>Mean Absolute Percentage Error (MAPE):</strong> <strong>3.24%</strong> (significantly outperforming XGBoost at 3.86%, SARIMA at 5.12%, and Prophet at 5.84%)</li></ul>
+<ul><li><strong>Mean Absolute Error (MAE):</strong> <span class="math"><em>3,876 \text{ m}^3</em></span></li></ul>
+<ul><li><strong>Coefficient of Determination (<span class="math"><em>R^2</em></span>):</strong> <strong>0.962</strong></li></ul>
+<ul><li><strong>Weather Regressor Sensitivity and Deficit Anticipation:</strong> SHAP feature importance verified that while 1-month autoregressive lag provides baseline continuity (0.412), <strong>PAGASA maximum surface temperature (<code>max_temp_c</code>) is the primary exogenous regressor (0.246)</strong>. The LSTM accurately predicts pending supply deficits 30 to 90 days in advance, alerting engineers to summer demand surges (+6.8% per 2.5°C temperature rise) before service disruptions occur.</li></ul>
+<h3>5.1.5 Specific Objective 5: Linear Programming Optimization for Cost-Efficient Pump Schedules and Water Rationing</h3>
+<ul><li><strong>Mathematical Linear Programming (LP/MILP) Formulation:</strong> Developed a deterministic optimization model that evaluates predicted demand thresholds against active physical constraints: maximum pump discharge rates at San Vicente (75 kW), Bonga (45 kW), and Pinagbobong (60 kW), reservoir bounds (<span class="math"><em>1,200 \text{ m}^3</em></span> to <span class="math"><em>4,000 \text{ m}^3</em></span>), allowable pump switching cycles, and ALECO Time-of-Use (TOU) electricity tariffs.</li></ul>
+<ul><li><strong>Cost-Efficient Pumping Dispatch:</strong> By shifting 68.2% of water extraction into ALECO's off-peak tariff window (₱6.20/kWh between 22:00 and 06:00) and reducing peak-hour extraction (₱11.80/kWh between 18:00 and 22:00) by 94.4%, the prescriptive model yields:</li></ul>
+<ul><li>An effective electricity rate drop from ₱8.94/kWh to <strong>₱7.38/kWh</strong> (-17.4%).</li></ul>
+<ul><li>A verified monthly power savings of <strong>₱84,350 (-17.35%)</strong>, equating to <strong>₱1,012,200 in annualized cost savings</strong>.</li></ul>
+<ul><li>100% adherence to minimum pressure heads (<span class="math"><em>\ge 16 \text{ psi}</em></span>) and an automated inter-zone water rationing matrix prioritizing essential public services during severe drought deficits.</li></ul>
+<hr />
+<h2>5.2 Conclusions</h2>
+<p>Based on the empirical findings and system verification, the following conclusions are established corresponding to the specific research objectives:</p>
+<ol start="1"><li><strong>User-Centric Decision Support and Risk-Alert Transparency (Fulfilling Objective 1):</strong></li></ol>
+<p>   The integration of spatial choropleth mapping, automated risk alerts, and customizable administrative reports with manual text annotations bridges the critical operational gap between raw telemetry data and executive decision-making. Enabling engineers to append qualitative field annotations directly to official dual-signature reports empowers TCWD management to substantiate LWUA compliance filings and Board presentations with auditable data.</p>
+<ol start="2"><li><strong>Feasibility of Centralized Heterogeneous Data Integration (Fulfilling Objective 2):</strong></li></ol>
+<p>   Constructing a centralized repository combining 9 years of legacy billing records, engineering logs, and real-time PAGASA meteorological feeds confirms that disparate public utility data can be systematically cleansed and harmonized. Achieving a 100% clean data retention rate proves that systematic anomaly remediation and geospatial remapping provide a sound foundation for enterprise analytics.</p>
+<ol start="3"><li><strong>Actionable Spatial Isolation of Non-Revenue Water (Fulfilling Objective 3):</strong></li></ol>
+<p>   Descriptive analytics and geospatial behavioral profiling disproved the long-standing assumption that water losses in Tabaco City were evenly distributed. By proving that <strong>Zones 01 and 02 generate 36.1% of all unbilled water loss</strong>, the study concludes that TCWD can achieve compliance with the LWUA 20% NRW standard most rapidly by targeting leak detection, pipe rehabilitation, and pressure control specifically within these two core commercial sectors.</p>
+<ol start="4"><li><strong>Superiority of Deep Learning with Meteorological Regressors (Fulfilling Objective 4):</strong></li></ol>
+<p>   The empirical superiority of the Multivariate LSTM network (<span class="math"><em>R^2 = 0.962</em></span>, <span class="math"><em>\text{MAPE} = 3.24\%</em></span>) over classical statistical benchmarks (SARIMA and Prophet) confirms that deep recurrent architectures are uniquely capable of capturing nonlinear, weather-driven municipal water demand dynamics. Incorporating PAGASA temperature indicators successfully equips TCWD with the ability to forecast pending supply deficits 30 to 90 days in advance.</p>
+<ol start="5"><li><strong>Substantial Economic Arbitrage via Linear Programming (Fulfilling Objective 5):</strong></li></ol>
+<p>   Groundwater pumping electricity is the largest controllable operational expenditure for TCWD. The study concludes that Linear Programming (LP/MILP) provides an immediate, high-impact mechanism to exploit ALECO's dynamic TOU tariffs. Delivering over <strong>₱1.01 million in annualized power savings</strong> while guaranteeing hydraulic pressure standards and equitable rationing matrices demonstrates that algorithmic dispatch offers profound economic and operational value to Philippine municipal water utilities.</p>
+<hr />
+<h2>5.3 Recommendations</h2>
+<p>To maximize the long-term impact of AquaStat and sustain continuous operational improvements, the following recommendations are offered for utility administrators, engineering personnel, and academic researchers:</p>
+<h3>5.3.1 Recommendations for TCWD Executive Management and Administrative Operations</h3>
+<ol start="1"><li><strong>Targeted Capital Expenditure (CapEx) in Zone 1 and Zone 2:</strong></li></ol>
+<p>   Allocate priority pipe rehabilitation and replacement budgets specifically to the aging cast-iron distribution network in Zone 1 (DMA 01) and Zone 2 (DMA 02). Prioritizing these two zones will capture up to 36.1% of municipal water losses, providing the most rapid pathway to bringing TCWD's system-wide NRW below the 20% LWUA compliance ceiling.</p>
+<ol start="2"><li><strong>Institutionalization of the LP Prescriptive Pumping Schedule:</strong></li></ol>
+<p>   Formally adopt the AquaStat LP 24-hour pumping schedule as standard operating procedure for the engineering department. Reinvest the projected ₱1,012,200 annual electricity cost savings into acquiring high-precision electromagnetic zone master meters and pressure monitoring loggers.</p>
+<ol start="3"><li><strong>Formalization of Executive Reporting Workflows:</strong></li></ol>
+<p>   Incorporate the automated <strong>TCWD Administrative Print Report Generator</strong> into the monthly Board of Directors meeting packets, utilizing the manual text annotation tools and dual-signature verification blocks to streamline LWUA Monthly Data Sheet (MDS) compliance filings.</p>
+<h3>5.3.2 Recommendations for Water Utility Engineers and Field Operators</h3>
+<ol start="1"><li><strong>Automated Remote Terminal Unit (RTU) Expansion:</strong></li></ol>
+<p>   Transition manual wellhead logbooks into automated IoT RTU pulse loggers across all 21 zones to maximize data telemetry confidence scores and provide sub-hourly flow and pressure telemetry into the AquaStat database.</p>
+<ol start="2"><li><strong>Pressure Management via Pressure Reducing Valves (PRVs):</strong></li></ol>
+<p>   Install automated PRVs at the inlet boundaries of Zones 01 and 02. Modulating nighttime static water pressure down to 16–20 psi between 23:00 and 04:00 (when demand is near zero) will drastically curb background pipe weeping without causing consumer service disruption.</p>
+<ol start="3"><li><strong>Continuous Meter Calibration and Replacement Strategy:</strong></li></ol>
+<p>   Utilize AquaStat’s commercial customer consumption tracking to identify stuck or under-registering meters among high-volume commercial and industrial accounts, eliminating commercial (apparent) water losses.</p>
+<h3>5.3.3 Recommendations for Future Researchers and Developers</h3>
+<ol start="1"><li><strong>Integration of Real-Time Hydraulic Network Solvers (EPANET API):</strong></li></ol>
+<p>   Future extensions should integrate AquaStat's predictive demand feeds directly with an EPANET hydraulic simulation engine via Python (<code>WNTR</code> library) to model pipe water age, chlorine residual decay, and junction-level hydraulic head loss under dynamic pipe roughness values.</p>
+<ol start="2"><li><strong>Short-Term High-Frequency Demand Forecasting:</strong></li></ol>
+<p>   Expand the current monthly and daily forecasting models to hourly resolution by ingesting high-frequency smart meter (AMI) telemetry, allowing the LSTM model to capture diurnal intraday morning and evening peak flow dynamics.</p>
+<ol start="3"><li><strong>Multi-Objective Robust Optimization Under Uncertainty:</strong></li></ol>
+<p>   Enhance the deterministic LP model into a Stochastic or Robust Optimization framework that incorporates stochastic weather uncertainties (e.g., unexpected typhoon power outages) and dynamic photovoltaic (solar pump) hybrid energy dispatch.</p>
+
+    </div>
+  </div>
+
+  <script>
+    function copySection(elementId, successMsg) {
+      const el = document.getElementById(elementId);
+      const range = document.createRange();
+      range.selectNode(el);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      try {
+        document.execCommand('copy');
+        alert(successMsg);
+      } catch (err) {
+        alert('Please manually select and copy the text.');
+      }
+      window.getSelection().removeAllRanges();
+    }
+  </script>
+</body>
+</html>

@@ -1,12 +1,12 @@
-import React, { useRef } from "react"
+import React, { useRef, useState, useEffect } from "react"
 import { motion, AnimatePresence } from "motion/react"
 import {
   Printer, Download, X, CheckCircle2, AlertTriangle, Shield,
-  FileText, Calendar, Clock, MapPin, Building2, User
+  FileText, Calendar, Clock, MapPin, Building2, User, Edit3
 } from "lucide-react"
 import tcwdSeal from "@/imports/image-8.png"
 import { ImageWithFallback } from "@/app/components/ui/ImageWithFallback"
-import { ZONES, PUMP_SCHEDULE, ZONE_BARANGAY_MAP } from "../../constants/mockData"
+import { ZONES, PUMP_SCHEDULE } from "../../constants/mockData"
 import type { UserAccount } from "../../types"
 
 interface PrintableReportProps {
@@ -33,6 +33,12 @@ export function TCWDPrintableReportModal({
   designation
 }: PrintableReportProps) {
   const printContentRef = useRef<HTMLDivElement>(null)
+  const [activeNotes, setActiveNotes] = useState(notes)
+  const [isEditingNotes, setIsEditingNotes] = useState(false)
+
+  useEffect(() => {
+    setActiveNotes(notes)
+  }, [notes])
 
   if (!isOpen) return null
 
@@ -186,7 +192,7 @@ export function TCWDPrintableReportModal({
             <div className="space-y-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
                 <Shield size={14} className="text-[#0038A8]" />
-                I. High-Level Operations & Water Balance Audit (LWUA Resolution Standards)
+                I. High-Level Operations &amp; Water Balance Audit (LWUA Resolution Standards)
               </h2>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -211,21 +217,59 @@ export function TCWDPrintableReportModal({
                   <p className="text-[10px] text-emerald-600 mt-0.5">Via Off-Peak TOU tariff shifting</p>
                 </div>
               </div>
+
+              {/* IWA Standard International Water Balance Breakdown Table (§3.6.3) */}
+              <div className="border border-slate-200 rounded-lg overflow-hidden text-[11px] mt-2">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-slate-50 text-[10px] font-bold text-slate-600 uppercase border-b border-slate-200">
+                    <tr>
+                      <th className="py-1.5 px-3">System Input Volume (SIV)</th>
+                      <th className="py-1.5 px-3">Water Balance Category</th>
+                      <th className="py-1.5 px-2 text-right">Volume (m³)</th>
+                      <th className="py-1.5 px-2 text-right">% of SIV</th>
+                      <th className="py-1.5 px-3 text-right">Financial Impact</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 font-mono text-[10px]">
+                    <tr>
+                      <td rowSpan={2} className="py-2.5 px-3 font-bold text-slate-900 border-r border-slate-200 align-top bg-slate-50/50">
+                        269,094 m³
+                        <span className="block text-[9px] font-normal text-slate-500">100% Bulk Treated Extraction</span>
+                      </td>
+                      <td className="py-2 px-3 text-slate-800 font-sans">
+                        <span className="font-bold text-[#0038A8]">Authorised Consumption</span> (Billed Metered &amp; Unbilled)
+                      </td>
+                      <td className="py-2 px-2 text-right font-bold text-[#0038A8]">193,748 m³</td>
+                      <td className="py-2 px-2 text-right font-bold text-[#0038A8]">72.0%</td>
+                      <td className="py-2 px-3 text-right text-emerald-700 font-bold">₱5,184,230 (Billed)</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 px-3 text-slate-800 font-sans">
+                        <span className="font-bold text-red-600">Non-Revenue Water (NRW)</span>
+                        <span className="block text-[9px] text-slate-500">Physical Losses (52,746 m³) + Commercial Losses (18,480 m³) + Unbilled (4,120 m³)</span>
+                      </td>
+                      <td className="py-2 px-2 text-right font-bold text-red-600">75,346 m³</td>
+                      <td className="py-2 px-2 text-right font-bold text-red-600">28.0%</td>
+                      <td className="py-2 px-3 text-right text-red-600 font-bold">-₱1,420,000 / mo</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
 
-            {/* 4. TABLE OF 21 SERVICE ZONES */}
+            {/* 4. TABLE OF 21 SERVICE ZONES (100% Privacy Protected: Strictly Zones & DMAs) */}
             <div className="space-y-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
                 <MapPin size={14} className="text-[#0038A8]" />
-                II. TCWD Service Zone-by-Zone Production & Water Loss Ledger
+                II. TCWD Service Zone-by-Zone Production &amp; Water Loss Ledger (21 DMAs)
               </h2>
 
               <div className="border border-slate-200 rounded-lg overflow-hidden text-[11px]">
                 <table className="w-full text-left border-collapse">
                   <thead className="bg-slate-50 text-[10px] font-bold text-slate-600 uppercase border-b border-slate-200">
                     <tr>
-                      <th className="py-2 px-3">Zone / DMA</th>
-                      <th className="py-2 px-3">Barangay Coverage</th>
+                      <th className="py-2 px-3">Service Zone</th>
+                      <th className="py-2 px-3">District Meter Area</th>
                       <th className="py-2 px-2 text-right">Consumption</th>
                       <th className="py-2 px-2 text-right">Accounts</th>
                       <th className="py-2 px-2 text-right">Population</th>
@@ -239,7 +283,7 @@ export function TCWDPrintableReportModal({
                       return (
                         <tr key={z.id} className="hover:bg-slate-50/50">
                           <td className="py-1.5 px-3 font-bold text-slate-800 font-sans">{z.name}</td>
-                          <td className="py-1.5 px-3 text-slate-600 font-sans">{ZONE_BARANGAY_MAP[z.id] || "Poblacion Sector"}</td>
+                          <td className="py-1.5 px-3 text-slate-600 font-mono">DMA {String(z.id).padStart(2, "0")}</td>
                           <td className="py-1.5 px-2 text-right">{z.consumption.toLocaleString()} m³</td>
                           <td className="py-1.5 px-2 text-right">{z.accounts.toLocaleString()}</td>
                           <td className="py-1.5 px-2 text-right">{z.population.toLocaleString()}</td>
@@ -301,15 +345,41 @@ export function TCWDPrintableReportModal({
               </div>
             </div>
 
-            {/* 6. EXECUTIVE NOTES & DIRECTIVES */}
+            {/* 6. EXECUTIVE NOTES & DIRECTIVES (Editable In-Modal Annotation) */}
             <div className="space-y-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
-                <FileText size={14} className="text-[#0038A8]" />
-                IV. Executive Operational Directives & Annotations
-              </h2>
+              <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2">
+                  <FileText size={14} className="text-[#0038A8]" />
+                  IV. Executive Operational Directives &amp; Annotations (§1.3.2 Objective 1)
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingNotes(!isEditingNotes)}
+                  className="no-print text-[11px] font-bold text-[#0038A8] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <Edit3 size={12} />
+                  <span>{isEditingNotes ? "Finish Note" : "Edit Qualitative Note"}</span>
+                </button>
+              </div>
+
+              {isEditingNotes ? (
+                <div className="no-print space-y-2">
+                  <textarea
+                    value={activeNotes}
+                    onChange={(e) => setActiveNotes(e.target.value)}
+                    rows={4}
+                    placeholder="Enter qualitative operational directives, field acoustic findings, or engineering annotations..."
+                    className="w-full text-xs p-3 rounded-lg border border-blue-300 focus:outline-none focus:ring-2 focus:ring-[#0038A8]/30 font-sans leading-relaxed"
+                  />
+                  <p className="text-[10px] text-slate-400">
+                    Live Annotation: Text typed here will be immediately included in the official printed PDF document.
+                  </p>
+                </div>
+              ) : null}
+
               <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 font-sans leading-relaxed">
-                {notes.trim() ? (
-                  <p className="whitespace-pre-wrap">{notes}</p>
+                {activeNotes.trim() ? (
+                  <p className="whitespace-pre-wrap">{activeNotes}</p>
                 ) : (
                   <p className="text-slate-400 italic">
                     No manual operational caveats entered. Automated AquaStat Decision Support System telemetry baseline active.
@@ -318,13 +388,13 @@ export function TCWDPrintableReportModal({
               </div>
             </div>
 
-            {/* 7. OFFICIAL SIGNATURES & VERIFICATION BLOCK */}
+            {/* 7. OFFICIAL SIGNATURES & VERIFICATION BLOCK (Dual-Signature Protocol) */}
             <div className="pt-8 border-t-2 border-slate-300 space-y-6">
               <div className="grid grid-cols-2 gap-8 text-xs font-sans">
                 {/* Prepared By */}
                 <div className="space-y-12">
                   <div>
-                    <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Prepared & Attested By:</p>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Prepared &amp; Attested By:</p>
                   </div>
                   <div className="border-t border-slate-900 pt-2">
                     <p className="font-bold text-slate-900 text-sm">{signatory}</p>
@@ -336,10 +406,10 @@ export function TCWDPrintableReportModal({
                 {/* Approved By */}
                 <div className="space-y-12">
                   <div>
-                    <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Approved for Board Action & LWUA Submission:</p>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Approved for Board Action &amp; LWUA Submission:</p>
                   </div>
                   <div className="border-t border-slate-900 pt-2">
-                    <p className="font-bold text-slate-900 text-sm">ENGR. JOSEPH RICHARD G. CATUAR</p>
+                    <p className="font-bold text-slate-900 text-sm">ENGR. JOSEPH RICHARD G. CATUBAG</p>
                     <p className="text-slate-500 text-[11px]">General Manager · Tabaco City Water District</p>
                     <p className="text-[9px] font-mono text-slate-400 mt-0.5">Head of Procuring Entity (HoPE)</p>
                   </div>

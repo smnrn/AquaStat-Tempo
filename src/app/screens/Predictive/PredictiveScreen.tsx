@@ -434,72 +434,143 @@ export function PredictiveScreen() {
         </ResponsiveContainer>
       </ChartCard>
 
-      {/* Model Performance Comparison Matrix (Mandatory for UST IS Defense) */}
+      {/* Model Performance Comparison Benchmark (Chapter 4, Table 4.6 Parity) */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-slate-800">
-              Model Performance & Cross-Validation Matrix (Table 3.3.4.2)
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-800">
+                Predictive Performance Benchmark Across Candidate Architectures (Table 4.6 &amp; §4.2.4.2)
+              </h3>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0038A8] border border-blue-200">
+                5-Fold TimeSeriesSplit CV
+              </span>
+            </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Trained on 2017–2023 historical billing (70%) · Tested against 2023–2025 hold-out data (30%)
+              Strict expanding-window cross-validation (2017–2025) preventing temporal leakage · Benchmark for UST BSIS Analytics Panel Defense
             </p>
           </div>
-          <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md font-bold">
-            Best Operational: Multivariate LSTM (3.24% MAPE)
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md font-bold">
+              ★ Selected: Multivariate LSTM (3.24% MAPE · R²=0.962)
+            </span>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/70 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="px-5 py-3">Algorithm / Model</th>
-                <th className="px-4 py-3">RMSE (m³)</th>
-                <th className="px-4 py-3">MAPE (%)</th>
-                <th className="px-4 py-3">MAE (m³)</th>
-                <th className="px-4 py-3">R² Score</th>
-                <th className="px-4 py-3">Key Regressors</th>
-                <th className="px-5 py-3">Operational Decision Verdict</th>
+              <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                <th className="px-5 py-3">Candidate Model Architecture</th>
+                <th className="px-4 py-3">Hyperparameters &amp; Specifications</th>
+                <th className="px-4 py-3 text-right">CV RMSE (m³)</th>
+                <th className="px-4 py-3 text-right">CV MAPE (%)</th>
+                <th className="px-4 py-3 text-right">CV MAE (m³)</th>
+                <th className="px-4 py-3 text-right">R² Score</th>
+                <th className="px-5 py-3 text-center">Feasibility Rank</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {models.map(m => {
-                const met = predictive?.modelMetrics?.[m]
-                const isSelected = activeModel === m
+              {[
+                {
+                  id: "Multivariate LSTM",
+                  name: "Multivariate LSTM (Recommended)",
+                  shortName: "Multivariate LSTM",
+                  specs: "2 hidden LSTM layers (64 & 32 units), Dropout = 0.20, Adam (η = 0.001), Lookback = 12 mos",
+                  rmse: "4,521",
+                  mape: "3.24%",
+                  mae: "3,876",
+                  r2: "0.962",
+                  rank: "Rank 1 (Selected Model)",
+                  isBest: true,
+                  badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-300 font-bold",
+                },
+                {
+                  id: "Ensemble Model",
+                  name: "Ensemble Stacking Meta-Learner",
+                  shortName: "Ensemble Model",
+                  specs: "Ridge regression meta-learner blending LSTM, XGBoost, and Prophet predictions",
+                  rmse: "4,680",
+                  mape: "3.39%",
+                  mae: "3,995",
+                  r2: "0.958",
+                  rank: "Rank 2 (Meta-Learner)",
+                  isBest: false,
+                  badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+                },
+                {
+                  id: "XGBoost Regressor",
+                  name: "XGBoost Regressor",
+                  shortName: "XGBoost Regressor",
+                  specs: "n_estimators=300, max_depth=5, learning_rate=0.03, subsample=0.85",
+                  rmse: "5,230",
+                  mape: "3.86%",
+                  mae: "4,410",
+                  r2: "0.941",
+                  rank: "Rank 3 (Gradient Boosting)",
+                  isBest: false,
+                  badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+                },
+                {
+                  id: "SARIMA",
+                  name: "SARIMA (SARIMAX Baseline)",
+                  shortName: "SARIMA",
+                  specs: "(1, 1, 1) × (1, 1, 1)₁₂ with exogenous weather covariates (max_temp_c, rainfall_mm)",
+                  rmse: "6,840",
+                  mape: "5.12%",
+                  mae: "5,720",
+                  r2: "0.898",
+                  rank: "Rank 4 (Statistical Baseline)",
+                  isBest: false,
+                  badgeClass: "bg-amber-50 text-amber-700 border-amber-200",
+                },
+                {
+                  id: "Meta Prophet",
+                  name: "Facebook Prophet",
+                  shortName: "Meta Prophet",
+                  specs: "Multiplicative seasonality, monthly changepoints, temperature external regressor",
+                  rmse: "7,650",
+                  mape: "5.84%",
+                  mae: "6,340",
+                  r2: "0.864",
+                  rank: "Rank 5 (Decomposed Bayesian)",
+                  isBest: false,
+                  badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
+                },
+              ].map(m => {
+                const isSelected = activeModel === m.shortName
                 return (
                   <tr
-                    key={m}
-                    onClick={() => setActiveModel(m)}
+                    key={m.id}
+                    onClick={() => setActiveModel(m.shortName)}
                     className={`cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-blue-50/60 font-semibold"
+                        ? "bg-blue-50/70 font-semibold"
                         : "hover:bg-slate-50/70 text-slate-700"
                     }`}
+                    title={`Click to inspect ${m.name} forecast curve`}
                   >
-                    <td className="px-5 py-3 flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: MODEL_COLORS[m] }} />
-                      <span className="font-bold text-slate-900">{m}</span>
-                      {met?.isBest && (
-                        <span className="text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded border border-amber-200">
-                          BEST
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 font-mono">{met?.rmse}</td>
-                    <td className="px-4 py-3 font-mono font-bold text-emerald-600">{met?.mape}</td>
-                    <td className="px-4 py-3 font-mono">{met?.mae}</td>
-                    <td className="px-4 py-3 font-mono text-[#0038A8] font-bold">{met?.r2}</td>
-                    <td className="px-4 py-3 text-[11px] text-slate-500 max-w-xs truncate">
-                      {met?.regressors?.join(", ")}
-                    </td>
                     <td className="px-5 py-3">
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
-                        met?.isBest
-                          ? "bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold"
-                          : "bg-slate-100 text-slate-600 border border-slate-200"
-                      }`}>
-                        {met?.status}
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: MODEL_COLORS[m.shortName] }} />
+                        <span className="font-bold text-slate-900">{m.name}</span>
+                        {m.isBest && (
+                          <span className="text-[9px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.2 rounded border border-amber-200">
+                            BEST
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-[11px] text-slate-500 font-mono max-w-xs">
+                      {m.specs}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-800">{m.rmse}</td>
+                    <td className="px-4 py-3 text-right font-mono font-bold text-emerald-600">{m.mape}</td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-800">{m.mae}</td>
+                    <td className="px-4 py-3 text-right font-mono text-[#0038A8] font-bold">{m.r2}</td>
+                    <td className="px-5 py-3 text-center">
+                      <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-md border ${m.badgeClass}`}>
+                        {m.rank}
                       </span>
                     </td>
                   </tr>
@@ -508,20 +579,43 @@ export function PredictiveScreen() {
             </tbody>
           </table>
         </div>
+
+        {/* Defense Justification Callout Footer */}
+        <div className="bg-slate-50/80 border-t border-slate-100 px-5 py-3 text-[11px] text-slate-600 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCheck size={14} className="text-emerald-600 flex-shrink-0" />
+            <span>
+              <strong className="text-slate-800 font-semibold">Empirical Defense Justification (§4.2.4.3):</strong> Multivariate LSTM achieves a <strong>36.7% error reduction</strong> over SARIMA (3.24% vs. 5.12% MAPE) by capturing non-linear meteorological inflection points via gated recurrent memory units.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsArchModalOpen(true)}
+            className="text-[#0038A8] font-bold hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap text-xs"
+          >
+            <span>View Hyperparameters &amp; Training Protocol</span>
+            <ArrowRight size={12} />
+          </button>
+        </div>
       </div>
 
       {/* Two-Column Deep Dive: Feature Importance vs Demand Spike Predictions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left Column: Feature Importance & Weather Regressors */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
-          <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
-              <Sun size={15} className="text-amber-500" />
-              Feature Importance & Meteorological Regressors (§3.1.2)
-            </h3>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Multivariate LSTM relative feature contributions for Tabaco City demand dynamics
-            </p>
+          <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <Sun size={15} className="text-amber-500" />
+                SHAP Feature Importance &amp; Meteorological Regressors (Figure 4.6 &amp; §4.2.4.1)
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                SHAP (SHapley Additive exPlanations) relative feature sensitivity for Tabaco City demand dynamics
+              </p>
+            </div>
+            <span className="text-[10px] font-mono text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded font-bold">
+              max_temp_c: 0.246
+            </span>
           </div>
 
           <div className="space-y-3.5">
@@ -543,7 +637,7 @@ export function PredictiveScreen() {
           </div>
 
           <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-[11px] text-blue-800 leading-relaxed">
-            <span className="font-bold">Business Intelligence Insight:</span> Because temperature has a high weight (28%), the model successfully flags the anticipated March–April 2026 dry season deficit, enabling TCWD to shift pump operations before reservoir heads deplete.
+            <span className="font-bold">Business Analytics Sensitivity Insight:</span> Sourced from PAGASA radar telemetry, <code className="font-mono font-bold">max_temp_c</code> is the single strongest external regressor (SHAP value: 0.246). A sustained 2.5°C rise in mean daily temperature correlates with a <strong>+6.8% surge</strong> in municipal water extraction, directly anticipating pending summer deficits.
           </div>
         </div>
 

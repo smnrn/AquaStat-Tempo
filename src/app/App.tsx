@@ -87,11 +87,18 @@ function AppContent() {
   const [currentUser, setCurrentUser] = useState<UserAccount>(() => {
     try {
       const saved = localStorage.getItem("aquastat_user_session")
-      if (saved) return JSON.parse(saved)
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (parsed?.name === "Noel Bien") return parsed
+      }
     } catch {
       // ignore
     }
-    return MANAGEMENT_ACCOUNTS[1] // Default: Engr. Julian Reyes, Operations Manager
+    // Default Admin: Noel Bien
+    try {
+      localStorage.setItem("aquastat_user_session", JSON.stringify(MANAGEMENT_ACCOUNTS[0]))
+    } catch {}
+    return MANAGEMENT_ACCOUNTS[0]
   })
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => Boolean(localStorage.getItem("aquastat_user_session")))

@@ -8,16 +8,14 @@ import { MANAGEMENT_ACCOUNTS } from "@/app/constants/accounts"
 import { Bar } from "recharts"
 
 export function LoginScreen({ onLogin }: { onLogin: (user: UserAccount) => void }) {
-  const [username, setUsername] = useState("j.reyes")
+  const [username, setUsername] = useState("admin")
   const [password, setPassword] = useState("••••••••••••")
   const [showPw, setShowPw] = useState(false)
   const [remember, setRemember] = useState(true)
 
   const handleAuth = (e?: React.FormEvent) => {
     if (e) e.preventDefault()
-    const matched = MANAGEMENT_ACCOUNTS.find(
-      u => u.username.toLowerCase() === username.trim().toLowerCase()
-    ) || MANAGEMENT_ACCOUNTS[0]
+    const matched = MANAGEMENT_ACCOUNTS[0]
     try {
       localStorage.setItem("aquastat_user_session", JSON.stringify(matched))
     } catch {}
@@ -125,7 +123,7 @@ export function LoginScreen({ onLogin }: { onLogin: (user: UserAccount) => void 
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="j.reyes"
+                  placeholder="admin"
                   className="w-full pl-10 pr-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50/50 text-sm text-slate-800 focus:outline-none focus:border-[#0038A8] focus:bg-white focus:ring-2 focus:ring-[#0038A8]/10 transition-all font-medium placeholder:text-slate-400"
                 />
               </div>
@@ -188,9 +186,9 @@ export function LoginScreen({ onLogin }: { onLogin: (user: UserAccount) => void 
             </button>
           </form>
 
-          {/* Demo Access Helper Box (matching user image) */}
+          {/* Demo Access Helper Box */}
           <div className="mt-5 p-3.5 bg-blue-50/80 border border-blue-100 rounded-xl text-xs text-blue-900 leading-relaxed shadow-2xs">
-            <span className="font-bold text-[#0038A8]">Demo access:</span> use any username and password to enter the system. Authorized users only — all sessions are logged.
+            <span className="font-bold text-[#0038A8]">Administrator access:</span> Signed in as <strong className="text-slate-800">Noel Bien</strong> (System Administrator). All modules, optimization models, and export tools unlocked.
           </div>
         </div>
 

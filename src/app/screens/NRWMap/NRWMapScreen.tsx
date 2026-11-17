@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import {
   LayoutDashboard, BarChart3, TrendingUp, Droplets, CloudSun, Map,
   Grid3x3, Zap, Bell, Download, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Search, Menu,
-  RefreshCw, Eye, EyeOff, AlertTriangle, Info, Clock, User, Lock,
+  Hexagon, RefreshCw, Eye, EyeOff, AlertTriangle, Info, Clock, User, Lock,
   Shield, ArrowUpRight, ArrowDownRight, CheckCircle2, AlertCircle,
   Filter, Calendar, FileText, Database,
   Sun, Cloud, CloudRain, CloudLightning, MapPin, Activity,
@@ -140,6 +140,8 @@ export function NRWScreen() {
   const { zones: ZONES, kpi } = useDashboard()
   const [hoveredZone, setHoveredZone] = useState<number | null>(null)
   const [selectedNRWZone, setSelectedNRWZone] = useState<number | null>(null)
+  const [mapView, setMapView] = useState<"honeycomb" | "grid">("honeycomb")
+  const [pyramidOrder, setPyramidOrder] = useState<"risk" | "numeric">("risk")
   const sortedByNRW = [...ZONES].sort((a, b) => b.nrw - a.nrw)
 
   const nrwColor = (nrw: number) => {
@@ -147,6 +149,78 @@ export function NRWScreen() {
     if (nrw >= 15.0) return { bg: "#FFFBEB", border: "#FDE68A", text: "#D97706", fill: "#F59E0B" }
     return                  { bg: "#F0FDF4", border: "#BBF7D0", text: "#16A34A", fill: "#10B981" }
   }
+
+  // ── Honeycomb Hexagonal Cartogram Pyramid Layout (1+2+3+4+5+6 = 21 DMAs) ──
+  // Mathematical Property: 21 is triangular number T_6 = (6*7)/2 = 21.
+  // Adviser Requirement: Equilateral hexagonal pyramid where the Critical Red zones
+  // (Zone 1, Zone 2, Zone 15, Zone 20) dominate the upper apex, cascading down through
+  // Warning Amber mid-tiers to Healthy Compliant Green zones forming the broad base.
+  const PYRAMID_TIERS = useMemo(() => {
+    if (pyramidOrder === "risk") {
+      // 6-row Risk Tier Pyramid (1+2+3+4+5+6 = 21 zones)
+      return [
+        { row: 0, label: "Peak Critical", zones: [1] },                  // #1 Critical Apex: Zone 1 (24.2%)
+        { row: 1, label: "Upper Critical", zones: [2, 15] },             // #2 & #3 Critical: Zone 2 (27.0%), Zone 15 (22.3%)
+        { row: 2, label: "Critical/High Watch", zones: [20, 7, 17] },    // #4 Critical: Zone 20 (20.4%) + High Warning (Zone 7, 17)
+        { row: 3, label: "Moderate Warning", zones: [3, 9, 19, 13] },    // Warning Tier (18.4% - 16.8%)
+        { row: 4, label: "Transition Watch", zones: [5, 11, 4, 16, 21] },// Low Warning (16.2%, 15.4%) + Compliant (14.8%, 14.6%, 13.8%)
+        { row: 5, label: "Healthy Compliant Base", zones: [14, 6, 18, 8, 10, 12] } // Strongest baseline (<13.5% down to 9.8%)
+      ]
+    } else {
+      // Sequential Numeric Pyramid (Z01 at apex down to Z21 at base)
+      return [
+        { row: 0, label: "Tier 1", zones: [1] },
+        { row: 1, label: "Tier 2", zones: [2, 3] },
+        { row: 2, label: "Tier 3", zones: [4, 5, 6] },
+        { row: 3, label: "Tier 4", zones: [7, 8, 9, 10] },
+        { row: 4, label: "Tier 5", zones: [11, 12, 13, 14, 15] },
+        { row: 5, label: "Tier 6", zones: [16, 17, 18, 19, 20, 21] }
+      ]
+    }
+  }, [pyramidOrder])
+
+  const R_HEX = 41
+  const W_HEX = Math.sqrt(3) * R_HEX  // ~71.01px
+  const ROW_STEP = 1.5 * R_HEX         // 61.5px
+  const SVG_WIDTH = 520
+  const START_Y = 54
+  const CENTER_X = SVG_WIDTH / 2      // 260px
+
+  const hexNodes = useMemo(() => {
+    const list: Array<{ zid: number; cx: number; cy: number; row: number }> = []
+    PYRAMID_TIERS.forEach((tier) => {
+      const k = tier.zones.length
+      const startX = CENTER_X - ((k - 1) * W_HEX) / 2
+      const cy = START_Y + tier.row * ROW_STEP
+      tier.zones.forEach((zid, ci) => {
+        const cx = startX + ci * W_HEX
+        list.push({ zid, cx, cy, row: tier.row })
+      })
+    })
+    return list
+  }, [PYRAMID_TIERS, W_HEX, ROW_STEP, CENTER_X, START_Y])
+
+  const hexLines = useMemo(() => {
+    const lines: Array<{ id: string; x1: number; y1: number; x2: number; y2: number }> = []
+    for (let i = 0; i < hexNodes.length; i++) {
+      for (let j = i + 1; j < hexNodes.length; j++) {
+        const dx = hexNodes[i].cx - hexNodes[j].cx
+        const dy = hexNodes[i].cy - hexNodes[j].cy
+        const dist = Math.sqrt(dx * dx + dy * dy)
+        // Exact adjacent neighbor distance is W_HEX (~71px)
+        if (dist < W_HEX + 4) {
+          lines.push({
+            id: `${hexNodes[i].zid}-${hexNodes[j].zid}`,
+            x1: hexNodes[i].cx,
+            y1: hexNodes[i].cy,
+            x2: hexNodes[j].cx,
+            y2: hexNodes[j].cy,
+          })
+        }
+      }
+    }
+    return lines
+  }, [hexNodes, W_HEX])
 
   const zoneIds = ZONES.map(z => z.id)
   const ZONE_GRID = [
@@ -177,9 +251,88 @@ export function NRWScreen() {
       <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-5">
         {/* Zone Grid Map */}
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 relative">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-slate-800">Zone Choropleth Grid — Tabaco City</h3>
-            <span className="text-[10px] text-slate-400">System avg: {kpi.nrwPct.toFixed(1)}% NRW</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-800">
+                  {mapView === "honeycomb" ? "Zone Honeycomb Cartogram Pyramid — Tabaco City" : "Zone Choropleth Grid — Tabaco City"}
+                </h3>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0038A8] border border-blue-200">
+                  {mapView === "honeycomb" ? "⬡ Hexagonal Risk Pyramid" : "⊞ Cartesian Matrix"}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {mapView === "honeycomb"
+                  ? "Topological 6-tier hierarchical risk pyramid (1+2+3+4+5+6 = 21 DMAs). Critical apex cascades to compliant base (§1.3.2)"
+                  : "Cartesian 5-column service zone matrix display"}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              {/* Order Mode Toggle for Pyramid (Adviser Requested) */}
+              {mapView === "honeycomb" && (
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs shadow-2xs">
+                  <button
+                    type="button"
+                    onClick={() => setPyramidOrder("risk")}
+                    className={`px-2 py-1 rounded-md font-semibold text-[11px] flex items-center gap-1 transition-all cursor-pointer ${
+                      pyramidOrder === "risk"
+                        ? "bg-white text-red-700 shadow-xs border border-red-200"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                    title="Risk Severity Pyramid: Critical Red Zones (Zone 1, 2, 15, 20) crowned at upper peak"
+                  >
+                    <span>🔺 Risk Pyramid</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPyramidOrder("numeric")}
+                    className={`px-2 py-1 rounded-md font-semibold text-[11px] flex items-center gap-1 transition-all cursor-pointer ${
+                      pyramidOrder === "numeric"
+                        ? "bg-white text-[#0038A8] shadow-xs border border-blue-200"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                    title="Sequential Order: Zone 1 at peak down to Zone 21 at base"
+                  >
+                    <span>🔢 Numeric Order</span>
+                  </button>
+                </div>
+              )}
+
+              {/* View Mode Toggle (Adviser Requested Honeycomb vs Grid) */}
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setMapView("honeycomb")}
+                  className={`px-2.5 py-1 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                    mapView === "honeycomb"
+                      ? "bg-white text-[#0038A8] shadow-xs border border-slate-200/60"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                  title="Switch to Hexagonal Honeycomb Cartogram Pyramid"
+                >
+                  <Hexagon size={12} className={mapView === "honeycomb" ? "text-[#0038A8] fill-[#0038A8]/20" : "text-slate-400"} />
+                  <span>Honeycomb</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMapView("grid")}
+                  className={`px-2.5 py-1 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
+                    mapView === "grid"
+                      ? "bg-white text-[#0038A8] shadow-xs border border-slate-200/60"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                  title="Switch to Standard Cartesian Grid"
+                >
+                  <Grid3x3 size={12} className={mapView === "grid" ? "text-[#0038A8]" : "text-slate-400"} />
+                  <span>Grid</span>
+                </button>
+              </div>
+
+              <span className="text-[10px] text-slate-400 font-mono hidden md:inline">
+                Avg: {kpi.nrwPct.toFixed(1)}%
+              </span>
+            </div>
           </div>
 
           {/* Floating tooltip */}
@@ -195,7 +348,7 @@ export function NRWScreen() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.97 }}
                   transition={{ duration: 0.14 }}
-                  className="absolute top-4 right-4 w-52 bg-white/95 backdrop-blur border border-slate-200 rounded-xl p-3.5 shadow-xl z-50 pointer-events-none"
+                  className="absolute top-16 right-4 w-52 bg-white/95 backdrop-blur border border-slate-200 rounded-xl p-3.5 shadow-xl z-50 pointer-events-none"
                 >
                   <div className="flex items-center gap-2 mb-2.5 pb-2 border-b border-slate-100">
                     <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: c.fill }} />
@@ -220,38 +373,193 @@ export function NRWScreen() {
             })()}
           </AnimatePresence>
 
-          <div className="space-y-2">
-            {ZONE_GRID.map((row, ri) => (
-              <div key={ri} className="grid grid-cols-5 gap-2">
-                {row.map(zid => {
-                  const z = ZONES.find(z => z.id === zid)!
+          {/* Map Display: Honeycomb Cartogram Pyramid vs Classic Grid */}
+          {mapView === "honeycomb" ? (
+            <div className="relative py-1 flex flex-col items-center justify-center">
+              <svg
+                viewBox="0 0 520 430"
+                className="w-full h-auto max-w-[520px] select-none overflow-hidden"
+              >
+                <defs>
+                  <filter id="hexHoverGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="4" stdDeviation="5" floodOpacity="0.16" />
+                  </filter>
+                  <filter id="hexActiveGlow" x="-40%" y="-40%" width="180%" height="180%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#0038A8" floodOpacity="0.45" />
+                  </filter>
+                </defs>
+
+                {/* Sub-network hydraulic pipeline connections */}
+                <g className="pipeline-adjacency-lines opacity-35">
+                  {hexLines.map(line => (
+                    <line
+                      key={line.id}
+                      x1={line.x1}
+                      y1={line.y1}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke="#94A3B8"
+                      strokeWidth="1.6"
+                      strokeDasharray="3 3"
+                    />
+                  ))}
+                </g>
+
+                {/* Honeycomb Cells */}
+                {hexNodes.map(node => {
+                  const z = ZONES.find(item => item.id === node.zid) || {
+                    id: node.zid,
+                    name: `Zone ${node.zid}`,
+                    nrw: 15.0,
+                    consumption: 0,
+                    accounts: 0,
+                    population: 0,
+                    status: "normal" as const,
+                    trend: []
+                  }
                   const c = nrwColor(z.nrw)
+                  const isSelected = selectedNRWZone === node.zid
+                  const isHovered = hoveredZone === node.zid
+                  const rCell = isSelected || isHovered ? 40.5 : 38.5
+                  const hw = (Math.sqrt(3) * rCell / 2).toFixed(2)
+                  const hh = (rCell / 2).toFixed(2)
+                  const cx = node.cx
+                  const cy = node.cy
+
+                  const points = `${cx},${(cy - rCell).toFixed(1)} ${(cx + parseFloat(hw)).toFixed(1)},${(cy - parseFloat(hh)).toFixed(1)} ${(cx + parseFloat(hw)).toFixed(1)},${(cy + parseFloat(hh)).toFixed(1)} ${cx},${(cy + rCell).toFixed(1)} ${(cx - parseFloat(hw)).toFixed(1)},${(cy + parseFloat(hh)).toFixed(1)} ${(cx - parseFloat(hw)).toFixed(1)},${(cy - parseFloat(hh)).toFixed(1)}`
+
                   return (
-                    <motion.div key={zid}
-                      whileHover={{ scale: 1.04, zIndex: 10 }}
-                      onHoverStart={() => setHoveredZone(zid)}
-                      onHoverEnd={() => setHoveredZone(null)}
-                      onClick={() => setSelectedNRWZone(prev => prev === zid ? null : zid)}
-                      className="relative cursor-pointer rounded-xl p-3 border-2 transition-all"
-                      style={{
-                        background: c.bg,
-                        borderColor: selectedNRWZone === zid ? c.fill : hoveredZone === zid ? c.fill : c.border,
-                        boxShadow: selectedNRWZone === zid ? `0 0 0 2px ${c.fill}33` : undefined,
-                      }}
+                    <g
+                      key={node.zid}
+                      onClick={() => setSelectedNRWZone(prev => prev === node.zid ? null : node.zid)}
+                      onMouseEnter={() => setHoveredZone(node.zid)}
+                      onMouseLeave={() => setHoveredZone(null)}
+                      className="cursor-pointer transition-all duration-150"
+                      filter={isSelected ? "url(#hexActiveGlow)" : isHovered ? "url(#hexHoverGlow)" : undefined}
                     >
-                      <p className="text-[10px] font-bold text-slate-600">Z{String(zid).padStart(2,"0")}</p>
-                      <p className="text-lg font-bold font-mono mt-0.5" style={{ color: c.text }}>{z.nrw}%</p>
-                      <p className="text-[9px] text-slate-400 font-mono mt-0.5">{z.name}</p>
+                      {/* Hexagon Body */}
+                      <polygon
+                        points={points}
+                        fill={isSelected ? "#EFF6FF" : isHovered ? "#F8FAFC" : c.bg}
+                        stroke={isSelected ? "#0038A8" : isHovered ? c.fill : c.border}
+                        strokeWidth={isSelected ? 3.5 : isHovered ? 2.6 : 1.8}
+                        strokeLinejoin="round"
+                        className="transition-colors duration-150"
+                      />
+
+                      {/* Zone ID label */}
+                      <text
+                        x={cx}
+                        y={cy - 11}
+                        textAnchor="middle"
+                        fontSize="9.5"
+                        fontWeight="bold"
+                        fill={isSelected ? "#0038A8" : "#475569"}
+                        className="pointer-events-none select-none font-sans"
+                      >
+                        Z{String(node.zid).padStart(2, "0")}
+                      </text>
+
+                      {/* NRW Value */}
+                      <text
+                        x={cx}
+                        y={cy + 7}
+                        textAnchor="middle"
+                        fontSize="14.5"
+                        fontWeight="bold"
+                        fill={c.text}
+                        className="pointer-events-none select-none font-mono tracking-tight"
+                      >
+                        {z.nrw}%
+                      </text>
+
+                      {/* Sub-label DMA */}
+                      <text
+                        x={cx}
+                        y={cy + 21}
+                        textAnchor="middle"
+                        fontSize="8.5"
+                        fontWeight="600"
+                        fill="#94A3B8"
+                        className="pointer-events-none select-none font-mono"
+                      >
+                        DMA {String(node.zid).padStart(2, "0")}
+                      </text>
+
+                      {/* Critical Pulsing Beacon for NRW >= 20% (Pure SVG animation, strictly localized) */}
                       {z.nrw >= 20.0 && (
-                        <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
-                          className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500" />
+                        <g className="pointer-events-none">
+                          <circle
+                            cx={cx + 19}
+                            cy={cy - 15}
+                            r="4"
+                            fill="#EF4444"
+                            opacity="0.75"
+                          >
+                            <animate attributeName="r" values="3.5;7.5;3.5" dur="2s" repeatCount="indefinite" />
+                            <animate attributeName="opacity" values="0.8;0.1;0.8" dur="2s" repeatCount="indefinite" />
+                          </circle>
+                          <circle
+                            cx={cx + 19}
+                            cy={cy - 15}
+                            r="3.2"
+                            fill="#EF4444"
+                            stroke="#FFFFFF"
+                            strokeWidth="1.2"
+                          />
+                        </g>
                       )}
-                    </motion.div>
+                    </g>
                   )
                 })}
+              </svg>
+
+              <div className="mt-3 flex flex-col sm:flex-row items-center justify-between w-full text-[11px] text-slate-400 border-t border-slate-100 pt-2 px-1 gap-1">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-blue-500/80"></span>
+                  Topological Network ({hexLines.length} Adjacency Vectors)
+                </span>
+                <span className="font-medium text-slate-500">
+                  {pyramidOrder === "risk"
+                    ? "🔺 Risk Apex: Critical Red Zones (Zone 1, 2, 15, 20) crowned at upper peak"
+                    : "🔢 Sequential Order: Zone 1 at peak down to Zone 21 at base"}
+                </span>
               </div>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {ZONE_GRID.map((row, ri) => (
+                <div key={ri} className="grid grid-cols-5 gap-2">
+                  {row.map(zid => {
+                    const z = ZONES.find(z => z.id === zid)!
+                    const c = nrwColor(z.nrw)
+                    return (
+                      <motion.div key={zid}
+                        whileHover={{ scale: 1.04, zIndex: 10 }}
+                        onHoverStart={() => setHoveredZone(zid)}
+                        onHoverEnd={() => setHoveredZone(null)}
+                        onClick={() => setSelectedNRWZone(prev => prev === zid ? null : zid)}
+                        className="relative cursor-pointer rounded-xl p-3 border-2 transition-all"
+                        style={{
+                          background: c.bg,
+                          borderColor: selectedNRWZone === zid ? c.fill : hoveredZone === zid ? c.fill : c.border,
+                          boxShadow: selectedNRWZone === zid ? `0 0 0 2px ${c.fill}33` : undefined,
+                        }}
+                      >
+                        <p className="text-[10px] font-bold text-slate-600">Z{String(zid).padStart(2,"0")}</p>
+                        <p className="text-lg font-bold font-mono mt-0.5" style={{ color: c.text }}>{z.nrw}%</p>
+                        <p className="text-[9px] text-slate-400 font-mono mt-0.5">{z.name}</p>
+                        {z.nrw >= 20.0 && (
+                          <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
+                            className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500" />
+                        )}
+                      </motion.div>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Zone Rankings */}
