@@ -116,7 +116,7 @@ The specific cleansing rules, anomaly detection conditions, imputation strategie
 | **Missing / Null Values** | 12,410 records (0.71%) | 0 records (0.00%) | Complete sequential continuity |
 | **Inverted / Negative Reads** | 4,892 records (0.28%) | 0 records (0.00%) | Eradicated negative consumption anomalies |
 | **Extreme Statistical Outliers** | 3,115 records (0.18%) | Winsorized & Validated | Preserved valid high-volume commercial variance |
-| **Zone Alignment Consistency** | 12-zone legacy fragmentation | 20 unified geographic zones | Harmonized spatial alignment across 2017–2025 |
+| **Zone Alignment Consistency** | 12-zone legacy fragmentation | 21 unified geographic zones | Harmonized spatial alignment across 2017–2025 |
 | **Production Audit Ledger** | 108 monthly sheets (PDF/XLS) | Relational `fact_production` (DB) | Automated SQL queryable time-series tables |
 
 #### 4.2.2.2 Feature Engineering
@@ -282,7 +282,7 @@ Where:
   $$V_{24} \ge V_0, \quad \sum_{t=1}^{24} v_{i,t} \le N_i^{\max}$$
   guaranteeing full volumetric replenishment by cycle completion and limiting motor start cycles to prevent insulation breakdown.
 - **Service Zone Water Rationing Allocation:**
-  In scenarios where predicted aggregate demand exceeds maximum available pumping capacity ($D_t^{\text{pred}} > \sum Q_i$), the model activates an equitable rationing matrix allocating water to service zones $z \in \{1..20\}$ proportionally based on critical hospital and essential domestic weights $w_z$:
+  In scenarios where predicted aggregate demand exceeds maximum available pumping capacity ($D_t^{\text{pred}} > \sum Q_i$), the model activates an equitable rationing matrix allocating water to service zones $z \in \{1..21\}$ proportionally based on critical hospital and essential domestic weights $w_z$:
   $$R_{z,t} = \min\left(D_{z,t}^{\text{pred}}, \; \frac{w_z}{\sum w_k} \cdot \left[ V_t - V_{\min} + \sum Q_i u_{i,t} \right]\right)$$
 
 The prescribed 24-hour pumping schedule produced by the LP optimizer in relation to ALECO's TOU tariff windows is plotted in Figure 4.8.

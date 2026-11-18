@@ -1,0 +1,63 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'primaryColor': '#EBF3FE',
+    'primaryTextColor': '#0A2558',
+    'primaryBorderColor': '#0038A8',
+    'lineColor': '#0038A8',
+    'secondaryColor': '#F0F7FF',
+    'tertiaryColor': '#FFFFFF',
+    'background': '#FFFFFF',
+    'fontFamily': 'Inter, system-ui, sans-serif'
+  }
+}}%%
+flowchart TD
+    %% TCWD Official Color Palette (TCWD Royal Blue #0038A8 · Navy #0A2558 · Ice Blue #EBF3FE)
+    classDef tcwdHeader fill:#EBF3FE,stroke:#0038A8,stroke-width:1.5px,color:#0A2558,font-weight:bold;
+    classDef tcwdProcess fill:#FFFFFF,stroke:#2563EB,stroke-width:1.5px,color:#0F172A;
+    classDef tcwdRepo fill:#0038A8,stroke:#001A5C,stroke-width:2px,color:#FFFFFF,font-weight:bold;
+    classDef tcwdTier fill:#F0F7FF,stroke:#0284C7,stroke-width:1.5px,color:#0C4A6E;
+
+    subgraph RAW ["1. Heterogeneous Raw Data Extraction"]
+        R1["<b>Legacy Customer Billing Archive</b><br/>fact_billing: 1,742,890 monthly ledgers<br/>(2017–2025 longitudinal meter indices)"]:::tcwdHeader
+        R2["<b>Production & Operating Logbooks</b><br/>ref_mds_monthly: 108 monthly sheets<br/>(Bulk extraction, pump run-hours, kWh)"]:::tcwdHeader
+        R3["<b>PAGASA Doppler Weather API</b><br/>dim_weather: Daily max/min surface temp,<br/>precipitation & relative humidity"]:::tcwdHeader
+    end
+
+    RAW --> INGEST["<b>Unified Extraction & Staging Warehouse</b><br/>Consolidated ingestion into PostgreSQL Staging"]:::tcwdHeader
+
+    subgraph PIPELINE ["2. Multi-Stage Cleansing & Validation Pipeline (§4.2.2.1)"]
+        S1["<b>Stage 1: Missing Value Imputation</b><br/>• Condition: consumption_m3 or pres_reading IS NULL<br/>• Strategy: Rolling 3-month median imputation per class<br/>• Impact: 12,410 missing billing rows restored (0% bias)"]:::tcwdProcess
+
+        S2["<b>Stage 2: Negative Consumption Remediation</b><br/>• Condition: pres_reading < prev_reading or consumption < 0<br/>• Strategy: Rollover formula (10000 - prev) + pres<br/>• Impact: 4,892 negative entries eliminated"]:::tcwdProcess
+
+        S3["<b>Stage 3: Outlier Filtering & Winsorization</b><br/>• Condition: Consumption > μ + 4σ within customer class<br/>• Strategy: Winsorized at 99th percentile threshold<br/>• Impact: 3,115 extreme anomalies capped; volume preserved"]:::tcwdProcess
+
+        S4["<b>Stage 4: 21-Zone Spatial Remapping & GIS Join</b><br/>• Condition: Legacy 12-zone and deprecated barangay codes<br/>• Strategy: Spatial GIS join with TCWD network boundary<br/>• Impact: 100% of historical records mapped to 21 zones"]:::tcwdProcess
+
+        S5["<b>Stage 5: Standard 30.4-Day Temporal Normalization</b><br/>• Condition: Irregular meter reading cycles (26 to 35 days)<br/>• Strategy: Normalized to 30.416-day monthly equivalent<br/>• Impact: Eradicated calendar cycle duration variance"]:::tcwdProcess
+    end
+
+    INGEST --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+
+    subgraph REPO ["3. Analysis-Ready Centralized Repository"]
+        CLEAN["<b>Cleaned Centralized Data Repository</b><br/>Supabase PostgreSQL · 1,742,890 Validated Records<br/>(100% Data Retention Rate · Zero Temporal Leakage)"]:::tcwdRepo
+    end
+
+    S5 --> CLEAN
+
+    subgraph ANALYTICS ["4. Downstream Decision Support Tiers (AquaStat DSS)"]
+        T1["<b>Descriptive Analytics Tier</b><br/>• Longitudinal consumption baselines<br/>• 21-Zone spatial NRW water balance<br/>• Customer rate class segmentation"]:::tcwdTier
+        T2["<b>Predictive Forecasting Tier</b><br/>• Multivariate LSTM (3.24% MAPE)<br/>• SARIMA & Prophet benchmarks<br/>• SHAP PAGASA weather regressors"]:::tcwdTier
+        T3["<b>Prescriptive Optimization Tier</b><br/>• 24-Hour LP/MILP pump dispatch<br/>• ALECO TOU tariff arbitrage<br/>• ₱84,350/mo electricity cost savings"]:::tcwdTier
+    end
+
+    CLEAN --> T1
+    CLEAN --> T2
+    CLEAN --> T3
+
+    linkStyle default stroke:#0038A8,stroke-width:1.8px;
