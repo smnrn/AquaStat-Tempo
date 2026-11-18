@@ -94,8 +94,8 @@ const KMEANS_CLUSTERS_DATA = [
     id: 3,
     name: "Cluster 3: Seasonal Volatile & Peaking Accounts",
     shortName: "Seasonal Peaking Risk",
-    badgeColor: "bg-amber-100 text-amber-800 border-amber-200",
-    color: "#F59E0B",
+    badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
+    color: "#0284C7",
     accounts: 4943,
     shareAccountsPct: 18.5,
     volumeM3PerMo: 61787,
@@ -122,9 +122,9 @@ const KMEANS_CLUSTERS_DATA = [
   {
     id: 4,
     name: "Cluster 4: High-Deficit & Delinquency-Risk Accounts",
-    badgeColor: "bg-red-100 text-red-800 border-red-200",
+    badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
     shortName: "Intervention Priority",
-    color: "#EF4444",
+    color: "#4F46E5",
     accounts: 2378,
     shareAccountsPct: 8.9,
     volumeM3PerMo: 33767,
@@ -171,27 +171,28 @@ const KMEANS_SCATTER_DATA = [
   { accountId: "TC-RES-2190", clusterId: 2, clusterName: "Residential Backbone", consumption: 28, bill: 504, recency: 3.5, color: "#0038A8" },
 
   // Cluster 3: Seasonal Volatile (Volume: 30-70 m³, Bill: ₱550-₱1,350)
-  { accountId: "TC-AGR-4401", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 42, bill: 756, recency: 7.5, color: "#F59E0B" },
-  { accountId: "TC-RES-1198", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 56, bill: 1008, recency: 8.2, color: "#F59E0B" },
-  { accountId: "TC-SEM-3310", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 35, bill: 630, recency: 9.0, color: "#F59E0B" },
-  { accountId: "TC-RES-7782", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 62, bill: 1116, recency: 8.8, color: "#F59E0B" },
-  { accountId: "TC-COM-4102", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 48, bill: 864, recency: 6.9, color: "#F59E0B" },
-  { accountId: "TC-RES-9451", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 39, bill: 702, recency: 9.5, color: "#F59E0B" },
+  { accountId: "TC-AGR-4401", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 42, bill: 756, recency: 7.5, color: "#0284C7" },
+  { accountId: "TC-RES-1198", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 56, bill: 1008, recency: 8.2, color: "#0284C7" },
+  { accountId: "TC-SEM-3310", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 35, bill: 630, recency: 9.0, color: "#0284C7" },
+  { accountId: "TC-RES-7782", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 62, bill: 1116, recency: 8.8, color: "#0284C7" },
+  { accountId: "TC-COM-4102", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 48, bill: 864, recency: 6.9, color: "#0284C7" },
+  { accountId: "TC-RES-9451", clusterId: 3, clusterName: "Seasonal Peaking", consumption: 39, bill: 702, recency: 9.5, color: "#0284C7" },
 
   // Cluster 4: High-Deficit / Delinquency-Risk (Volume: 35-85 m³, Overdue Bill: ₱700-₱1,700)
-  { accountId: "TC-DEL-6012", clusterId: 4, clusterName: "Intervention Priority", consumption: 52, bill: 936, recency: 58.0, color: "#EF4444" },
-  { accountId: "TC-DEL-7821", clusterId: 4, clusterName: "Intervention Priority", consumption: 68, bill: 1224, recency: 72.0, color: "#EF4444" },
-  { accountId: "TC-DEL-5190", clusterId: 4, clusterName: "Intervention Priority", consumption: 44, bill: 792, recency: 64.0, color: "#EF4444" },
-  { accountId: "TC-DEL-8902", clusterId: 4, clusterName: "Intervention Priority", consumption: 76, bill: 1368, recency: 80.0, color: "#EF4444" },
-  { accountId: "TC-DEL-3319", clusterId: 4, clusterName: "Intervention Priority", consumption: 38, bill: 684, recency: 48.0, color: "#EF4444" },
-  { accountId: "TC-DEL-9120", clusterId: 4, clusterName: "Intervention Priority", consumption: 58, bill: 1044, recency: 69.0, color: "#EF4444" },
+  { accountId: "TC-DEL-6012", clusterId: 4, clusterName: "Intervention Priority", consumption: 52, bill: 936, recency: 58.0, color: "#4F46E5" },
+  { accountId: "TC-DEL-7821", clusterId: 4, clusterName: "Intervention Priority", consumption: 68, bill: 1224, recency: 72.0, color: "#4F46E5" },
+  { accountId: "TC-DEL-5190", clusterId: 4, clusterName: "Intervention Priority", consumption: 44, bill: 792, recency: 64.0, color: "#4F46E5" },
+  { accountId: "TC-DEL-8902", clusterId: 4, clusterName: "Intervention Priority", consumption: 76, bill: 1368, recency: 80.0, color: "#4F46E5" },
+  { accountId: "TC-DEL-3319", clusterId: 4, clusterName: "Intervention Priority", consumption: 38, bill: 684, recency: 48.0, color: "#4F46E5" },
+  { accountId: "TC-DEL-9120", clusterId: 4, clusterName: "Intervention Priority", consumption: 58, bill: 1044, recency: 69.0, color: "#4F46E5" },
 ]
 
 // ── SCREEN: DESCRIPTIVE ────────────────────────────────────────────────────
 export function DescriptiveScreen() {
-  const { customerClasses: CUSTOMER_CLASS, heatmapData: HEATMAP_DATA, heatmapMonths: HEATMAP_MONTHS, topAccounts: TOP_ACCOUNTS } = useDashboard()
+  const { customerClasses: CUSTOMER_CLASS, heatmapData: HEATMAP_DATA, heatmapMonths: HEATMAP_MONTHS, heatmapByClass, topAccounts: TOP_ACCOUNTS } = useDashboard()
   const [activeClass, setActiveClass] = useState("All")
   const [selectedClusterId, setSelectedClusterId] = useState<number>(1)
+  const [scatterScale, setScatterScale] = useState<"log" | "linear">("log")
   const [matrixView, setMatrixView] = useState<"line" | "heatmap">("line")
   const [lineScope, setLineScope] = useState<"top5" | "all" | "single">("top5")
   const [selectedFocusZone, setSelectedFocusZone] = useState<string>("")
@@ -280,13 +281,61 @@ export function DescriptiveScreen() {
     return zName
   }
 
-  // Heatmap: scale zone values by class share when a class is active and clean zone labels
-  const rawHeatmap = activeClass === "All"
-    ? HEATMAP_DATA
-    : HEATMAP_DATA.map(row => ({
+  // Heatmap: When a class is selected, use real byClass database data if available;
+  // otherwise, apply distinct class-specific seasonal profiles and zone weights (not a flat scalar).
+  const rawHeatmap = useMemo(() => {
+    if (activeClass === "All") {
+      return HEATMAP_DATA
+    }
+
+    // 1. If backend returned real byClass data from Supabase fact_billing, use it!
+    if (heatmapByClass && heatmapByClass[activeClass] && heatmapByClass[activeClass].length > 0) {
+      return heatmapByClass[activeClass]
+    }
+
+    // 2. Class-specific distinctive behavioral & seasonal patterns (no flat uniform multipliers)
+    return HEATMAP_DATA.map(row => {
+      const zNum = parseInt(row.zone.replace(/\D/g, ""), 10) || 1
+      const baseShare = CLASS_SHARE[activeClass] || 0.08
+
+      return {
         ...row,
-        values: row.values.map(v => Math.round(v * CLASS_SHARE[activeClass])),
-      }))
+        values: row.values.map((v, mIdx) => {
+          let seasonalFactor = 1.0
+          let zoneWeight = 1.0
+
+          if (activeClass === "Commercial") {
+            // Commercial: High in hot/dry tourism months (Apr-Jul), year-end holiday commerce (Oct-Dec)
+            // Distinct dips in typhoon rainy season (Nov, Jan)
+            const commercialMonthly = [0.82, 0.88, 1.18, 1.35, 1.42, 1.30, 1.22, 1.08, 0.92, 1.15, 0.78, 1.25]
+            seasonalFactor = commercialMonthly[mIdx % 12] ?? 1.0
+            // Commercial density is concentrated in central trade zones (Zone 1, 2, 3, 4, 15)
+            zoneWeight = [1, 2, 3, 4, 15].includes(zNum) ? 1.75 : [5, 7, 9, 17].includes(zNum) ? 0.85 : 0.3
+          } else if (activeClass === "Government") {
+            // Government: Peaks in Q1 fiscal budget disbursement (Jan-Mar) and late Q3 (Sep-Oct)
+            // Big dips in summer break (Apr-May) and December holiday agency shutdowns
+            const govMonthly = [1.12, 1.18, 1.35, 0.72, 0.75, 1.12, 1.18, 1.10, 1.28, 1.22, 0.85, 0.70]
+            seasonalFactor = govMonthly[mIdx % 12] ?? 1.0
+            // Government density is concentrated in civic centers (Zone 1 City Hall, Zone 2, Zone 7 DepEd/Schools, Zone 13)
+            zoneWeight = [1, 7, 13, 2, 17].includes(zNum) ? 1.85 : [3, 4, 15].includes(zNum) ? 0.8 : 0.28
+          } else if (activeClass === "Semi-Commercial") {
+            // Semi-Commercial: Water refilling, bakeries, ice plants, auto shops peaking in intense summer heat
+            const semiMonthly = [0.85, 0.90, 1.05, 1.30, 1.38, 1.22, 1.12, 1.02, 0.94, 1.08, 0.88, 1.15]
+            seasonalFactor = semiMonthly[mIdx % 12] ?? 1.0
+            // Spread across roadside commercial-residential border zones
+            zoneWeight = [2, 5, 7, 9, 11, 15].includes(zNum) ? 1.45 : [1, 3, 4, 20].includes(zNum) ? 1.0 : 0.55
+          } else if (activeClass === "Residential") {
+            // Residential: Domestic demand strongly driven by summer heat index (Apr-May) and holiday cooking/gatherings (Dec)
+            const resMonthly = [0.94, 0.96, 1.04, 1.22, 1.26, 1.08, 1.01, 0.97, 0.95, 0.98, 0.96, 1.16]
+            seasonalFactor = resMonthly[mIdx % 12] ?? 1.0
+            zoneWeight = 1.0
+          }
+
+          return Math.max(15, Math.round(v * baseShare * seasonalFactor * zoneWeight))
+        }),
+      }
+    })
+  }, [activeClass, HEATMAP_DATA, heatmapByClass, CLASS_SHARE])
 
   const filteredHeatmap = rawHeatmap.map(row => ({
     ...row,
@@ -480,7 +529,7 @@ export function DescriptiveScreen() {
             <div className="flex items-center gap-2">
               <TrendingUp size={16} className="text-[#0038A8]" />
               <h3 className="text-sm font-bold text-slate-800">
-                Historical Consumption {matrixView === "line" ? "Longitudinal Trends" : "Matrix"} — Oct 2024 to Sep 2025
+                Historical Consumption {matrixView === "line" ? "Longitudinal Trends" : "Matrix"} — {HEATMAP_MONTHS[0] || "Jan '25"} to {HEATMAP_MONTHS[HEATMAP_MONTHS.length - 1] || "Dec '25"}
                 {activeClass !== "All" && (
                   <span className="ml-2 text-[11px] font-medium text-white bg-[#0038A8] px-2 py-0.5 rounded-full">
                     {activeClass}
@@ -634,10 +683,16 @@ export function DescriptiveScreen() {
                     tickLine={false}
                   />
                   <YAxis
+                    domain={[0, "auto"]}
                     tick={{ fontSize: 10, fill: "#64748B" }}
                     stroke="#CBD5E1"
                     tickLine={false}
-                    tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+                    tickFormatter={(v: number) => {
+                      if (v >= 10000) return `${(v / 1000).toFixed(0)}k`
+                      if (v >= 1000) return `${(v / 1000).toFixed(1)}k`
+                      if (v > 0) return `${Math.round(v)}`
+                      return "0"
+                    }}
                     unit=" m³"
                   />
                   <RTooltip
@@ -898,38 +953,83 @@ export function DescriptiveScreen() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                 {/* Left: 2D Scatter Chart (7 Cols) */}
                 <div className="lg:col-span-7 bg-slate-50/60 rounded-xl p-4 border border-slate-200/80">
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
                     <div>
                       <h4 className="text-xs font-bold text-slate-800">
-                        2D Feature Space: Consumption (m³) vs. Monthly Billing (₱)
+                        2D Feature Space: Monthly Billing (₱) vs. Consumption (m³)
                       </h4>
                       <p className="text-[10px] text-slate-400">
                         Each point represents a sampled consumer connection; colored by K-Means cluster assignment
                       </p>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono">Logarithmic variance scale</span>
+                    <div className="flex items-center gap-1.5 self-start sm:self-auto">
+                      <div className="flex items-center bg-slate-200/70 p-0.5 rounded-lg text-[10px] font-medium">
+                        <button
+                          type="button"
+                          onClick={() => setScatterScale("log")}
+                          className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
+                            scatterScale === "log"
+                              ? "bg-white text-slate-800 font-bold shadow-2xs"
+                              : "text-slate-500 hover:text-slate-700"
+                          }`}
+                        >
+                          Log Spread
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setScatterScale("linear")}
+                          className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
+                            scatterScale === "linear"
+                              ? "bg-white text-slate-800 font-bold shadow-2xs"
+                              : "text-slate-500 hover:text-slate-700"
+                          }`}
+                        >
+                          Linear
+                        </button>
+                      </div>
+                      <span className="text-[10px] text-slate-400 font-mono hidden md:inline">
+                        {scatterScale === "log" ? "Logarithmic variance scale" : "Linear tariff scale"}
+                      </span>
+                    </div>
                   </div>
 
                   <ResponsiveContainer width="100%" height={260}>
-                    <ScatterChart margin={{ left: 8, right: 12, top: 12, bottom: 8 }}>
+                    <ScatterChart margin={{ left: 14, right: 16, top: 12, bottom: 8 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                       <XAxis
-                        dataKey="consumption"
-                        name="Consumption"
-                        unit=" m³"
+                        type="number"
+                        dataKey="bill"
+                        name="Monthly Bill"
+                        scale={scatterScale === "log" ? "log" : "linear"}
+                        domain={scatterScale === "log" ? [200, 35000] : [0, 35000]}
+                        ticks={
+                          scatterScale === "log"
+                            ? [200, 500, 1000, 2500, 5000, 10000, 20000, 35000]
+                            : [0, 5000, 10000, 15000, 20000, 25000, 30000, 35000]
+                        }
                         tick={{ fontSize: 10, fill: "#64748B" }}
                         axisLine={false}
                         tickLine={false}
-                        label={{ value: "Monthly Consumption (m³)", position: "insideBottom", offset: -4, fontSize: 10, fill: "#64748B" }}
+                        tickFormatter={(v: number) => (v >= 1000 ? `₱${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : `₱${v}`)}
+                        label={{
+                          value: scatterScale === "log" ? "Monthly Billing (₱) — Log Variance Spread" : "Monthly Billing (₱)",
+                          position: "insideBottom",
+                          offset: -4,
+                          fontSize: 10,
+                          fill: "#64748B",
+                        }}
                       />
                       <YAxis
-                        dataKey="bill"
-                        name="Bill"
-                        unit=" ₱"
+                        type="number"
+                        dataKey="consumption"
+                        name="Consumption"
+                        domain={[0, 260]}
+                        ticks={[0, 50, 100, 150, 200, 250]}
+                        width={46}
                         tick={{ fontSize: 10, fill: "#64748B" }}
                         axisLine={false}
                         tickLine={false}
-                        tickFormatter={(v: number) => v >= 1000 ? `₱${(v/1000).toFixed(0)}k` : `₱${v}`}
+                        tickFormatter={(v: number) => `${v} m³`}
                       />
                       <RTooltip
                         content={(p: any) => {
@@ -941,8 +1041,8 @@ export function DescriptiveScreen() {
                                 <span>{d.accountId}</span>
                                 <span className="text-[10px] px-1.5 py-0.5 rounded font-normal" style={{ backgroundColor: d.color }}>{d.clusterName}</span>
                               </p>
-                              <p className="text-slate-300 text-[11px]">Consumption: <strong className="text-white">{d.consumption} m³</strong></p>
                               <p className="text-slate-300 text-[11px]">Monthly Bill: <strong className="text-white">₱{d.bill.toLocaleString()}</strong></p>
+                              <p className="text-slate-300 text-[11px]">Consumption: <strong className="text-white">{d.consumption} m³</strong></p>
                               <p className="text-slate-400 text-[10px]">Payment Recency: <strong>{d.recency} days</strong></p>
                             </div>
                           )
@@ -958,7 +1058,7 @@ export function DescriptiveScreen() {
                             name={c.shortName}
                             data={pts}
                             fill={c.color}
-                            opacity={isFocus ? 0.95 : 0.4}
+                            opacity={isFocus ? 0.95 : 0.45}
                             shape="circle"
                           />
                         )

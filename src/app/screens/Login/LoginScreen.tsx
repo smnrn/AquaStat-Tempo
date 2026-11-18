@@ -188,7 +188,7 @@ export function LoginScreen({ onLogin }: { onLogin: (user: UserAccount) => void 
 
           {/* Demo Access Helper Box */}
           <div className="mt-5 p-3.5 bg-blue-50/80 border border-blue-100 rounded-xl text-xs text-blue-900 leading-relaxed shadow-2xs">
-            <span className="font-bold text-[#0038A8]">Administrator access:</span> Signed in as <strong className="text-slate-800">Noel Bien</strong> (System Administrator). All modules, optimization models, and export tools unlocked.
+            <span className="font-bold text-[#0038A8]">Executive access:</span> Signed in as <strong className="text-slate-800">Engr. Noel Bien</strong> (General Manager). All modules, optimization models, and export tools unlocked.
           </div>
         </div>
 

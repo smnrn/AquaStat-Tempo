@@ -98,3 +98,25 @@ export async function getReservoirs(_req: Request, res: Response): Promise<void>
     });
   }
 }
+
+/**
+ * GET /api/v1/dashboard/alerts
+ * Returns live operational and ML-flagged alerts dynamically computed from Supabase telemetry.
+ */
+export async function getAlerts(_req: Request, res: Response): Promise<void> {
+  try {
+    const alerts = await DashboardService.getOperationalAlerts();
+    res.status(StatusCodes.OK).json({
+      success: true,
+      data: alerts,
+    });
+  } catch (err) {
+    logger.error('[DashboardController] Failed to load alerts.', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+      success: false,
+      error: 'Failed to load alert notifications.',
+    });
+  }
+}

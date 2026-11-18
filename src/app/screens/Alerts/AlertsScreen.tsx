@@ -31,16 +31,20 @@ import { CustomerClassDrilldownModal } from "../../components/modals/CustomerCla
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 
 export function AlertsScreen() {
+  const { alerts, isLive } = useDashboard()
   const [activeTab, setActiveTab] = useState("all")
   const [dismissed, setDismissed] = useState<Set<number>>(new Set())
+
+  const effectiveAlerts = alerts && alerts.length > 0 ? alerts : ALERTS_DATA
+
   const tabs = [
-    { id: "all",      label: "All Alerts",         count: 8 },
-    { id: "shortage", label: "Critical Shortages",  count: 2 },
-    { id: "nrw",      label: "NRW Outliers",        count: 3 },
-    { id: "pump",     label: "Pump Maintenance",    count: 2 },
-    { id: "info",     label: "Info",                count: 1 },
+    { id: "all",      label: "All Alerts",         count: effectiveAlerts.filter(a => !dismissed.has(a.id)).length },
+    { id: "shortage", label: "Critical Shortages",  count: effectiveAlerts.filter(a => a.category === "shortage" && !dismissed.has(a.id)).length },
+    { id: "nrw",      label: "NRW Outliers",        count: effectiveAlerts.filter(a => a.category === "nrw" && !dismissed.has(a.id)).length },
+    { id: "pump",     label: "Pump Maintenance",    count: effectiveAlerts.filter(a => a.category === "pump" && !dismissed.has(a.id)).length },
+    { id: "info",     label: "Info",                count: effectiveAlerts.filter(a => a.category === "info" && !dismissed.has(a.id)).length },
   ]
-  const allFiltered = activeTab === "all" ? ALERTS_DATA : ALERTS_DATA.filter(a => a.category === activeTab)
+  const allFiltered = activeTab === "all" ? effectiveAlerts : effectiveAlerts.filter(a => a.category === activeTab)
   const filtered = allFiltered.filter(a => !dismissed.has(a.id))
 
   const severityBorderColor = { critical: "#D32F2F", warning: "#F59E0B", info: "#0038A8" } as const
@@ -54,12 +58,18 @@ export function AlertsScreen() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Alerts & Operational Notifications</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Centralized monitoring & escalation hub · ML-flagged anomalies</p>
+          <h1 className="text-xl font-bold text-slate-900">Alerts &amp; Operational Notifications</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Centralized monitoring &amp; escalation hub · ML-flagged anomalies</p>
         </div>
-        <button className="flex items-center gap-1.5 text-xs font-medium text-slate-600 border border-slate-200 bg-white rounded-lg px-3 py-2 hover:bg-slate-50 transition-colors">
-          <Filter size={12} /> Filter
-        </button>
+        <div className="flex items-center gap-2.5">
+          <span className="text-[10px] font-mono font-semibold bg-blue-50 text-[#0038A8] border border-blue-200 px-2.5 py-1 rounded-full flex items-center gap-1.5 shadow-2xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            {isLive ? "Live Supabase Data" : "Telemetry Fleet"}
+          </span>
+          <button className="flex items-center gap-1.5 text-xs font-medium text-slate-600 border border-slate-200 bg-white rounded-lg px-3 py-2 hover:bg-slate-50 transition-colors cursor-pointer">
+            <Filter size={12} /> Filter
+          </button>
+        </div>
       </div>
 
       {/* Filter tabs */}
@@ -105,16 +115,35 @@ export function AlertsScreen() {
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-2 mt-4 pt-3 border-t border-slate-100">
-                  <button className="text-xs font-semibold text-white bg-[#0038A8] hover:bg-[#002D80] px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-slate-100">
+                  <button
+                    onClick={() => {
+                      toast.success("Operational Adjustment Approved", {
+                        description: `Supervisory dispatch setpoint adjusted for ${a.zone}. Telemetry logged to SCADA audit.`
+                      })
+                    }}
+                    className="text-xs font-semibold text-white bg-[#0038A8] hover:bg-[#002D80] px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                  >
                     <CheckCheck size={12} /> Approve Adjustment
                   </button>
-                  <button className="text-xs font-semibold text-slate-700 border border-slate-200 hover:bg-slate-50 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                  <button
+                    onClick={() => {
+                      toast.info("Inspection Dispatched", {
+                        description: `Work order dispatched to field maintenance & acoustic leak detection team for ${a.zone}.`
+                      })
+                    }}
+                    className="text-xs font-semibold text-slate-700 border border-slate-200 hover:bg-slate-50 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                  >
                     <MapPin size={12} /> Dispatch Inspection
                   </button>
                   <button
-                    onClick={() => setDismissed(prev => new Set([...prev, a.id]))}
-                    className="text-xs text-slate-400 hover:text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition-colors ml-auto"
+                    onClick={() => {
+                      setDismissed(prev => new Set([...prev, a.id]))
+                      toast.success("Alert Acknowledged & Archived", {
+                        description: `Alert "${a.title}" archived for this session.`
+                      })
+                    }}
+                    className="text-xs text-slate-400 hover:text-slate-600 px-3 py-1.5 rounded-lg hover:bg-slate-50 transition-colors ml-auto cursor-pointer"
                   >
                     Dismiss / Log
                   </button>

@@ -39,4 +39,10 @@ router.get('/kpi', wrap(DashboardController.getKPI));
  */
 router.get('/reservoirs', wrap(DashboardController.getReservoirs));
 
+/**
+ * GET /api/v1/dashboard/alerts
+ * Live operational alerts dynamically derived from Supabase.
+ */
+router.get('/alerts', wrap(DashboardController.getAlerts));
+
 export default router;

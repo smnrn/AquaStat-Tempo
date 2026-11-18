@@ -33,8 +33,16 @@ import { AIAssistantCard } from "../../components/ai/AIAssistantCard"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 import { TELEMETRY_SUMMARY, ZONE_TELEMETRY } from "../../constants/telemetryData"
 
+// Exactly 3 neutral, eye-pleasing colors (strictly excludes red, orange, yellow, and green)
+// Soft Royal Violet (Critical NRW ≥20%), Cool Slate Steel (Elevated 16–20%), TCWD Navy Blue (Optimal <16%)
+const ZONE_NEUTRAL_3_COLORS = {
+  critical: "#7C3AED", // Soft Royal Violet
+  warning:  "#64748B", // Cool Slate Steel
+  normal:   "#0038A8", // TCWD Navy Blue
+}
+
 export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => void }) {
-  const { kpi, top10Zones, annualTrend, customerClasses, refresh, loading, isLive } = useDashboard()
+  const { kpi, top10Zones, annualTrend, customerClasses, refresh, loading, isLive, alerts } = useDashboard()
   const [drilldownOpen, setDrilldownOpen] = useState(false)
   const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false)
   const [drilldownTab, setDrilldownTab] = useState<"total" | "cross" | "compare">("total")
@@ -74,6 +82,64 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
   const consumptionDelta3M = p3 ? p3.consumptionChangePct : 13.4
   const revenueDelta3M = p3 ? p3.revenueChangePct : 42.7
   const avgDelta3M = p3 ? p3.avgPerAccountChangePct : 2.6
+
+  // Dynamic synchronized dual-axis domain and ticks for Annual Consumption Trend
+  const { leftYDomain, leftYTicks, rightYDomain, rightYTicks } = useMemo(() => {
+    // 1. Consumption (Left Axis)
+    const consList = (annualTrend || [])
+      .map(d => Number(d.consumption))
+      .filter(v => typeof v === "number" && !isNaN(v) && v > 0)
+
+    let leftDomain: [number, number] = [2000000, 4500000]
+    let leftTicks: number[] = [2000000, 2500000, 3000000, 3500000, 4000000, 4500000]
+
+    // 2. NRW % (Right Axis)
+    const nrwList = (annualTrend || [])
+      .map(d => Number(d.nrw))
+      .filter(v => typeof v === "number" && !isNaN(v) && v > 0)
+
+    let rightDomain: [number, number] = [17.0, 22.0]
+    let rightTicks: number[] = [17.0, 18.0, 19.0, 20.0, 21.0, 22.0]
+
+    if (consList.length > 0 && nrwList.length > 0) {
+      const minCons = Math.min(...consList)
+      const maxCons = Math.max(...consList)
+      const minNrw = Math.min(...nrwList)
+      const maxNrw = Math.max(...nrwList)
+
+      if (minCons >= 1000000) {
+        // Multi-million m³ annual scale (live Supabase: ~3.02M to 4.12M)
+        // 6 synchronized ticks with 500k intervals: 2,000k to 4,500k
+        leftDomain = [2000000, 4500000]
+        leftTicks = [2000000, 2500000, 3000000, 3500000, 4000000, 4500000]
+
+        // NRW scale: 6 synchronized ticks with 1.0% intervals
+        // Min is ~18.4%, Max is ~21.4% -> [17.0%, 22.0%] with 1% steps
+        // Perfectly centers the 20.0% LWUA benchmark at the middle quadrant
+        rightDomain = [17.0, 22.0]
+        rightTicks = [17.0, 18.0, 19.0, 20.0, 21.0, 22.0]
+      } else {
+        // Thousands m³ scale (mock fallback: ~165k to 195k)
+        const step = 10000
+        const rawMin = Math.max(0, Math.floor((minCons - 15000) / step) * step)
+        const rawMax = rawMin + step * 5
+        leftDomain = [rawMin, rawMax]
+        leftTicks = [rawMin, rawMin + step, rawMin + step * 2, rawMin + step * 3, rawMin + step * 4, rawMax]
+
+        const rawMinNrw = Math.max(0, Math.floor(minNrw - 1))
+        const rawMaxNrw = rawMinNrw + 5
+        rightDomain = [rawMinNrw, rawMaxNrw]
+        rightTicks = [rawMinNrw, rawMinNrw + 1, rawMinNrw + 2, rawMinNrw + 3, rawMinNrw + 4, rawMaxNrw]
+      }
+    }
+
+    return {
+      leftYDomain: leftDomain,
+      leftYTicks: leftTicks,
+      rightYDomain: rightDomain,
+      rightYTicks: rightTicks,
+    }
+  }, [annualTrend])
 
   return (
     <div className="space-y-5">
@@ -164,7 +230,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
           value={`₱${(kpi.totalRevenue / 1_000_000).toFixed(2)}M`}
           change={revenueDelta3M}
           changeLabel="vs previous last 3 months"
-          color="#10B981"
+          color="#6366F1"
           sparkData={revenueSpark}
         />
         <KPICard
@@ -173,7 +239,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
           unit="m³"
           change={avgDelta3M}
           changeLabel="vs previous last 3 months"
-          color="#F59E0B"
+          color="#8B5CF6"
           sparkData={avgPerAccountSpark}
         />
       </div>
@@ -184,7 +250,21 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
         {/* Left column */}
         <div className="space-y-4">
           <ChartCard title={`Consumption by Zone — ${kpi.latestMonth || "Dec 2025"} (Top 10)`}>
-            <ResponsiveContainer width="100%" height={290}>
+            <div className="flex items-center gap-3.5 text-[11px] mb-2 px-1 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#7C3AED]" />
+                Critical NRW (≥20%)
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#64748B]" />
+                Elevated (16–20%)
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-slate-600 font-medium">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#0038A8]" />
+                Optimal (&lt;16%)
+              </span>
+            </div>
+            <ResponsiveContainer width="100%" height={280}>
               <BarChart data={top10Zones} layout="vertical" margin={{ left: 8, right: 16, top: 4, bottom: 4 }}>
                 <XAxis key="xaxis" type="number" tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false}
                   tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
@@ -192,9 +272,20 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
                 <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" horizontal={false} />
                 <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} fmt={v => `${v.toLocaleString()} m³`} />} />
                 <Bar key="bar-consumption" dataKey="consumption" name="Consumption m³" fill="#0038A8" radius={[0, 4, 4, 0]} maxBarSize={18}>
-                  {top10Zones.map((z, i) => (
-                    <Cell key={`zone-${i}`} fill={z.status === "critical" ? "#D32F2F" : z.status === "warning" ? "#F59E0B" : "#0038A8"} />
-                  ))}
+                  {top10Zones.map((z, i) => {
+                    const barColor = z.status === "critical"
+                      ? ZONE_NEUTRAL_3_COLORS.critical
+                      : z.status === "warning"
+                      ? ZONE_NEUTRAL_3_COLORS.warning
+                      : ZONE_NEUTRAL_3_COLORS.normal
+                    return (
+                      <Cell
+                        key={`zone-${i}`}
+                        fill={barColor}
+                        className="hover:opacity-80 transition-opacity cursor-pointer"
+                      />
+                    )
+                  })}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -216,27 +307,46 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
                   <span className="w-2.5 h-2.5 rounded-xs bg-[#0038A8]" />
                   Billed Consumption (m³)
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-amber-600 font-medium">
-                  <span className="w-3 h-0.5 border-t-2 border-dashed border-[#F59E0B]" />
+                <span className="inline-flex items-center gap-1.5 text-purple-600 font-medium">
+                  <span className="w-3 h-0.5 border-t-2 border-dashed border-[#8B5CF6]" />
                   NRW Loss (%)
                 </span>
               </div>
               <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">Dual-Axis: m³ (L) · % (R)</span>
             </div>
             <ResponsiveContainer width="100%" height={250}>
-              <ComposedChart data={annualTrend} margin={{ left: 4, right: 12, top: 4, bottom: 4 }}>
+              <ComposedChart data={annualTrend} margin={{ left: 8, right: 12, top: 6, bottom: 4 }}>
                 <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                 <XAxis key="xaxis" dataKey="year" tick={{ fontSize: 11, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
-                <YAxis key="yaxis-left" yAxisId="left" orientation="left" tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false}
-                  tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
-                <YAxis key="yaxis-right" yAxisId="right" orientation="right" domain={[0, 50]} ticks={[0, 10, 20, 30, 40, 50]}
-                  width={36} tick={{ fontSize: 10, fill: "#D97706" }} axisLine={false} tickLine={false}
-                  tickFormatter={v => `${v}%`} />
-                <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} fmt={(v,n) => n.includes("NRW") ? `${v}%` : `${v.toLocaleString()} m³`} />} />
+                <YAxis
+                  key="yaxis-left"
+                  yAxisId="left"
+                  orientation="left"
+                  domain={leftYDomain}
+                  ticks={leftYTicks}
+                  width={48}
+                  tick={{ fontSize: 10, fill: "#94A3B8" }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={v => `${Math.round(v / 1000).toLocaleString()}k`}
+                />
+                <YAxis
+                  key="yaxis-right"
+                  yAxisId="right"
+                  orientation="right"
+                  domain={rightYDomain}
+                  ticks={rightYTicks}
+                  width={46}
+                  tick={{ fontSize: 10, fill: "#7C3AED" }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={v => `${Number(v).toFixed(1)}%`}
+                />
+                <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} fmt={(v,n) => n.includes("NRW") ? `${Number(v).toFixed(1)}%` : `${v.toLocaleString()} m³`} />} />
                 <Area key="area-consumption" yAxisId="left" type="monotone" dataKey="consumption" name="Consumption m³" stroke="#0038A8" strokeWidth={2.5}
-                  fill="url(#consGrad)" dot={{ fill: "#0038A8", r: 3, strokeWidth: 0 }} activeDot={false} />
-                <Line key="line-nrw" yAxisId="right" type="monotone" dataKey="nrw" name="NRW %" stroke="#F59E0B" strokeWidth={2} strokeDasharray="5 3"
-                  dot={{ fill: "#F59E0B", r: 2.5, strokeWidth: 0 }} activeDot={false} />
+                  fill="url(#consGrad)" dot={{ fill: "#0038A8", r: 3, strokeWidth: 0 }} activeDot={{ r: 5, fill: "#0038A8" }} />
+                <Line key="line-nrw" yAxisId="right" type="monotone" dataKey="nrw" name="NRW %" stroke="#8B5CF6" strokeWidth={2} strokeDasharray="5 3"
+                  dot={{ fill: "#8B5CF6", r: 3, strokeWidth: 1.5, stroke: "#fff" }} activeDot={{ r: 5, fill: "#7C3AED" }} />
               </ComposedChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -246,14 +356,30 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
             <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-semibold text-slate-800">Active Operational Alerts</h3>
-                <span className="text-[11px] text-slate-400">· Real-time anomaly & threshold detection</span>
+                <span className="text-[11px] text-slate-400">· Real-time anomaly &amp; threshold detection</span>
               </div>
-              <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
-                className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">8 Active</motion.span>
+              <div className="flex items-center gap-2">
+                <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
+                  className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                  {(alerts && alerts.length > 0 ? alerts.length : ALERTS_DATA.length)} Active
+                </motion.span>
+                {onNavigate && (
+                  <button
+                    onClick={() => onNavigate("alerts")}
+                    className="text-[11px] font-medium text-[#0038A8] hover:underline cursor-pointer"
+                  >
+                    View All →
+                  </button>
+                )}
+              </div>
             </div>
             <div className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {ALERTS_DATA.slice(0, 4).map(a => (
-                <div key={a.id} className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/70 hover:bg-slate-100/70 transition-colors flex items-start gap-2.5">
+              {(alerts && alerts.length > 0 ? alerts : ALERTS_DATA).slice(0, 4).map(a => (
+                <div
+                  key={a.id}
+                  onClick={() => onNavigate?.("alerts")}
+                  className="p-2.5 rounded-lg border border-slate-100 bg-slate-50/70 hover:bg-slate-100/70 transition-colors flex items-start gap-2.5 cursor-pointer"
+                >
                   <div className={`w-1 self-stretch rounded-full flex-shrink-0 mt-0.5 ${a.severity === "critical" ? "bg-red-500" : a.severity === "warning" ? "bg-amber-400" : "bg-blue-400"}`} />
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold text-slate-800 leading-tight line-clamp-1">{a.title}</p>
@@ -297,7 +423,18 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
 
           {/* Customer Class Donut with Drilldown */}
           {(() => {
-            const CUSTOMER_CLASS = customerClasses
+            const SANITIZED_COLORS: Record<string, string> = {
+              Residential: "#0038A8",
+              Commercial: "#0284C7",
+              Government: "#6366F1",
+              "Semi-Commercial": "#8B5CF6",
+              Industrial: "#A855F7",
+              Institutional: "#C026D3",
+            }
+            const CUSTOMER_CLASS = customerClasses.map(c => ({
+              ...c,
+              color: SANITIZED_COLORS[c.name] || (c.color === "#10B981" ? "#6366F1" : c.color === "#F59E0B" ? "#8B5CF6" : c.color),
+            }))
             const billedVolume = CUSTOMER_CLASS.reduce((s, c) => s + c.value, 0)
             const nrwVolume = Math.round(billedVolume * (kpi.nrwPct / (100 - kpi.nrwPct || 1)))
             const totalProduction = billedVolume + nrwVolume

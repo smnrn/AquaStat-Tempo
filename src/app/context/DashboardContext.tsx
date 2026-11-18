@@ -34,6 +34,20 @@ export interface DistributionReservoirItem {
   servedZones: string[];
 }
 
+export interface OperationalAlertItem {
+  id: number;
+  severity: "critical" | "warning" | "info";
+  title: string;
+  detail: string;
+  zone: string;
+  timestamp: string;
+  algorithm: string;
+  category: "shortage" | "nrw" | "pump" | "info";
+  status: "active" | "dismissed" | "investigating";
+  metricValue?: number;
+  threshold?: number;
+}
+
 export type ZoneStatus = "normal" | "warning" | "critical";
 
 export interface ZoneItem {
@@ -59,6 +73,21 @@ export interface SupplyDemandItem {
   actualSupply?: number;
   supply: number;
   demand: number;
+  actualDemand?: number;
+  predictedDemand?: number;
+  grossDemand?: number;
+  shortage?: number;
+  ciLow?: number;
+  ciHigh?: number;
+  isFuture?: boolean;
+  algorithm?: string;
+  models?: {
+    ensemble?: number;
+    xgboost?: number;
+    lstm?: number;
+    sarima?: number;
+    prophet?: number;
+  };
 }
 
 export interface CustomerClassItem {
@@ -161,8 +190,8 @@ const DEFAULT_ANNUAL_TREND: AnnualTrendItem[] = [
 const DEFAULT_CUSTOMER_CLASS: CustomerClassItem[] = [
   { name: "Residential", value: 112840, revenue: 3482000, accounts: 8240, color: "#0038A8" },
   { name: "Commercial", value: 10680, revenue: 621000, accounts: 680, color: "#0284C7" },
-  { name: "Government", value: 11200, revenue: 784000, accounts: 220, color: "#10B981" },
-  { name: "Semi-Commercial", value: 4779, revenue: 298000, accounts: 860, color: "#F59E0B" },
+  { name: "Government", value: 11200, revenue: 784000, accounts: 220, color: "#6366F1" },
+  { name: "Semi-Commercial", value: 4779, revenue: 298000, accounts: 860, color: "#8B5CF6" },
 ];
 
 const DEFAULT_TOP_ACCOUNTS: TopAccountItem[] = [
@@ -751,6 +780,18 @@ const DEFAULT_RESERVOIRS: DistributionReservoirItem[] = [
   },
 ];
 
+const DEFAULT_ALERTS: OperationalAlertItem[] = [
+  { id: 1, severity: 'critical', title: 'Zone 2 NRW exceeds 26.8% — Isolation Forest Confirmed', detail: 'Detected physical loss gap of 13,683 m³. High loss volume correlates with pressure drop along transmission mains.', zone: 'Zone 2', timestamp: 'Live SCADA · 08:42', algorithm: 'Isolation Forest', category: 'nrw', status: 'active', metricValue: 26.8, threshold: 20 },
+  { id: 2, severity: 'critical', title: 'Zone 1 NRW outlier at 24.2% (6,258 m³ loss)', detail: 'Exceeds LWUA 20% regulatory threshold by 4.2%. Recommend active acoustic leak detection sweep.', zone: 'Zone 1', timestamp: 'Live Telemetry · 09:15', algorithm: 'Threshold Monitor', category: 'nrw', status: 'active', metricValue: 24.2, threshold: 20 },
+  { id: 3, severity: 'warning', title: 'Zone 15 anomalous night-flow — min flow elevated (NRW 22.3%)', detail: 'Minimum Night Flow (MNF) analysis indicates possible hidden distribution main burst or commercial bypass.', zone: 'Zone 15', timestamp: 'Night Telemetry · 02:14', algorithm: 'K-Means Clustering', category: 'nrw', status: 'active', metricValue: 22.3, threshold: 20 },
+  { id: 4, severity: 'warning', title: 'Zone 20 3-month upward loss trajectory detected (20.4%)', detail: 'Quarterly sequential drift detected by SARIMA residuals. Likely aging customer meters or service line pinholes.', zone: 'Zone 20', timestamp: 'Batch Model · 10:22', algorithm: 'SARIMA Residuals', category: 'nrw', status: 'active', metricValue: 20.4, threshold: 20 },
+  { id: 5, severity: 'critical', title: 'Dry Season Surface Spring Deficit — Forecasted 74,467 m³ Gap (Feb–Apr 2026)', detail: 'Multivariate LSTM predicts seasonal spring discharge drop to 30% nominal yield while ambient temperatures surge to 34°C. Early rationing protocol advised.', zone: 'Zone 01 & Zone 15', timestamp: 'Forecasting Cycle · 14:18', algorithm: 'Multivariate LSTM', category: 'shortage', status: 'active' },
+  { id: 6, severity: 'warning', title: 'Upland Mountain Sector Buffer Depletion Warning (Zone 17 & Zone 20)', detail: 'Break-pressure storage tank (RES-03) drawdown buffer forecasted below 6 hours during peak afternoon consumption.', zone: 'Zone 17, 20', timestamp: 'Hydraulic Model · 11:30', algorithm: 'Prophet Additive', category: 'shortage', status: 'active' },
+  { id: 7, severity: 'warning', title: 'Karangahan (PMP-02) high duty cycle — 677 operating hours logged', detail: 'Heavy duty run hours (22.6 hrs/day average). Pre-emptive impeller vibration inspection and oil change recommended.', zone: 'PMP-02 Asset', timestamp: 'IoT Diagnostic · 16:44', algorithm: 'IoT SCADA Telemetry', category: 'pump', status: 'active' },
+  { id: 8, severity: 'info', title: 'PMP-06 & PMP-05 Peak Tariff Shifting Opportunity (₱246,000/mo savings)', detail: 'MILP optimizer recommends shifting evening peak block (18:00–22:00 @ ₱11.80/kWh) runtimes into night off-peak tariff window (22:00–06:00 @ ₱6.20/kWh).', zone: 'All Pumping Assets', timestamp: 'MILP Dispatch · 06:00', algorithm: 'MILP Solver', category: 'pump', status: 'active' },
+  { id: 9, severity: 'info', title: 'LWUA Regulatory Audit Status: System NRW at 17.3% (Below 20.0% Ceiling)', detail: 'Total system production of 378,557 m³ reconciled with 304,674 m³ billed volume. Compliance maintained.', zone: 'TCWD Network', timestamp: 'Audit Cycle · 09:00', algorithm: 'LWUA Compliance Rule', category: 'info', status: 'active' },
+];
+
 export interface DashboardContextValue {
   kpi: DashboardKPIItem;
   zones: ZoneItem[];
@@ -762,9 +803,11 @@ export interface DashboardContextValue {
   monthlyNrw: MonthlyNrwItem[];
   heatmapData: HeatmapItem[];
   heatmapMonths: string[];
+  heatmapByClass?: Record<string, HeatmapItem[]>;
   predictive: PredictiveAnalyticsPayload;
   prescriptive: PrescriptiveOptimizationPayload;
   reservoirs: DistributionReservoirItem[];
+  alerts: OperationalAlertItem[];
   isLive: boolean;
   loading: boolean;
   error: string | null;
@@ -787,9 +830,11 @@ const DEFAULT_DASHBOARD_FALLBACK: DashboardContextValue = {
   monthlyNrw: [],
   heatmapData: [],
   heatmapMonths: DEFAULT_HEATMAP_MONTHS,
+  heatmapByClass: {},
   predictive: DEFAULT_PREDICTIVE,
   prescriptive: DEFAULT_PRESCRIPTIVE,
   reservoirs: DEFAULT_RESERVOIRS,
+  alerts: DEFAULT_ALERTS,
   isLive: false,
   loading: false,
   error: null,
@@ -813,9 +858,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [monthlyNrw, setMonthlyNrw] = useState<MonthlyNrwItem[]>([]);
   const [heatmapMonths, setHeatmapMonths] = useState<string[]>(DEFAULT_HEATMAP_MONTHS);
   const [heatmapData, setHeatmapData] = useState<HeatmapItem[]>([]);
+  const [heatmapByClass, setHeatmapByClass] = useState<Record<string, HeatmapItem[]>>({});
   const [predictive, setPredictive] = useState<PredictiveAnalyticsPayload>(DEFAULT_PREDICTIVE);
   const [prescriptive, setPrescriptive] = useState<PrescriptiveOptimizationPayload>(DEFAULT_PRESCRIPTIVE);
   const [reservoirs, setReservoirs] = useState<DistributionReservoirItem[]>(DEFAULT_RESERVOIRS);
+  const [alerts, setAlerts] = useState<OperationalAlertItem[]>(DEFAULT_ALERTS);
 
   const [aiRecommendations, setAiRecommendations] = useState<AIRecommendation[]>(DEFAULT_AI_RECOMMENDATIONS);
   const [aiProvider, setAiProvider] = useState<string>('AquaStat AI Engine');
@@ -848,9 +895,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
         if (data.predictive) setPredictive(data.predictive);
         if (data.prescriptive) setPrescriptive(data.prescriptive);
         if (data.reservoirs && data.reservoirs.length > 0) setReservoirs(data.reservoirs);
+        if (data.alerts && data.alerts.length > 0) setAlerts(data.alerts);
         if (data.heatmap) {
           if (data.heatmap.months && data.heatmap.months.length > 0) setHeatmapMonths(data.heatmap.months);
           if (data.heatmap.data && data.heatmap.data.length > 0) setHeatmapData(data.heatmap.data);
+          if (data.heatmap.byClass) setHeatmapByClass(data.heatmap.byClass);
         }
         setIsLive(true);
         setLastUpdated(new Date());
@@ -925,9 +974,11 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
     monthlyNrw,
     heatmapData: effectiveHeatmapData,
     heatmapMonths,
+    heatmapByClass,
     predictive,
     prescriptive,
     reservoirs,
+    alerts,
     isLive,
     loading,
     error,

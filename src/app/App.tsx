@@ -89,12 +89,12 @@ function AppContent() {
       const saved = localStorage.getItem("aquastat_user_session")
       if (saved) {
         const parsed = JSON.parse(saved)
-        if (parsed?.name === "Noel Bien") return parsed
+        if (parsed?.name === "Engr. Noel Bien" && parsed?.role === "General Manager") return parsed
       }
     } catch {
       // ignore
     }
-    // Default Admin: Noel Bien
+    // Default General Manager: Engr. Noel Bien
     try {
       localStorage.setItem("aquastat_user_session", JSON.stringify(MANAGEMENT_ACCOUNTS[0]))
     } catch {}
@@ -111,6 +111,15 @@ function AppContent() {
   const [isProfileOpen, setIsProfileOpen] = useState(false)
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false)
   const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false)
+
+  useEffect(() => {
+    if (currentUser?.name !== "Engr. Noel Bien" || currentUser?.role !== "General Manager") {
+      setCurrentUser(MANAGEMENT_ACCOUNTS[0])
+      try {
+        localStorage.setItem("aquastat_user_session", JSON.stringify(MANAGEMENT_ACCOUNTS[0]))
+      } catch {}
+    }
+  }, [currentUser])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

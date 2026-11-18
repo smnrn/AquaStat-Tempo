@@ -19,6 +19,24 @@ interface PrintableReportProps {
   notes: string
   signatory: string
   designation: string
+  aiSummary?: {
+    title: string
+    p1: React.ReactNode
+    p2: React.ReactNode
+    p3: React.ReactNode
+  }
+  scopedMetrics?: {
+    totalProduced: number
+    totalBilled: number
+    scopedNrwPct: number
+    totalLossVolume: number
+    scopedFinancialLoss: number
+    monthlySavings: number
+    periodLabel: string
+    scopeLabel?: string
+    scopedAccounts?: number
+    targetZones?: any[]
+  }
 }
 
 export function TCWDPrintableReportModal({
@@ -30,7 +48,9 @@ export function TCWDPrintableReportModal({
   zonesScope,
   notes,
   signatory,
-  designation
+  designation,
+  aiSummary,
+  scopedMetrics
 }: PrintableReportProps) {
   const printContentRef = useRef<HTMLDivElement>(null)
   const [activeNotes, setActiveNotes] = useState(notes)
@@ -172,21 +192,45 @@ export function TCWDPrintableReportModal({
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Report Subject / Title</p>
                 <p className="font-bold text-slate-900 text-sm mt-0.5">
-                  {reportType === "demand" ? "Comprehensive Water Demand Forecast & Dry Season Assessment" :
-                   reportType === "nrw" ? "System-Wide Non-Revenue Water (NRW) Audit & DMA Leakage Assessment" :
-                   reportType === "monthly" ? "Monthly Operations Summary & Pumping Dispatch Energy Audit" :
-                   "Consolidated Decision Support & Regulatory Audit Summary"}
+                  {aiSummary?.title || (
+                    reportType === "demand" ? "Comprehensive Water Demand Forecast & Dry Season Assessment" :
+                    reportType === "nrw" ? "System-Wide Non-Revenue Water (NRW) Audit & DMA Leakage Assessment" :
+                    reportType === "monthly" ? "Monthly Operations Summary & Pumping Dispatch Energy Audit" :
+                    "Consolidated Decision Support & Regulatory Audit Summary"
+                  )}
                 </p>
                 <p className="text-[11px] text-slate-500 mt-0.5">
                   Targeting Local Water Utilities Administration (LWUA) Standard Compliance
                 </p>
               </div>
               <div className="text-right font-mono text-[11px] text-slate-600 space-y-0.5">
-                <p><strong>Reporting Period:</strong> {startDate} to {endDate}</p>
-                <p><strong>Geographic Scope:</strong> {zonesScope === "all" ? "All 21 Service Zones" : zonesScope.toUpperCase()}</p>
+                <p><strong>Reporting Period:</strong> {scopedMetrics?.periodLabel || `${startDate} to ${endDate}`}</p>
+                <p><strong>Geographic Scope:</strong> {scopedMetrics?.scopeLabel || (zonesScope === "all" ? "All 21 Service Zones" : zonesScope.toUpperCase())}</p>
                 <p><strong>Date & Time Generated:</strong> {currentDateStr} · {currentTimeStr} PHT</p>
               </div>
             </div>
+
+            {/* AI EXECUTIVE SUMMARY & PRESCRIPTIVE DIRECTIVES */}
+            {aiSummary && (
+              <div className="border border-blue-200 bg-blue-50/20 p-5 rounded-lg space-y-3 text-xs leading-relaxed">
+                <div className="flex items-center justify-between border-b border-blue-100 pb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold bg-[#0038A8] text-white">
+                      🤖 AI GENERATED EXECUTIVE SUMMARY
+                    </span>
+                    <span className="font-bold text-slate-900 text-xs">{aiSummary.title}</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    Decision Support System v2.4.1 · Active Telemetry Validated
+                  </span>
+                </div>
+                <div className="space-y-2.5 text-slate-800">
+                  {aiSummary.p1}
+                  {aiSummary.p2}
+                  {aiSummary.p3}
+                </div>
+              </div>
+            )}
 
             {/* 3. EXECUTIVE AUDIT & WATER BALANCE SUMMARY */}
             <div className="space-y-3">
@@ -198,22 +242,32 @@ export function TCWDPrintableReportModal({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="border border-slate-200 p-3 rounded-lg bg-white">
                   <p className="text-[10px] font-semibold text-slate-500 uppercase">System Input Volume (SIV)</p>
-                  <p className="text-base font-bold font-mono text-slate-900 mt-1">269,094 m³</p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">From 4 deep wells + 2 springs</p>
+                  <p className="text-base font-bold font-mono text-slate-900 mt-1">
+                    {scopedMetrics?.totalProduced ? `${scopedMetrics.totalProduced.toLocaleString()} m³` : "269,094 m³"}
+                  </p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">Bulk Treated Extraction</p>
                 </div>
                 <div className="border border-slate-200 p-3 rounded-lg bg-white">
                   <p className="text-[10px] font-semibold text-slate-500 uppercase">Billed Authorised Volume</p>
-                  <p className="text-base font-bold font-mono text-[#0038A8] mt-1">193,748 m³</p>
-                  <p className="text-[10px] text-slate-500 mt-0.5">26,720 metered accounts</p>
+                  <p className="text-base font-bold font-mono text-[#0038A8] mt-1">
+                    {scopedMetrics?.totalBilled ? `${scopedMetrics.totalBilled.toLocaleString()} m³` : "193,748 m³"}
+                  </p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">{(scopedMetrics?.scopedAccounts ?? 26720).toLocaleString()} metered accounts</p>
                 </div>
                 <div className="border border-red-200 p-3 rounded-lg bg-red-50/30">
                   <p className="text-[10px] font-semibold text-red-700 uppercase">System Non-Revenue Water</p>
-                  <p className="text-base font-bold font-mono text-red-600 mt-1">28.0% (75,346 m³)</p>
-                  <p className="text-[10px] text-red-600 font-medium mt-0.5">+8.0% over 20% LWUA cap</p>
+                  <p className="text-base font-bold font-mono text-red-600 mt-1">
+                    {scopedMetrics?.scopedNrwPct ? `${scopedMetrics.scopedNrwPct.toFixed(1)}% (${(scopedMetrics.totalLossVolume || 0).toLocaleString()} m³)` : "28.0% (75,346 m³)"}
+                  </p>
+                  <p className="text-[10px] text-red-600 font-medium mt-0.5">
+                    {scopedMetrics ? (scopedMetrics.scopedNrwPct <= 20 ? "Compliant with LWUA ≤20% cap" : `+${(scopedMetrics.scopedNrwPct - 20).toFixed(1)}% over 20% LWUA cap`) : "+8.0% over 20% LWUA cap"}
+                  </p>
                 </div>
                 <div className="border border-emerald-200 p-3 rounded-lg bg-emerald-50/30">
                   <p className="text-[10px] font-semibold text-emerald-700 uppercase">LP Power Cost Savings</p>
-                  <p className="text-base font-bold font-mono text-emerald-700 mt-1">₱84,350 / mo</p>
+                  <p className="text-base font-bold font-mono text-emerald-700 mt-1">
+                    ₱{(scopedMetrics?.monthlySavings ?? 65370).toLocaleString()} / mo
+                  </p>
                   <p className="text-[10px] text-emerald-600 mt-0.5">Via Off-Peak TOU tariff shifting</p>
                 </div>
               </div>
@@ -233,35 +287,49 @@ export function TCWDPrintableReportModal({
                   <tbody className="divide-y divide-slate-100 font-mono text-[10px]">
                     <tr>
                       <td rowSpan={2} className="py-2.5 px-3 font-bold text-slate-900 border-r border-slate-200 align-top bg-slate-50/50">
-                        269,094 m³
+                        {scopedMetrics?.totalProduced ? `${scopedMetrics.totalProduced.toLocaleString()} m³` : "269,094 m³"}
                         <span className="block text-[9px] font-normal text-slate-500">100% Bulk Treated Extraction</span>
                       </td>
                       <td className="py-2 px-3 text-slate-800 font-sans">
                         <span className="font-bold text-[#0038A8]">Authorised Consumption</span> (Billed Metered &amp; Unbilled)
                       </td>
-                      <td className="py-2 px-2 text-right font-bold text-[#0038A8]">193,748 m³</td>
-                      <td className="py-2 px-2 text-right font-bold text-[#0038A8]">72.0%</td>
-                      <td className="py-2 px-3 text-right text-emerald-700 font-bold">₱5,184,230 (Billed)</td>
+                      <td className="py-2 px-2 text-right font-bold text-[#0038A8]">
+                        {scopedMetrics?.totalBilled ? `${scopedMetrics.totalBilled.toLocaleString()} m³` : "193,748 m³"}
+                      </td>
+                      <td className="py-2 px-2 text-right font-bold text-[#0038A8]">
+                        {scopedMetrics ? `${(100 - scopedMetrics.scopedNrwPct).toFixed(1)}%` : "72.0%"}
+                      </td>
+                      <td className="py-2 px-3 text-right text-emerald-700 font-bold">
+                        ₱{scopedMetrics ? Math.round(scopedMetrics.totalBilled * 33.18).toLocaleString() : "5,184,230"} (Billed)
+                      </td>
                     </tr>
                     <tr>
                       <td className="py-2 px-3 text-slate-800 font-sans">
                         <span className="font-bold text-red-600">Non-Revenue Water (NRW)</span>
-                        <span className="block text-[9px] text-slate-500">Physical Losses (52,746 m³) + Commercial Losses (18,480 m³) + Unbilled (4,120 m³)</span>
+                        <span className="block text-[9px] text-slate-500">Physical &amp; Commercial Distribution Losses</span>
                       </td>
-                      <td className="py-2 px-2 text-right font-bold text-red-600">75,346 m³</td>
-                      <td className="py-2 px-2 text-right font-bold text-red-600">28.0%</td>
-                      <td className="py-2 px-3 text-right text-red-600 font-bold">-₱1,420,000 / mo</td>
+                      <td className="py-2 px-2 text-right font-bold text-red-600">
+                        {scopedMetrics?.totalLossVolume ? `${scopedMetrics.totalLossVolume.toLocaleString()} m³` : "75,346 m³"}
+                      </td>
+                      <td className="py-2 px-2 text-right font-bold text-red-600">
+                        {scopedMetrics ? `${scopedMetrics.scopedNrwPct.toFixed(1)}%` : "28.0%"}
+                      </td>
+                      <td className="py-2 px-3 text-right text-red-600 font-bold">
+                        -₱{(scopedMetrics?.scopedFinancialLoss ?? 1420000).toLocaleString()}
+                      </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
             </div>
 
-            {/* 4. TABLE OF 21 SERVICE ZONES (100% Privacy Protected: Strictly Zones & DMAs) */}
+            {/* 4. TABLE OF SERVICE ZONES (100% Privacy Protected: Strictly Zones & DMAs) */}
             <div className="space-y-3">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2 border-b border-slate-200 pb-1.5">
                 <MapPin size={14} className="text-[#0038A8]" />
-                II. TCWD Service Zone-by-Zone Production &amp; Water Loss Ledger (21 DMAs)
+                {scopedMetrics?.targetZones && scopedMetrics.targetZones.length < 21
+                  ? `II. Production & Water Loss Ledger (${scopedMetrics.scopeLabel || `${scopedMetrics.targetZones.length} DMAs`})`
+                  : "II. TCWD Service Zone-by-Zone Production & Water Loss Ledger (21 DMAs)"}
               </h2>
 
               <div className="border border-slate-200 rounded-lg overflow-hidden text-[11px]">
@@ -278,7 +346,7 @@ export function TCWDPrintableReportModal({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-mono">
-                    {ZONES.map(z => {
+                    {(scopedMetrics?.targetZones && scopedMetrics.targetZones.length > 0 ? scopedMetrics.targetZones : ZONES).map(z => {
                       const isCrit = z.nrw >= 20.0
                       return (
                         <tr key={z.id} className="hover:bg-slate-50/50">
@@ -409,7 +477,7 @@ export function TCWDPrintableReportModal({
                     <p className="text-[10px] text-slate-500 uppercase tracking-wider font-bold">Approved for Board Action &amp; LWUA Submission:</p>
                   </div>
                   <div className="border-t border-slate-900 pt-2">
-                    <p className="font-bold text-slate-900 text-sm">ENGR. JOSEPH RICHARD G. CATUBAG</p>
+                    <p className="font-bold text-slate-900 text-sm">ENGR. NOEL BIEN</p>
                     <p className="text-slate-500 text-[11px]">General Manager · Tabaco City Water District</p>
                     <p className="text-[9px] font-mono text-slate-400 mt-0.5">Head of Procuring Entity (HoPE)</p>
                   </div>

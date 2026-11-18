@@ -4,6 +4,7 @@ import { ImageWithFallback } from "@/app/components/ui/ImageWithFallback"
 import tcwdSeal from "@/imports/image-8.png"
 import { ChevronRight, ChevronLeft, Search, LogOut } from "lucide-react"
 import { NAV_ITEMS } from "@/app/constants/navigation"
+import { useDashboard } from "@/app/context/DashboardContext"
 import type { ScreenId, UserAccount } from "@/app/types"
 
 export function Sidebar({ current, onNavigate, collapsed, onToggle, onOpenSearch, user, onOpenProfile, onInitiateLogout }: {
@@ -16,6 +17,9 @@ export function Sidebar({ current, onNavigate, collapsed, onToggle, onOpenSearch
   onOpenProfile: () => void
   onInitiateLogout: () => void
 }) {
+  const { alerts } = useDashboard()
+  const liveAlertCount = alerts && alerts.length > 0 ? alerts.length : 9
+
   return (
     <motion.aside
       animate={{ width: collapsed ? 72 : 260 }}
@@ -84,6 +88,7 @@ export function Sidebar({ current, onNavigate, collapsed, onToggle, onOpenSearch
         {NAV_ITEMS.map(item => {
           const Icon = item.icon
           const active = current === item.id
+          const badgeCount = item.id === "alerts" ? liveAlertCount : item.badge
           return (
             <button key={item.id} onClick={() => onNavigate(item.id)}
               className={`w-full flex items-center gap-3 pl-4 pr-3 py-2.5 rounded-xl text-left transition-colors relative group ${
@@ -106,13 +111,13 @@ export function Sidebar({ current, onNavigate, collapsed, onToggle, onOpenSearch
                   {item.sublabel && <p className={`text-[10px] mt-0.5 ${active ? "text-blue-200/70" : "text-slate-600 group-hover:text-slate-400"}`}>{item.sublabel}</p>}
                 </div>
               )}
-              {item.badge && !collapsed && (
+              {Boolean(badgeCount) && !collapsed && (
                 <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
                   className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${active ? "bg-white/20 text-white" : "bg-[#D32F2F] text-white"}`}>
-                  {item.badge}
+                  {badgeCount}
                 </motion.span>
               )}
-              {item.badge && collapsed && (
+              {Boolean(badgeCount) && collapsed && (
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D32F2F]" />
               )}
             </button>

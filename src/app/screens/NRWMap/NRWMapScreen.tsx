@@ -142,7 +142,7 @@ export function NRWScreen() {
   const [selectedNRWZone, setSelectedNRWZone] = useState<number | null>(null)
   const [mapView, setMapView] = useState<"honeycomb" | "grid">("honeycomb")
   const [pyramidOrder, setPyramidOrder] = useState<"risk" | "numeric">("risk")
-  const sortedByNRW = [...ZONES].sort((a, b) => b.nrw - a.nrw)
+  const sortedByNRW = useMemo(() => [...ZONES].sort((a, b) => b.nrw - a.nrw), [ZONES])
 
   const nrwColor = (nrw: number) => {
     if (nrw >= 20.0) return { bg: "#FEF2F2", border: "#FECACA", text: "#DC2626", fill: "#EF4444" }
@@ -152,32 +152,34 @@ export function NRWScreen() {
 
   // ── Honeycomb Hexagonal Cartogram Pyramid Layout (1+2+3+4+5+6 = 21 DMAs) ──
   // Mathematical Property: 21 is triangular number T_6 = (6*7)/2 = 21.
-  // Adviser Requirement: Equilateral hexagonal pyramid where the Critical Red zones
-  // (Zone 1, Zone 2, Zone 15, Zone 20) dominate the upper apex, cascading down through
-  // Warning Amber mid-tiers to Healthy Compliant Green zones forming the broad base.
+  // Dynamic Percentage-Based Ranking: The zone with the highest NRW% (Zone 2)
+  // occupies the apex (row 0), cascading strictly by percentage down to the compliant base.
   const PYRAMID_TIERS = useMemo(() => {
     if (pyramidOrder === "risk") {
-      // 6-row Risk Tier Pyramid (1+2+3+4+5+6 = 21 zones)
+      // 6-row Risk Tier Pyramid arranged strictly by NRW percentage descending (1+2+3+4+5+6 = 21 zones)
+      // Apex: Zone with highest NRW% (Zone 2 @ 26.8% / 27.0%)
+      const sortedIds = sortedByNRW.map(z => z.id)
       return [
-        { row: 0, label: "Peak Critical", zones: [1] },                  // #1 Critical Apex: Zone 1 (24.2%)
-        { row: 1, label: "Upper Critical", zones: [2, 15] },             // #2 & #3 Critical: Zone 2 (27.0%), Zone 15 (22.3%)
-        { row: 2, label: "Critical/High Watch", zones: [20, 7, 17] },    // #4 Critical: Zone 20 (20.4%) + High Warning (Zone 7, 17)
-        { row: 3, label: "Moderate Warning", zones: [3, 9, 19, 13] },    // Warning Tier (18.4% - 16.8%)
-        { row: 4, label: "Transition Watch", zones: [5, 11, 4, 16, 21] },// Low Warning (16.2%, 15.4%) + Compliant (14.8%, 14.6%, 13.8%)
-        { row: 5, label: "Healthy Compliant Base", zones: [14, 6, 18, 8, 10, 12] } // Strongest baseline (<13.5% down to 9.8%)
+        { row: 0, label: "Peak Critical", zones: sortedIds.slice(0, 1) },                  // Apex: #1 Highest NRW (Zone 2)
+        { row: 1, label: "Upper Critical", zones: sortedIds.slice(1, 3) },                 // #2 & #3 (Zone 1, Zone 15)
+        { row: 2, label: "Critical/High Watch", zones: sortedIds.slice(3, 6) },            // #4-#6 (Zone 20, Zone 7, Zone 17)
+        { row: 3, label: "Moderate Warning", zones: sortedIds.slice(6, 10) },              // #7-#10 (Zone 3, Zone 9, Zone 19, Zone 13)
+        { row: 4, label: "Transition Watch", zones: sortedIds.slice(10, 15) },             // #11-#15 (Zone 5, Zone 11, Zone 4, Zone 16, Zone 21)
+        { row: 5, label: "Healthy Compliant Base", zones: sortedIds.slice(15, 21) }        // #16-#21 Lowest NRW baseline
       ]
     } else {
       // Sequential Numeric Pyramid (Z01 at apex down to Z21 at base)
+      const numericIds = [...ZONES].sort((a, b) => a.id - b.id).map(z => z.id)
       return [
-        { row: 0, label: "Tier 1", zones: [1] },
-        { row: 1, label: "Tier 2", zones: [2, 3] },
-        { row: 2, label: "Tier 3", zones: [4, 5, 6] },
-        { row: 3, label: "Tier 4", zones: [7, 8, 9, 10] },
-        { row: 4, label: "Tier 5", zones: [11, 12, 13, 14, 15] },
-        { row: 5, label: "Tier 6", zones: [16, 17, 18, 19, 20, 21] }
+        { row: 0, label: "Tier 1", zones: numericIds.slice(0, 1) },
+        { row: 1, label: "Tier 2", zones: numericIds.slice(1, 3) },
+        { row: 2, label: "Tier 3", zones: numericIds.slice(3, 6) },
+        { row: 3, label: "Tier 4", zones: numericIds.slice(6, 10) },
+        { row: 4, label: "Tier 5", zones: numericIds.slice(10, 15) },
+        { row: 5, label: "Tier 6", zones: numericIds.slice(15, 21) }
       ]
     }
-  }, [pyramidOrder])
+  }, [pyramidOrder, sortedByNRW, ZONES])
 
   const R_HEX = 41
   const W_HEX = Math.sqrt(3) * R_HEX  // ~71.01px
@@ -263,7 +265,7 @@ export function NRWScreen() {
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {mapView === "honeycomb"
-                  ? "Topological 6-tier hierarchical risk pyramid (1+2+3+4+5+6 = 21 DMAs). Critical apex cascades to compliant base (§1.3.2)"
+                  ? "Topological 6-tier hierarchical risk pyramid (1+2+3+4+5+6 = 21 DMAs). Peak Zone 02 (highest NRW%) cascades strictly down to compliant base"
                   : "Cartesian 5-column service zone matrix display"}
               </p>
             </div>
@@ -280,7 +282,7 @@ export function NRWScreen() {
                         ? "bg-white text-red-700 shadow-xs border border-red-200"
                         : "text-slate-500 hover:text-slate-800"
                     }`}
-                    title="Risk Severity Pyramid: Critical Red Zones (Zone 1, 2, 15, 20) crowned at upper peak"
+                    title="Risk Severity Pyramid: Highest NRW% at apex (Zone 02), cascading strictly by percentage"
                   >
                     <span>🔺 Risk Pyramid</span>
                   </button>
@@ -521,7 +523,7 @@ export function NRWScreen() {
                 </span>
                 <span className="font-medium text-slate-500">
                   {pyramidOrder === "risk"
-                    ? "🔺 Risk Apex: Critical Red Zones (Zone 1, 2, 15, 20) crowned at upper peak"
+                    ? "🔺 Risk Apex: Peak Zone 02 crowned at upper peak · Ranked strictly by NRW %"
                     : "🔢 Sequential Order: Zone 1 at peak down to Zone 21 at base"}
                 </span>
               </div>
