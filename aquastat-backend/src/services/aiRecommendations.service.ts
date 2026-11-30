@@ -5,7 +5,14 @@
  * using Google Gemini / Generative AI with a resilient expert heuristic fallback.
  */
 
-import { GoogleGenerativeAI } from '@google/generative-ai';
+// Resilient optional import for @google/generative-ai
+let GoogleGenerativeAIClass: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  GoogleGenerativeAIClass = require('@google/generative-ai').GoogleGenerativeAI;
+} catch {
+  // Gracefully fall back to expert heuristics if package not installed
+}
 import { logger } from '../utils/logger';
 import {
   getDashboardKPI,
@@ -98,10 +105,10 @@ export async function generateAiRecommendations(forceRefresh = false): Promise<A
   // 2. Check for AI API Key in process.env
   const apiKey = process.env['AI_API_KEY'] || process.env['GEMINI_API_KEY'] || process.env['GOOGLE_API_KEY'];
 
-  if (apiKey && apiKey.trim() !== '' && apiKey !== 'your_api_key_here') {
+  if (GoogleGenerativeAIClass && apiKey && apiKey.trim() !== '' && apiKey !== 'your_api_key_here') {
     try {
       logger.info('[AiService] Invoking Google Gemini LLM with real-time hydraulic prompt...');
-      const genAI = new GoogleGenerativeAI(apiKey);
+      const genAI = new GoogleGenerativeAIClass(apiKey);
       const model = genAI.getGenerativeModel({
         model: 'gemini-1.5-flash',
         generationConfig: {
