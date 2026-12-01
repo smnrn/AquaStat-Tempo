@@ -5,8 +5,8 @@
  * using Google Gemini / Generative AI with a resilient expert heuristic fallback.
  */
 
-// Resilient optional import for @google/generative-ai
-let GoogleGenerativeAIClass: any = null;
+  // Resilient optional import for @google/generative-ai
+  let GoogleGenerativeAIClass: any = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   GoogleGenerativeAIClass = require('@google/generative-ai').GoogleGenerativeAI;
@@ -74,8 +74,8 @@ export async function generateAiRecommendations(forceRefresh = false): Promise<A
   // Calculate weighted or average system NRW
   const totalZoneLoss = zones.reduce((acc, z) => acc + (z.consumption * z.nrw / 100), 0);
   const totalZoneCons = zones.reduce((acc, z) => acc + z.consumption, 0);
-  const systemNrwPct = totalZoneCons > 0 
-    ? Math.round((totalZoneLoss / totalZoneCons) * 1000) / 10 
+  const systemNrwPct = totalZoneCons > 0
+    ? Math.round((totalZoneLoss / totalZoneCons) * 1000) / 10
     : 16.8;
 
   // Identify Top 3 critical NRW hotspots

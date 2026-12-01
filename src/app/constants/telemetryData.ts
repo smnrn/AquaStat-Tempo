@@ -28,15 +28,15 @@ export interface TelemetrySummary {
 }
 
 export const TELEMETRY_SUMMARY: TelemetrySummary = {
-  overallConfidence: 96.3,
+  overallConfidence: 96.2,
   liveNodes: 18,
   imputedNodes: 2,
   offlineNodes: 1,
   lastHeartbeat: "34 seconds ago",
   packetsReceived: 29840,
   packetsExpected: 30996,
-  packetSuccessRate: 96.3,
-  imputationRate: 3.7
+  packetSuccessRate: 96.2,
+  imputationRate: 3.8
 }
 
 // 24-hour simulation pattern generator helper

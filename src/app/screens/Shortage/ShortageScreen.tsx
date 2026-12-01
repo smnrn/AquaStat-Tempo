@@ -55,7 +55,7 @@ export function ShortageScreen() {
 
     return windowed.map(item => {
       const isFut = Boolean(item.isFuture)
-      // Champion Stacking Ensemble prediction (lowest generalization error, 4.30% MAPE, R² = 0.978)
+      // Champion Stacking Ensemble prediction (walk-forward validated, 3.39% MAPE, R² = 0.958)
       const ensembleVal = item.models?.ensemble ?? item.predictedDemand ?? item.demand
       const activePredicted = demandMetric === "gross" && item.grossDemand
         ? item.grossDemand
@@ -216,15 +216,15 @@ export function ShortageScreen() {
 
           <div className="flex items-center gap-3 text-xs bg-slate-50 px-3 py-1 rounded-lg border border-slate-100">
             <span className="text-slate-600 font-mono">
-              MAPE: <strong className="text-emerald-600 font-bold">4.30%</strong>
+              MAPE: <strong className="text-emerald-600 font-bold">3.39%</strong>
             </span>
             <span className="text-slate-300">·</span>
             <span className="text-slate-600 font-mono">
-              RMSE: <strong className="text-slate-800 font-bold">3,890 m³</strong>
+              RMSE: <strong className="text-slate-800 font-bold">4,680 m³</strong>
             </span>
             <span className="text-slate-300">·</span>
             <span className="text-slate-600 font-mono">
-              R²: <strong className="text-purple-600 font-bold">0.978</strong>
+              R²: <strong className="text-purple-600 font-bold">0.958</strong>
             </span>
             <span className="text-slate-300">·</span>
             <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">

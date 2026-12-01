@@ -49,7 +49,7 @@ const MODEL_SPECS: Record<string, MLModelSpec> = {
   "SARIMA": {
     name: "Seasonal AutoRegressive Integrated Moving Average with Exogenous Regressors (SARIMAX)",
     framework: "Statsmodels 0.14 (Python Time Series Ecosystem)",
-    championStatus: "Parametric Benchmark Model (3.82% MAPE)",
+    championStatus: "Parametric Benchmark Model (5.12% MAPE)",
     isChampion: false,
     architecture: "SARIMAX(1, 1, 1) x (1, 1, 1)_12 with External Weather Regressors",
     hyperparameters: {
@@ -71,7 +71,7 @@ const MODEL_SPECS: Record<string, MLModelSpec> = {
   "Meta Prophet": {
     name: "Meta Prophet (Additive & Multiplicative Decomposable Model)",
     framework: "Prophet 1.1.5 (Core Python)",
-    championStatus: "Secondary Baseline (4.15% MAPE)",
+    championStatus: "Secondary Baseline (5.84% MAPE)",
     isChampion: false,
     architecture: "Decomposable Generalized Additive Model: y(t) = g(t) + s(t) + h(t) + ε_t",
     hyperparameters: {
@@ -92,13 +92,13 @@ const MODEL_SPECS: Record<string, MLModelSpec> = {
   "XGBoost Regressor": {
     name: "Extreme Gradient Boosted Decision Trees (XGBoost)",
     framework: "XGBoost 2.0 (DMatrix High-Performance)",
-    championStatus: "Tabular Machine Learning Model (3.64% MAPE)",
+    championStatus: "Tabular Machine Learning Model (3.86% MAPE)",
     isChampion: false,
-    architecture: "Gradient Boosted Regression Tree Ensemble (200 Depth-Constrained Trees)",
+    architecture: "Gradient Boosted Regression Tree Ensemble (300 Depth-Constrained Trees)",
     hyperparameters: {
-      "n_estimators": "200 decision trees",
-      "max_depth": "6 levels",
-      "learning_rate (eta)": "0.05",
+      "n_estimators": "300 decision trees",
+      "max_depth": "5 levels",
+      "learning_rate (eta)": "0.03",
       "subsample": "0.80 (80% row subsampling per tree)",
       "colsample_bytree": "0.80 (80% feature subsampling per tree)",
       "gamma (min_split_loss)": "0.10",
@@ -115,7 +115,7 @@ const MODEL_SPECS: Record<string, MLModelSpec> = {
   "Ensemble Model": {
     name: "Multi-Model Inverse-Variance Weighted Stacking Ensemble",
     framework: "Scikit-Learn 1.4 / Custom Stacker",
-    championStatus: "Composite Champion-Challenger (3.48% MAPE)",
+    championStatus: "Composite Champion-Challenger (3.39% MAPE)",
     isChampion: false,
     architecture: "Weighted Convex Linear Combination based on Normalized Inverse Testing RMSE",
     hyperparameters: {
@@ -272,7 +272,7 @@ export function MLArchitectureModal({
                       108 monthly aggregate production and billing ledger records (2017–2025) extracted from TCWD legacy billing databases.
                     </p>
                     <div className="text-[10px] font-mono text-slate-400 border-t border-slate-100 pt-1.5">
-                      108 months · 26,720 accounts
+                      108 months · 21,468 profiles (19,702 active)
                     </div>
                   </div>
 
@@ -339,7 +339,7 @@ export function MLArchitectureModal({
                   <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs space-y-1">
                     <p className="font-bold text-slate-800">Q: "Why did Multivariate LSTM beat SARIMA?"</p>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
-                      <strong>A:</strong> SARIMA assumes linear exogenous relationships. When Tabaco City experiences sudden summer temperature spikes (&gt;33°C), water consumption surges non-linearly (+22%) due to domestic cooling and commercial tourism. LSTM recurrent memory cells successfully capture this non-linear saturation curve (3.24% vs. 3.82% MAPE).
+                      <strong>A:</strong> SARIMA assumes linear exogenous relationships. When Tabaco City experiences sudden summer temperature spikes (&gt;33°C), water consumption surges non-linearly (+22%) due to domestic cooling and commercial tourism. LSTM recurrent memory cells successfully capture this non-linear saturation curve (3.24% vs. 5.12% MAPE).
                     </p>
                   </div>
                 </div>

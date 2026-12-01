@@ -40,13 +40,11 @@ const REPORT_PREVIEWS: Record<string, { title: string; body: ReactNode }> = {
     title: "AquaStat DSS · Demand Forecast Report — Tabaco City Water District",
     body: (
       <>
-        Ensemble ML models (SARIMA + LSTM) project total Q4 2025 consumption at{" "}
-        <span className="font-semibold text-[#0038A8]">196,400 m³</span>, a{" "}
-        <span className="font-semibold">+1.4% uplift</span> over Q3 baseline. Peak demand is forecast in{" "}
-        <span className="font-semibold">April 2026</span> (Zone 1: +18% variance, Zone 2: +21% variance).<br /><br />
-        The dry season window (Feb–May 2026) carries a projected supply deficit of{" "}
-        <span className="font-semibold text-red-500">41,800 m³/month</span>. Model MAPE is 3.24% with 94.2% spike-prediction confidence for Zone 1.
-        Immediate trigger-based alerts are recommended for February 2026.
+        Multivariate LSTM &amp; Ensemble forecasting projects April 2026 municipal demand at{" "}
+        <span className="font-semibold text-[#0038A8]">352,114 m³</span> (Ensemble dry-season peak).{" "}
+        Zone 01 carries a <span className="font-semibold">94.2%</span> spike-prediction confidence alert in early 2026.<br /><br />
+        Champion Multivariate LSTM holdout MAPE is <span className="font-semibold text-emerald-600">3.24%</span> (RMSE 4,521 m³, R² 0.962).
+        Immediate trigger-based alerts and nocturnal off-peak reservoir pre-fill are recommended ahead of the Feb–May 2026 dry window.
       </>
     ),
   },
@@ -54,28 +52,25 @@ const REPORT_PREVIEWS: Record<string, { title: string; body: ReactNode }> = {
     title: "AquaStat DSS · NRW Assessment Report — Tabaco City Water District",
     body: (
       <>
-        System-wide Non-Revenue Water stands at <span className="font-semibold text-red-500">28.0%</span>,
-        exceeding the LWUA benchmark of 20% by <span className="font-semibold">8 percentage points</span>.
-        Six zones exceed the critical threshold: Zone 2 (27.0%), Zone 1 (24.2%), Zone 9 (22.1%),
-        Zone 15 (21.8%), Zone 7 (20.9%), and Zone 12 (20.3%).<br /><br />
-        Estimated monthly revenue loss from NRW:{" "}
-        <span className="font-semibold text-red-500">₱1,240,000</span>.
-        Priority pipe rehabilitation in Zones 1 and 2 is projected to recover{" "}
-        <span className="font-semibold text-emerald-600">4.2% NRW within 90 days</span>.
+        System-wide 2025 YTD Non-Revenue Water stands at <span className="font-semibold text-emerald-600">18.57%</span>{" "}
+        (<span className="font-semibold">17.26%</span> Dec 2025 zonal balance), within the 20% LWUA benchmark overall,{" "}
+        while four zones exceed the critical ceiling: Zone 02 (26.80%), Zone 01 (24.20%), Zone 15 (22.30%), and Zone 20 (20.40%).<br /><br />
+        Estimated zonal NRW financial loss across all 21 DMAs (Dec 2025):{" "}
+        <span className="font-semibold text-red-500">₱2,609,581</span> (80,267 m³ unbilled volume).
+        Priority leak sweep and pressure modulation in Zones 01 and 02 address 24.8% of total monthly district NRW.
       </>
     ),
   },
   monthly: {
-    title: "AquaStat DSS · Monthly Operations Summary — September 2025",
+    title: "AquaStat DSS · Monthly Operations Summary — December 2025",
     body: (
       <>
-        September 2025 consumption: <span className="font-semibold text-[#0038A8]">193,748 m³</span> (+1.1% MoM).
-        Total billed revenue: <span className="font-semibold">₱5,184,230</span>. Average revenue per account: ₱194.
-        Pump schedule adherence: <span className="font-semibold text-emerald-600">91.4%</span>.<br /><br />
-        Active service connections: 26,720 across 21 zones.
-        Three pressure alerts logged in Zone 7 (resolved within SLA).
-        No supply disruptions exceeding 4 hours were recorded.
-        LP optimization saved <span className="font-semibold text-emerald-600">₱84,350</span> in pump energy costs.
+        December 2025 billed consumption: <span className="font-semibold text-[#0038A8]">384,777 m³</span> across 21 DMAs.
+        Total billed revenue: <span className="font-semibold">₱12,768,220</span> across 19,702 active billed connections
+        (21,468 customer profiles in warehouse).<br /><br />
+        Prescriptive LP optimization across 8 active pumping stations reduced monthly ALECO power costs from{" "}
+        <span className="font-semibold">₱672,000</span> to <span className="font-semibold">₱606,630</span>, saving{" "}
+        <span className="font-semibold text-emerald-600">₱65,370/month (-9.73%)</span> via 100% peak-window shaving.
       </>
     ),
   },
@@ -83,12 +78,12 @@ const REPORT_PREVIEWS: Record<string, { title: string; body: ReactNode }> = {
     title: "AquaStat DSS · Custom Query Audit Export — Tabaco City Water District",
     body: (
       <>
-        Audit scope: All 21 service zones, Jan–Sep 2025. Records queried:{" "}
-        <span className="font-semibold">217,440 billing transactions</span>, 8,760 hourly meter readings,
-        and 1,247 maintenance work orders.<br /><br />
-        Data integrity check: <span className="font-semibold text-emerald-600">99.8% complete</span> (427 missing meter reads in Zone 11 — flagged for field verification).
-        Export includes raw meter data, NRW reconciliation sheets, and full audit trail
-        suitable for LWUA submission.
+        Audit scope: All 21 service zones, Jan 2017–Dec 2025 (108 billing months). Records queried:{" "}
+        <span className="font-semibold">1,737,649 billing transactions</span>, 919 production logs,
+        and 2,268 zonal NRW records.<br /><br />
+        Data integrity check: <span className="font-semibold text-emerald-600">100% non-null/non-negative volume retention</span>{" "}
+        (13,062 statistical anomalies or 0.75% flagged via <code>is_anomaly</code> for verification).
+        Export includes raw meter data, NRW reconciliation sheets, and full audit trail suitable for LWUA submission.
       </>
     ),
   },

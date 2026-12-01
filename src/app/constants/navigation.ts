@@ -86,6 +86,6 @@ export const SEARCH_REGISTRY: SearchItem[] = [
   { id: "algo-sarima", title: "SARIMA (2,1,1)×(1,1,1)₁₂ Seasonal Demand Model", category: "Algorithm / Model", subtitle: "Monthly cyclical demand forecasting with 95% confidence bounds", screen: "predictive", badge: "Algorithm" },
   { id: "algo-topsis", title: "TOPSIS Multi-Criteria Zone Prioritization", category: "Algorithm / Model", subtitle: "MCDA ranking of NRW sectors based on density, pipe age, and loss", screen: "optimization", badge: "Algorithm" },
   { id: "algo-pulp",   title: "PuLP / COIN-OR CBC Linear Programming Optimizer", category: "Algorithm / Model", subtitle: "Pump duty cycle optimization under Time-of-Use electricity tariffs", screen: "optimization", badge: "Algorithm" },
-  { id: "algo-kmeans", title: "K-Means Customer Clustering & RFM Profiling", category: "Algorithm / Model", subtitle: "Unsupervised segmentation of 26,720 customer profiles (19,702 active billed) into 4 tiers", screen: "descriptive", badge: "Algorithm" },
+  { id: "algo-kmeans", title: "K-Means Customer Clustering & RFM Profiling", category: "Algorithm / Model", subtitle: "Unsupervised segmentation of 21,468 customer profiles (19,702 active billed) into 4 tiers", screen: "descriptive", badge: "Algorithm" },
 ]
 

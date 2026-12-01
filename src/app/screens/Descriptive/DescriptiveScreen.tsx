@@ -38,7 +38,7 @@ const KMEANS_CLUSTERS_DATA = [
     shortName: "Commercial High-Yield",
     badgeColor: "bg-purple-100 text-purple-800 border-purple-200",
     color: "#8B5CF6",
-    accounts: 2244,
+    accounts: 1803,
     shareAccountsPct: 8.4,
     volumeM3PerMo: 318648,
     shareVolumePct: 41.2,
@@ -67,7 +67,7 @@ const KMEANS_CLUSTERS_DATA = [
     shortName: "Residential Backbone",
     badgeColor: "bg-blue-100 text-blue-800 border-blue-200",
     color: "#0038A8",
-    accounts: 17154,
+    accounts: 13782,
     shareAccountsPct: 64.2,
     volumeM3PerMo: 360234,
     shareVolumePct: 46.5,
@@ -96,7 +96,7 @@ const KMEANS_CLUSTERS_DATA = [
     shortName: "Seasonal Peaking Risk",
     badgeColor: "bg-sky-100 text-sky-800 border-sky-200",
     color: "#0284C7",
-    accounts: 4943,
+    accounts: 3972,
     shareAccountsPct: 18.5,
     volumeM3PerMo: 61787,
     shareVolumePct: 8.0,
@@ -125,7 +125,7 @@ const KMEANS_CLUSTERS_DATA = [
     badgeColor: "bg-indigo-100 text-indigo-800 border-indigo-200",
     shortName: "Intervention Priority",
     color: "#4F46E5",
-    accounts: 2378,
+    accounts: 1911,
     shareAccountsPct: 8.9,
     volumeM3PerMo: 33767,
     shareVolumePct: 4.3,
@@ -913,8 +913,8 @@ export function DescriptiveScreen() {
             <span className="text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
               Davies-Bouldin: 0.741
             </span>
-            <span className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full" title="26,720 cumulative accounts profiled in 9-year dataset (19,702 active billed in current billing period)">
-              26,720 Accounts Profiled (19,702 Active Billed)
+            <span className="text-[10px] font-mono font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full" title="21,468 customer profiles warehoused in dim_customer (19,702 active billed in Dec 2025)">
+              21,468 Profiles (19,702 Active Billed)
             </span>
           </div>
         </div>
