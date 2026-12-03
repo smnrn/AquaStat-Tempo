@@ -108,7 +108,7 @@ export function PredictiveScreen() {
             type="button"
             onClick={() => setIsTelemetryModalOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg shadow-2xs transition-all cursor-pointer"
-            title="Inspect Hardware Telemetry Confidence and Sensor Gaps feeding predictive models (§3.4)"
+            title="Inspect Hardware Telemetry Confidence and Sensor Gaps feeding predictive models"
           >
             <Radio size={13} className="text-emerald-600 animate-pulse" />
             <span>Telemetry Input: 96.2% Conf</span>
@@ -118,7 +118,7 @@ export function PredictiveScreen() {
             type="button"
             onClick={() => setIsArchModalOpen(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0038A8] bg-blue-50/90 hover:bg-blue-100 border border-blue-200 rounded-lg shadow-2xs transition-all cursor-pointer group"
-            title="Inspect Machine Learning Pipeline, Offline Training, Hyperparameters & Validation Protocol (§3.3.4)"
+            title="Inspect Machine Learning Pipeline, Offline Training, Hyperparameters & Validation Protocol"
           >
             <Cpu size={14} className="text-[#0038A8] group-hover:rotate-12 transition-transform" />
             <span>ML Architecture & Training</span>
@@ -440,7 +440,7 @@ export function PredictiveScreen() {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-slate-800">
-                Predictive Performance Benchmark Across Candidate Architectures (Table 4.6 &amp; §4.2.4.2)
+                Predictive Performance Benchmark Across Candidate Architectures
               </h3>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0038A8] border border-blue-200">
                 5-Fold TimeSeriesSplit CV
@@ -585,7 +585,7 @@ export function PredictiveScreen() {
           <div className="flex items-center gap-2">
             <CheckCheck size={14} className="text-emerald-600 flex-shrink-0" />
             <span>
-              <strong className="text-slate-800 font-semibold">Empirical Defense Justification (§4.2.4.3):</strong> Multivariate LSTM achieves a <strong>36.7% error reduction</strong> over SARIMA (3.24% vs. 5.12% MAPE) by capturing non-linear meteorological inflection points via gated recurrent memory units.
+              <strong className="text-slate-800 font-semibold">Empirical Defense Justification:</strong> Multivariate LSTM achieves a <strong>36.7% error reduction</strong> over SARIMA (3.24% vs. 5.12% MAPE) by capturing non-linear meteorological inflection points via gated recurrent memory units.
             </span>
           </div>
           <button
@@ -607,7 +607,7 @@ export function PredictiveScreen() {
             <div>
               <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                 <Sun size={15} className="text-amber-500" />
-                SHAP Feature Importance &amp; Meteorological Regressors (Figure 4.6 &amp; §4.2.4.1)
+                SHAP Feature Importance &amp; Meteorological Regressors
               </h3>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 SHAP (SHapley Additive exPlanations) relative feature sensitivity for Tabaco City demand dynamics

@@ -418,7 +418,7 @@ export function TCWDPrintableReportModal({
               <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-2">
                   <FileText size={14} className="text-[#0038A8]" />
-                  IV. Executive Operational Directives &amp; Annotations (§1.3.2 Objective 1)
+                  IV. Executive Operational Directives &amp; Annotations
                 </h2>
                 <button
                   type="button"

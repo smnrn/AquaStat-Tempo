@@ -384,7 +384,7 @@ export function OptimizationScreen() {
               Prescriptive Water Allocation &amp; Pumping Optimization
             </h1>
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#0038A8] border border-blue-200">
-              Objective 5 · §3.3.3
+              PuLP LP Solver
             </span>
           </div>
           <p className="text-sm text-slate-500 mt-0.5">
@@ -463,13 +463,13 @@ export function OptimizationScreen() {
           type="button"
           onClick={() => setShowFormulation(!showFormulation)}
           className="w-full px-4 py-3 bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-between text-left transition-colors cursor-pointer group"
-          title="Click to toggle Mathematical Formulation & Constraints (§3.3.3)"
+          title="Click to toggle Mathematical Formulation & Constraints"
         >
           <div className="flex items-center gap-2.5">
             <Cpu size={16} className="text-cyan-400 group-hover:scale-110 transition-transform flex-shrink-0" />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="text-xs font-bold tracking-wide uppercase text-blue-200">
-                Linear Programming (LP) Mathematical Formulation (§3.3.3)
+                Linear Programming (LP) Mathematical Formulation
               </span>
               <span className="text-[11px] text-slate-400 hidden sm:inline">
                 {showFormulation ? "— Click to collapse" : "— Objective function & constraints (click to view)"}
@@ -660,7 +660,7 @@ export function OptimizationScreen() {
           <div>
             <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
               <Zap size={15} className="text-amber-500" />
-              Time-of-Use (TOU) Electricity Tariff Arbitrage Strategy (§3.3.3)
+              Time-of-Use (TOU) Electricity Tariff Arbitrage Strategy
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               Tariff schedules based on Albay Power &amp; Energy Corp. (APEC) commercial water utility tariff brackets

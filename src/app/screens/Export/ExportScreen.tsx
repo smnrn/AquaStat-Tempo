@@ -816,7 +816,7 @@ ${aiSummary.plainP2}
 ${aiSummary.plainP3}
 
 ----------------------------------------------------------------------
-2. EXECUTIVE ANNOTATIONS & OPERATIONAL DIRECTIVES (§1.3.2 Objective 1)
+2. EXECUTIVE ANNOTATIONS & OPERATIONAL DIRECTIVES
 ----------------------------------------------------------------------
 ${notes.trim() ? notes : "No manual notes or operational caveats entered by the operator."}
 
@@ -875,7 +875,7 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
     })
 
     lines.push("")
-    lines.push(`"--- EXECUTIVE ANNOTATIONS & ACTIONS (§1.3.2 Objective 1) ---"`)
+    lines.push(`"--- EXECUTIVE ANNOTATIONS & ACTIONS ---"`)
     lines.push(`"Notes","${(notes.trim() || "No manual operational caveats entered.").replace(/"/g, '""')}"`)
 
     const csvContent = lines.join("\n")
@@ -938,7 +938,7 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
         <div>
           <h1 className="text-xl font-bold text-slate-900">Export &amp; Report Builder</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Customizable reporting with qualitative operator annotations · LWUA compliance documentation (§1.3.2 Objective 1, §3.6.10)
+            Customizable reporting with qualitative operator annotations · LWUA compliance documentation
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
@@ -1045,7 +1045,7 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
               Executive Annotations &amp; Policy Directives (Manual Input)
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Manuscript §1.3.2 Objective 1 requirement: append qualitative observations, engineering caveats, and board directives to official exports
+              Append qualitative observations, engineering caveats, and board directives to official exports
             </p>
           </div>
           <span className="text-[10px] font-mono text-slate-400 self-end sm:self-auto">

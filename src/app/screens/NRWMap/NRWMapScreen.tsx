@@ -629,7 +629,7 @@ export function NRWScreen() {
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Standardized physical vs. apparent water loss accounting framework for Tabaco City Water District (§1.3.1, §3.6.3)
+              Standardized physical vs. apparent water loss accounting framework for Tabaco City Water District
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

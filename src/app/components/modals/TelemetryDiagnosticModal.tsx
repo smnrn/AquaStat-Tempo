@@ -103,7 +103,7 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Tabaco City Water District · Sensor Telemetry Reliability, Packet Completeness &amp; Graceful Degradation Protocol (§3.4)
+                Tabaco City Water District · Sensor Telemetry Reliability, Packet Completeness &amp; Graceful Degradation Protocol
               </p>
             </div>
           </div>
@@ -193,7 +193,7 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
           <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2 mb-2.5">
               <Info size={14} className="text-[#0038A8]" />
-              TCWD SCADA Telemetry Resilience &amp; Graceful Degradation Protocol (§3.4)
+              TCWD SCADA Telemetry Resilience &amp; Graceful Degradation Protocol
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div className="p-3 rounded-lg border border-emerald-200 bg-emerald-50/60">

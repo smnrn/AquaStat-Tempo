@@ -335,7 +335,7 @@ export const ZONE_TELEMETRY: ZoneTelemetry[] = [
     confidence: 58.5,
     latency: "18.2 h (Sync Overdue)",
     rssi: "N/A (Offline Gateway)",
-    imputationStrategy: "30-Day Historical Baseline Fallback (§3.4 Graceful Degradation)",
+    imputationStrategy: "30-Day Historical Baseline Fallback (Graceful Degradation)",
     batteryStatus: "Optical Transceiver Depleted",
     gapTimeline: makeTimeline("offline_tail"),
     notes: "Field AMR optical reader dropped connection following upland lightning strike. System has safely engaged Graceful Degradation: LP optimization and demand models are using the verified 30-day historical Monday baseline. Field work order #TCWD-WO-8422 dispatched."

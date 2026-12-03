@@ -170,7 +170,7 @@ export function MLArchitectureModal({
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-slate-900">Machine Learning Defense Architecture & Training Pipeline</h2>
                 <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-blue-100 text-[#0038A8] border border-blue-200">
-                  Manuscript §3.3.4
+                  ML Governance
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -198,7 +198,7 @@ export function MLArchitectureModal({
             }`}
           >
             <Layers size={13} />
-            Training vs. Inference Pipeline (§3.3.4.1)
+            Training vs. Inference Pipeline
           </button>
           <button
             onClick={() => setActiveTab("specs")}
@@ -560,7 +560,7 @@ export function MLArchitectureModal({
               <div className="p-5 rounded-xl border border-slate-200 bg-white shadow-xs space-y-4">
                 <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                   <Shield size={16} className="text-[#0038A8]" />
-                  TCWD Automated Retraining & Model Promotion Criteria (§3.3.4.4)
+                  TCWD Automated Retraining & Model Promotion Criteria
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
                   In enterprise water utility operations, models must not remain static. AquaStat enforces an automated 3-tier trigger protocol before retraining and model replacement are permitted:

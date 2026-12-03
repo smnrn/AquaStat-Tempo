@@ -903,7 +903,7 @@ export function DescriptiveScreen() {
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Unsupervised machine learning consumer profiling based on Recency, Frequency, and Monetary (RFM) dimensions (§2.1.7)
+              Unsupervised machine learning consumer profiling based on Recency, Frequency, and Monetary (RFM) dimensions
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1159,7 +1159,7 @@ export function DescriptiveScreen() {
                     <div className="bg-blue-50/70 border border-blue-200/60 rounded-lg p-3 text-[11px] space-y-1.5">
                       <div className="flex items-start gap-1.5 text-blue-900 font-semibold">
                         <Sparkles size={13} className="text-[#0038A8] flex-shrink-0 mt-0.5" />
-                        <span>Prescriptive Utility Policy (§3.6.2):</span>
+                        <span>Prescriptive Utility Policy:</span>
                       </div>
                       <p className="text-blue-800 leading-relaxed pl-4">
                         {selected.prescriptivePolicy}
