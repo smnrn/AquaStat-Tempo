@@ -217,7 +217,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
       {/* KPI row — Clean first design with 3-month comparative baseline and animated moving sparkline */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
-          title="Total Accounts"
+          title="Total Active Accounts"
           value={kpi.totalAccounts.toLocaleString()}
           change={accountsDelta3M}
           changeLabel="vs previous last 3 months"

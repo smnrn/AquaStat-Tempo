@@ -142,11 +142,10 @@ export function PredictiveScreen() {
                 <button
                   key={m}
                   onClick={() => setActiveModel(m)}
-                  className={`text-xs px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                    activeModel === m
+                  className={`text-xs px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${activeModel === m
                       ? "bg-white text-[#0038A8] font-bold shadow-xs border border-slate-200/50"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
-                  }`}
+                    }`}
                 >
                   {isBest && <Sparkles size={11} className="text-amber-500 flex-shrink-0" />}
                   <span>{m}</span>
@@ -166,11 +165,10 @@ export function PredictiveScreen() {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-xs font-bold text-slate-900">{curMetrics.name}</h3>
-              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                curMetrics.isBest
+              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${curMetrics.isBest
                   ? "bg-emerald-100 text-emerald-800 border border-emerald-200"
                   : "bg-slate-100 text-slate-700 border border-slate-200"
-              }`}>
+                }`}>
                 {curMetrics.status}
               </span>
             </div>
@@ -260,9 +258,8 @@ export function PredictiveScreen() {
         <div className="mb-4 flex items-center gap-3 text-xs flex-wrap">
           <button
             onClick={() => toggle("actual")}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all border ${
-              hidden.has("actual") ? "opacity-40 border-slate-200 bg-slate-50" : "border-slate-200 bg-white shadow-2xs"
-            }`}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all border ${hidden.has("actual") ? "opacity-40 border-slate-200 bg-slate-50" : "border-slate-200 bg-white shadow-2xs"
+              }`}
           >
             <span className="w-3.5 h-1 bg-[#0038A8] rounded-full inline-block" />
             <span className={hidden.has("actual") ? "line-through text-slate-400" : "font-semibold text-slate-700"}>
@@ -274,9 +271,8 @@ export function PredictiveScreen() {
             <>
               <button
                 onClick={() => toggle("forecast")}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all border ${
-                  hidden.has("forecast") ? "opacity-40 border-slate-200 bg-slate-50" : "border-blue-200 bg-blue-50/50 shadow-2xs"
-                }`}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all border ${hidden.has("forecast") ? "opacity-40 border-slate-200 bg-slate-50" : "border-blue-200 bg-blue-50/50 shadow-2xs"
+                  }`}
               >
                 <span className="w-3.5 h-0.5 border-t-2 border-dashed border-[#0284C7] inline-block" />
                 <span className={hidden.has("forecast") ? "line-through text-slate-400" : "font-semibold text-[#0284C7]"}>
@@ -286,9 +282,8 @@ export function PredictiveScreen() {
 
               <button
                 onClick={() => toggle("ci")}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all border ${
-                  hidden.has("ci") ? "opacity-40 border-slate-200 bg-slate-50" : "border-slate-200 bg-white shadow-2xs"
-                }`}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-all border ${hidden.has("ci") ? "opacity-40 border-slate-200 bg-slate-50" : "border-slate-200 bg-white shadow-2xs"
+                  }`}
               >
                 <span className="w-3.5 h-2.5 bg-[#0284C7]/15 inline-block rounded border border-[#0284C7]/30" />
                 <span className={hidden.has("ci") ? "line-through text-slate-400" : "text-slate-600"}>
@@ -543,11 +538,10 @@ export function PredictiveScreen() {
                   <tr
                     key={m.id}
                     onClick={() => setActiveModel(m.shortName)}
-                    className={`cursor-pointer transition-colors ${
-                      isSelected
+                    className={`cursor-pointer transition-colors ${isSelected
                         ? "bg-blue-50/70 font-semibold"
                         : "hover:bg-slate-50/70 text-slate-700"
-                    }`}
+                      }`}
                     title={`Click to inspect ${m.name} forecast curve`}
                   >
                     <td className="px-5 py-3">

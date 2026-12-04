@@ -191,44 +191,40 @@ export function MLArchitectureModal({
         <div className="px-6 pt-2.5 border-b border-slate-200 flex items-center gap-2 bg-slate-50/50 flex-shrink-0 overflow-x-auto">
           <button
             onClick={() => setActiveTab("pipeline")}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg transition-all border-b-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              activeTab === "pipeline"
+            className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg transition-all border-b-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${activeTab === "pipeline"
                 ? "border-[#0038A8] text-[#0038A8] bg-white shadow-2xs"
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100/60"
-            }`}
+              }`}
           >
             <Layers size={13} />
             Training vs. Inference Pipeline
           </button>
           <button
             onClick={() => setActiveTab("specs")}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg transition-all border-b-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              activeTab === "specs"
+            className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg transition-all border-b-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${activeTab === "specs"
                 ? "border-[#0038A8] text-[#0038A8] bg-white shadow-2xs"
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100/60"
-            }`}
+              }`}
           >
             <Sliders size={13} />
             Model Hyperparameters & Specifications
           </button>
           <button
             onClick={() => setActiveTab("validation")}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg transition-all border-b-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              activeTab === "validation"
+            className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg transition-all border-b-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${activeTab === "validation"
                 ? "border-[#0038A8] text-[#0038A8] bg-white shadow-2xs"
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100/60"
-            }`}
+              }`}
           >
             <Scale size={13} />
             Cross-Validation & Anti-Leakage Protocol
           </button>
           <button
             onClick={() => setActiveTab("governance")}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg transition-all border-b-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              activeTab === "governance"
+            className={`px-3.5 py-2 text-xs font-semibold rounded-t-lg transition-all border-b-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${activeTab === "governance"
                 ? "border-[#0038A8] text-[#0038A8] bg-white shadow-2xs"
                 : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-100/60"
-            }`}
+              }`}
           >
             <Shield size={13} />
             Model Drift & Governance Policy
@@ -356,11 +352,10 @@ export function MLArchitectureModal({
                   <button
                     key={m}
                     onClick={() => setSelectedModel(m)}
-                    className={`text-xs px-3.5 py-2 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-                      selectedModel === m
+                    className={`text-xs px-3.5 py-2 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${selectedModel === m
                         ? "bg-white text-[#0038A8] shadow-xs border border-slate-200"
                         : "text-slate-600 hover:text-slate-900"
-                    }`}
+                      }`}
                   >
                     {MODEL_SPECS[m].isChampion && <Sparkles size={12} className="text-amber-500" />}
                     <span>{m}</span>
@@ -406,12 +401,12 @@ export function MLArchitectureModal({
                             <td className="px-4 py-2 text-[#0038A8] font-bold">{v}</td>
                             <td className="px-4 py-2 text-slate-400 font-sans text-[11px]">
                               {k.includes("Lookback") ? "Captures full 1-year seasonal cycle" :
-                               k.includes("Dropout") ? "Prevents memorization of 2020 COVID anomalies" :
-                               k.includes("Learning") ? "Stable Adam convergence without gradient oscillation" :
-                               k.includes("Batch") ? "Balances stochastic noise with mini-batch vectorized speed" :
-                               k.includes("Differencing") ? "Removes non-stationary trend for white noise residuals" :
-                               k.includes("Seasonal") ? "Models annual rainy/dry season modulation" :
-                               k.includes("Estimator") ? "Sufficient tree depth for complex climate interactions" : "Optimized via 5-fold cross-validation"}
+                                k.includes("Dropout") ? "Prevents memorization of 2020 COVID anomalies" :
+                                  k.includes("Learning") ? "Stable Adam convergence without gradient oscillation" :
+                                    k.includes("Batch") ? "Balances stochastic noise with mini-batch vectorized speed" :
+                                      k.includes("Differencing") ? "Removes non-stationary trend for white noise residuals" :
+                                        k.includes("Seasonal") ? "Models annual rainy/dry season modulation" :
+                                          k.includes("Estimator") ? "Sufficient tree depth for complex climate interactions" : "Optimized via 5-fold cross-validation"}
                             </td>
                           </tr>
                         ))}

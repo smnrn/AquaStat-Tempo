@@ -107,16 +107,16 @@ export function ExportScreen() {
   const nextId = useRef(1)
 
   const reportTypes = [
-    { id: "demand",  title: "Demand Forecast Report",    icon: TrendingUp, desc: "SARIMA/LSTM model outputs, spike predictions, Q4 '25–Q2 '26 horizon" },
-    { id: "nrw",     title: "NRW Assessment Report",     icon: Map,        desc: "Zone-level NRW analysis, hotspot identification, recovery projections" },
-    { id: "monthly", title: "Monthly Operations Summary",icon: BarChart3,  desc: "Full operational KPIs, consumption, revenue, pump schedule adherence" },
-    { id: "audit",   title: "Custom Query Audit",        icon: Database,   desc: "Ad-hoc filtered data export for regulatory or internal audit purposes" },
+    { id: "demand", title: "Demand Forecast Report", icon: TrendingUp, desc: "SARIMA/LSTM model outputs, spike predictions, Q4 '25–Q2 '26 horizon" },
+    { id: "nrw", title: "NRW Assessment Report", icon: Map, desc: "Zone-level NRW analysis, hotspot identification, recovery projections" },
+    { id: "monthly", title: "Monthly Operations Summary", icon: BarChart3, desc: "Full operational KPIs, consumption, revenue, pump schedule adherence" },
+    { id: "audit", title: "Custom Query Audit", icon: Database, desc: "Ad-hoc filtered data export for regulatory or internal audit purposes" },
   ]
 
   const formats = [
-    { id: "pdf",  label: "PDF",   icon: FileText, desc: "Executive slide & document layout", ext: "pdf",  size: () => `${(1.2 + Math.random() * 2.4).toFixed(1)} MB` },
-    { id: "csv",  label: "CSV",   icon: Database, desc: "Raw data tabular export",            ext: "csv",  size: () => `${(80 + Math.random() * 120).toFixed(0)} KB` },
-    { id: "xlsx", label: "Excel", icon: BarChart3, desc: ".xlsx formatted workbooks",         ext: "xlsx", size: () => `${(0.4 + Math.random() * 0.8).toFixed(1)} MB` },
+    { id: "pdf", label: "PDF", icon: FileText, desc: "Executive slide & document layout", ext: "pdf", size: () => `${(1.2 + Math.random() * 2.4).toFixed(1)} MB` },
+    { id: "csv", label: "CSV", icon: Database, desc: "Raw data tabular export", ext: "csv", size: () => `${(80 + Math.random() * 120).toFixed(0)} KB` },
+    { id: "xlsx", label: "Excel", icon: BarChart3, desc: ".xlsx formatted workbooks", ext: "xlsx", size: () => `${(0.4 + Math.random() * 0.8).toFixed(1)} MB` },
   ]
 
   const NOTE_PRESETS = [
@@ -353,8 +353,8 @@ export function ExportScreen() {
           maxFound = def
           foundMonth = item.month.includes("Feb") ? "February 2026"
             : item.month.includes("Mar") ? "March 2026"
-            : item.month.includes("Apr") ? "April 2026"
-            : item.month.includes("May") ? "May 2026" : item.month
+              : item.month.includes("Apr") ? "April 2026"
+                : item.month.includes("May") ? "May 2026" : item.month
         }
       })
       if (maxFound > 0) {
@@ -372,8 +372,8 @@ export function ExportScreen() {
           peakDef = dem - sup
           peakMonth = f.month.includes("Feb") ? "February 2026"
             : f.month.includes("Mar") ? "March 2026"
-            : f.month.includes("Apr") ? "April 2026"
-            : f.month.includes("May") ? "May 2026" : f.month
+              : f.month.includes("Apr") ? "April 2026"
+                : f.month.includes("May") ? "May 2026" : f.month
         }
       })
     }
@@ -402,14 +402,14 @@ export function ExportScreen() {
     // MCDA match for single zone
     const singleZoneMcda = isSingleZone && singleZoneObj
       ? mcdaZones.find((m: any) => {
-          const zoneStr = String(m.zone || "").toLowerCase()
-          const pad2 = String(singleZoneObj.id).padStart(2, "0")
-          return zoneStr.includes(`zone ${pad2}`) ||
-                 zoneStr.includes(`zone 0${singleZoneObj.id}`) ||
-                 zoneStr.includes(`zone ${singleZoneObj.id}`) ||
-                 zoneStr.includes(`dma ${pad2}`) ||
-                 m.zoneId === singleZoneObj.id
-        })
+        const zoneStr = String(m.zone || "").toLowerCase()
+        const pad2 = String(singleZoneObj.id).padStart(2, "0")
+        return zoneStr.includes(`zone ${pad2}`) ||
+          zoneStr.includes(`zone 0${singleZoneObj.id}`) ||
+          zoneStr.includes(`zone ${singleZoneObj.id}`) ||
+          zoneStr.includes(`dma ${pad2}`) ||
+          m.zoneId === singleZoneObj.id
+      })
       : null
 
     const singleZoneTopsisScore = singleZoneMcda
@@ -422,8 +422,8 @@ export function ExportScreen() {
       scopedNrw >= 20.0
         ? `Deploy acoustic correlators along primary feeder mains and conduct nocturnal step-testing in DMA ${String(singleZoneObj?.id || 1).padStart(2, "0")}`
         : scopedNrw >= 17.0
-        ? `Install district meter monitoring and execute commercial customer meter recalibration in DMA ${String(singleZoneObj?.id || 1).padStart(2, "0")}`
-        : `Sustain proactive acoustic sounding audits and preventive pressure logging in DMA ${String(singleZoneObj?.id || 1).padStart(2, "0")}`
+          ? `Install district meter monitoring and execute commercial customer meter recalibration in DMA ${String(singleZoneObj?.id || 1).padStart(2, "0")}`
+          : `Sustain proactive acoustic sounding audits and preventive pressure logging in DMA ${String(singleZoneObj?.id || 1).padStart(2, "0")}`
     )
 
     // MCDA details (guarded with safe numeric fallbacks)
@@ -504,7 +504,7 @@ export function ExportScreen() {
     }
   }, [startDate, endDate, selectedZones, monthlyNrw, zones, supplyDemand, predictive, prescriptive, kpi])
 
-    // Report-specific, data-driven AI Executive Summary with strictly aligned operational dates
+  // Report-specific, data-driven AI Executive Summary with strictly aligned operational dates
   const aiSummary = useMemo(() => {
     const periodMonthsCount = activeNrwList.length
 

@@ -147,7 +147,7 @@ export function NRWScreen() {
   const nrwColor = (nrw: number) => {
     if (nrw >= 20.0) return { bg: "#FEF2F2", border: "#FECACA", text: "#DC2626", fill: "#EF4444" }
     if (nrw >= 15.0) return { bg: "#FFFBEB", border: "#FDE68A", text: "#D97706", fill: "#F59E0B" }
-    return                  { bg: "#F0FDF4", border: "#BBF7D0", text: "#16A34A", fill: "#10B981" }
+    return { bg: "#F0FDF4", border: "#BBF7D0", text: "#16A34A", fill: "#10B981" }
   }
 
   // ── Honeycomb Hexagonal Cartogram Pyramid Layout (1+2+3+4+5+6 = 21 DMAs) ──
@@ -277,11 +277,10 @@ export function NRWScreen() {
                   <button
                     type="button"
                     onClick={() => setPyramidOrder("risk")}
-                    className={`px-2 py-1 rounded-md font-semibold text-[11px] flex items-center gap-1 transition-all cursor-pointer ${
-                      pyramidOrder === "risk"
+                    className={`px-2 py-1 rounded-md font-semibold text-[11px] flex items-center gap-1 transition-all cursor-pointer ${pyramidOrder === "risk"
                         ? "bg-white text-red-700 shadow-xs border border-red-200"
                         : "text-slate-500 hover:text-slate-800"
-                    }`}
+                      }`}
                     title="Risk Severity Pyramid: Highest NRW% at apex (Zone 02), cascading strictly by percentage"
                   >
                     <span>🔺 Risk Pyramid</span>
@@ -289,11 +288,10 @@ export function NRWScreen() {
                   <button
                     type="button"
                     onClick={() => setPyramidOrder("numeric")}
-                    className={`px-2 py-1 rounded-md font-semibold text-[11px] flex items-center gap-1 transition-all cursor-pointer ${
-                      pyramidOrder === "numeric"
+                    className={`px-2 py-1 rounded-md font-semibold text-[11px] flex items-center gap-1 transition-all cursor-pointer ${pyramidOrder === "numeric"
                         ? "bg-white text-[#0038A8] shadow-xs border border-blue-200"
                         : "text-slate-500 hover:text-slate-800"
-                    }`}
+                      }`}
                     title="Sequential Order: Zone 1 at peak down to Zone 21 at base"
                   >
                     <span>🔢 Numeric Order</span>
@@ -306,11 +304,10 @@ export function NRWScreen() {
                 <button
                   type="button"
                   onClick={() => setMapView("honeycomb")}
-                  className={`px-2.5 py-1 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
-                    mapView === "honeycomb"
+                  className={`px-2.5 py-1 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${mapView === "honeycomb"
                       ? "bg-white text-[#0038A8] shadow-xs border border-slate-200/60"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                   title="Switch to Hexagonal Honeycomb Cartogram Pyramid"
                 >
                   <Hexagon size={12} className={mapView === "honeycomb" ? "text-[#0038A8] fill-[#0038A8]/20" : "text-slate-400"} />
@@ -319,11 +316,10 @@ export function NRWScreen() {
                 <button
                   type="button"
                   onClick={() => setMapView("grid")}
-                  className={`px-2.5 py-1 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${
-                    mapView === "grid"
+                  className={`px-2.5 py-1 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${mapView === "grid"
                       ? "bg-white text-[#0038A8] shadow-xs border border-slate-200/60"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                    }`}
                   title="Switch to Standard Cartesian Grid"
                 >
                   <Grid3x3 size={12} className={mapView === "grid" ? "text-[#0038A8]" : "text-slate-400"} />
@@ -358,11 +354,11 @@ export function NRWScreen() {
                   </div>
                   <div className="space-y-1.5 text-[11px]">
                     {[
-                      { label: "NRW Rate",    val: `${z.nrw}%`,                           hi: z.nrw >= 20.0 },
-                      { label: "Volume",      val: `${(z.consumption/1000).toFixed(1)}k m³`, hi: false },
-                      { label: "NRW Loss",    val: `${(nrwLoss/1000).toFixed(1)}k m³`,    hi: true  },
-                      { label: "Accounts",    val: z.accounts.toLocaleString(),            hi: false },
-                      { label: "Population",  val: z.population.toLocaleString(),          hi: false },
+                      { label: "NRW Rate", val: `${z.nrw}%`, hi: z.nrw >= 20.0 },
+                      { label: "Volume", val: `${(z.consumption / 1000).toFixed(1)}k m³`, hi: false },
+                      { label: "NRW Loss", val: `${(nrwLoss / 1000).toFixed(1)}k m³`, hi: true },
+                      { label: "Accounts", val: z.accounts.toLocaleString(), hi: false },
+                      { label: "Population", val: z.population.toLocaleString(), hi: false },
                     ].map(r => (
                       <div key={r.label} className="flex items-center justify-between">
                         <span className="text-slate-500">{r.label}</span>
@@ -548,7 +544,7 @@ export function NRWScreen() {
                           boxShadow: selectedNRWZone === zid ? `0 0 0 2px ${c.fill}33` : undefined,
                         }}
                       >
-                        <p className="text-[10px] font-bold text-slate-600">Z{String(zid).padStart(2,"0")}</p>
+                        <p className="text-[10px] font-bold text-slate-600">Z{String(zid).padStart(2, "0")}</p>
                         <p className="text-lg font-bold font-mono mt-0.5" style={{ color: c.text }}>{z.nrw}%</p>
                         <p className="text-[9px] text-slate-400 font-mono mt-0.5">{z.name}</p>
                         {z.nrw >= 20.0 && (
@@ -577,11 +573,10 @@ export function NRWScreen() {
                 <div
                   key={z.id}
                   onClick={() => setSelectedNRWZone(prev => prev === z.id ? null : z.id)}
-                  className={`px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors cursor-pointer ${
-                    isSelected ? "bg-blue-50/70 ring-1 ring-[#0038A8]/30" : ""
-                  }`}
+                  className={`px-4 py-3 flex items-center gap-3 hover:bg-slate-50 transition-colors cursor-pointer ${isSelected ? "bg-blue-50/70 ring-1 ring-[#0038A8]/30" : ""
+                    }`}
                 >
-                  <span className="text-xs font-bold text-slate-400 w-5 flex-shrink-0">#{i+1}</span>
+                  <span className="text-xs font-bold text-slate-400 w-5 flex-shrink-0">#{i + 1}</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1.5">
                       <p className="text-xs font-semibold text-slate-800">{z.name}</p>
@@ -609,11 +604,11 @@ export function NRWScreen() {
           }))} margin={{ left: 4, right: 8, top: 4, bottom: 4 }}>
             <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
             <XAxis key="xaxis" dataKey="zone" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
-            <YAxis key="yaxis" tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
+            <YAxis key="yaxis" tick={{ fontSize: 10, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
             <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} fmt={v => `${v.toLocaleString()} m³`} />} />
             <Legend key="legend" wrapperStyle={{ fontSize: 11 }} />
             <Bar key="bar-production" dataKey="production" name="Production m³" fill="#0038A8" radius={[3, 3, 0, 0]} maxBarSize={22} opacity={0.8} />
-            <Bar key="bar-billed" dataKey="billed"     name="Billed m³"     fill="#10B981" radius={[3, 3, 0, 0]} maxBarSize={22} />
+            <Bar key="bar-billed" dataKey="billed" name="Billed m³" fill="#10B981" radius={[3, 3, 0, 0]} maxBarSize={22} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -905,8 +900,8 @@ export function NRWScreen() {
                       value: `${tel?.status === "LIVE" ? "Live RTU" : tel?.status === "IMPUTED" ? "Kalman Imputed" : "Offline Fallback"} (${tel?.confidence ?? 95}%)`,
                       hi: tel?.status === "OFFLINE"
                     },
-                    { label: "Billed Volume",  value: `${z.consumption.toLocaleString()} m³`, hi: false },
-                    { label: "NRW Loss Vol.",   value: `${nrwLoss.toLocaleString()} m³`,       hi: z.nrw >= 20.0 },
+                    { label: "Billed Volume", value: `${z.consumption.toLocaleString()} m³`, hi: false },
+                    { label: "NRW Loss Vol.", value: `${nrwLoss.toLocaleString()} m³`, hi: z.nrw >= 20.0 },
                     { label: "Est. Revenue Loss", value: `₱${Math.round(nrwLoss * 24).toLocaleString()}/mo`, hi: z.nrw >= 20.0 },
                   ].map(r => (
                     <div key={r.label} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg">
@@ -918,10 +913,10 @@ export function NRWScreen() {
                 <div>
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">6-Month Consumption Trend</p>
                   <ResponsiveContainer width="100%" height={140}>
-                    <AreaChart data={z.trend.map((v, i) => ({ month: ["Apr","May","Jun","Jul","Aug","Sep"][i], v }))}>
+                    <AreaChart data={z.trend.map((v, i) => ({ month: ["Apr", "May", "Jun", "Jul", "Aug", "Sep"][i], v }))}>
                       <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                       <XAxis key="xaxis" dataKey="month" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
-                      <YAxis key="yaxis" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v/1000).toFixed(0)}k`} width={28} />
+                      <YAxis key="yaxis" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} width={28} />
                       <RTooltip key="tooltip" content={(p: any) => <ChartTip {...p} fmt={v => `${v.toLocaleString()} m³`} />} />
                       <Area key="area-trend" type="monotone" dataKey="v" name="Consumption m³" stroke={c.fill} strokeWidth={2} fill={c.fill} fillOpacity={0.12} dot={{ fill: c.fill, r: 3, strokeWidth: 0 }} activeDot={false} />
                     </AreaChart>

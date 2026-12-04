@@ -237,28 +237,27 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
                   const count = s === "ALL"
                     ? ZONE_TELEMETRY.length
                     : s === "LIVE"
-                    ? ZONE_TELEMETRY.filter(z => z.status === "LIVE").length
-                    : s === "IMPUTED"
-                    ? ZONE_TELEMETRY.filter(z => z.status === "IMPUTED").length
-                    : ZONE_TELEMETRY.filter(z => z.status === "OFFLINE").length
+                      ? ZONE_TELEMETRY.filter(z => z.status === "LIVE").length
+                      : s === "IMPUTED"
+                        ? ZONE_TELEMETRY.filter(z => z.status === "IMPUTED").length
+                        : ZONE_TELEMETRY.filter(z => z.status === "OFFLINE").length
 
                   const label = s === "ALL"
                     ? `All (${count})`
                     : s === "LIVE"
-                    ? `Live (${count})`
-                    : s === "IMPUTED"
-                    ? `Imputed (${count})`
-                    : `Offline (${count})`
+                      ? `Live (${count})`
+                      : s === "IMPUTED"
+                        ? `Imputed (${count})`
+                        : `Offline (${count})`
 
                   return (
                     <button
                       key={s}
                       onClick={() => setFilterStatus(s)}
-                      className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${
-                        filterStatus === s
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors cursor-pointer ${filterStatus === s
                           ? "bg-[#0038A8] text-white shadow-2xs"
                           : "text-slate-600 hover:text-slate-900"
-                      }`}
+                        }`}
                     >
                       {label}
                     </button>
@@ -289,25 +288,23 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
               return (
                 <div
                   key={zone.zoneId}
-                  className={`bg-white rounded-xl border p-4 transition-all shadow-2xs ${
-                    isLive
+                  className={`bg-white rounded-xl border p-4 transition-all shadow-2xs ${isLive
                       ? "border-slate-200 hover:border-emerald-300"
                       : isImputed
-                      ? "border-amber-200 bg-amber-50/20 hover:border-amber-400"
-                      : "border-red-200 bg-red-50/20 hover:border-red-400"
-                  }`}
+                        ? "border-amber-200 bg-amber-50/20 hover:border-amber-400"
+                        : "border-red-200 bg-red-50/20 hover:border-red-400"
+                    }`}
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     {/* Zone Info */}
                     <div className="flex items-start gap-3 min-w-0">
                       <div
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-xs ${
-                          isLive
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-xs ${isLive
                             ? "bg-emerald-100 text-emerald-800"
                             : isImputed
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-red-100 text-red-800"
-                        }`}
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-red-100 text-red-800"
+                          }`}
                       >
                         Z{zone.zoneId}
                       </div>
@@ -317,19 +314,18 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
                             {zone.zoneName}
                           </h4>
                           <span
-                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                              isLive
+                            className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${isLive
                                 ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                 : isImputed
-                                ? "bg-amber-50 text-amber-700 border border-amber-200"
-                                : "bg-red-50 text-red-700 border border-red-200"
-                            }`}
+                                  ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                  : "bg-red-50 text-red-700 border border-red-200"
+                              }`}
                           >
                             {zone.status === "LIVE"
                               ? "Live RTU"
                               : zone.status === "IMPUTED"
-                              ? "Kalman Imputed"
-                              : "Offline Fallback"}
+                                ? "Kalman Imputed"
+                                : "Offline Fallback"}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5 truncate">
@@ -343,13 +339,12 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
                       <div>
                         <span className="text-[10px] text-slate-400 block font-semibold uppercase">Confidence</span>
                         <span
-                          className={`font-mono font-bold ${
-                            zone.confidence >= 95
+                          className={`font-mono font-bold ${zone.confidence >= 95
                               ? "text-emerald-600"
                               : zone.confidence >= 80
-                              ? "text-amber-600"
-                              : "text-red-600"
-                          }`}
+                                ? "text-amber-600"
+                                : "text-red-600"
+                            }`}
                         >
                           {zone.confidence}%
                         </span>
@@ -387,13 +382,12 @@ export function TelemetryDiagnosticModal({ isOpen, onClose }: TelemetryDiagnosti
                         <div
                           key={idx}
                           title={`Hour -${24 - idx}h: ${segment === "live" ? "Live packet received (100%)" : segment === "imputed" ? "Missing packet imputed via Kalman Filter" : "Sensor Offline - Historical baseline fallback"}`}
-                          className={`h-full flex-1 rounded-xs transition-opacity hover:opacity-80 cursor-pointer ${
-                            segment === "live"
+                          className={`h-full flex-1 rounded-xs transition-opacity hover:opacity-80 cursor-pointer ${segment === "live"
                               ? "bg-emerald-500"
                               : segment === "imputed"
-                              ? "bg-amber-400 animate-pulse"
-                              : "bg-red-500"
-                          }`}
+                                ? "bg-amber-400 animate-pulse"
+                                : "bg-red-500"
+                            }`}
                         />
                       ))}
                     </div>

@@ -26,12 +26,18 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, mean_absolu
 from sklearn.ensemble import GradientBoostingRegressor
 import statsmodels.api as sm
 
-# Suppress TensorFlow logging
+# Suppress TensorFlow logging (optional — fallback gracefully if TF is not installed)
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
-from tensorflow.keras.models import Sequential
-from tensorflow.keras.layers import LSTM, Dense, Dropout
-from tensorflow.keras.optimizers import Adam
-from tensorflow.keras.callbacks import EarlyStopping
+try:
+    from tensorflow.keras.models import Sequential
+    from tensorflow.keras.layers import LSTM, Dense, Dropout
+    from tensorflow.keras.optimizers import Adam
+    from tensorflow.keras.callbacks import EarlyStopping
+    HAS_TF = True
+except Exception:
+    Sequential = Any  # type: ignore
+    LSTM = Dense = Dropout = Adam = EarlyStopping = None  # type: ignore
+    HAS_TF = False
 
 logger = logging.getLogger("aquastat.predictive")
 
@@ -118,8 +124,10 @@ def build_and_train_lstm(
     epochs: int = 40,
     batch_size: int = 32,
     validation_split: float = 0.2
-) -> Tuple[Sequential, MinMaxScaler]:
+) -> Tuple[Any, MinMaxScaler]:
     """Constructs and trains an LSTM neural network for multivariate time-series demand."""
+    if not HAS_TF:
+        raise RuntimeError("TensorFlow is not installed in this Python environment.")
     logger.info("Preparing data for Multivariate LSTM...")
     target_aligned, exog_aligned = target_series.align(exog_data, join='inner')
     dataset = pd.concat([target_aligned, exog_aligned], axis=1).values
@@ -151,7 +159,7 @@ def build_and_train_lstm(
     logger.info("LSTM model training completed.")
     return model, scaler
 
-def predict_lstm(model: Sequential, scaler: MinMaxScaler, last_sequence: np.ndarray, look_back: int = 14) -> float:
+def predict_lstm(model: Any, scaler: MinMaxScaler, last_sequence: np.ndarray, look_back: int = 14) -> float:
     """Predict demand step from last sequence window using LSTM."""
     # Ensure sequence has exact look_back timesteps required by LSTM input shape
     if len(last_sequence) < look_back:

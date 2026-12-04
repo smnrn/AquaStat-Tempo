@@ -214,9 +214,9 @@ export function DescriptiveScreen() {
 
   // Class share of total consumption (used to scale heatmap when filtered)
   const CLASS_SHARE: Record<string, number> = {
-    "Residential":     (CUSTOMER_CLASS.find(c => c.name === "Residential")?.value ?? 112840) / totalBilled,
-    "Commercial":      (CUSTOMER_CLASS.find(c => c.name === "Commercial")?.value ?? 10680)  / totalBilled,
-    "Government":      (CUSTOMER_CLASS.find(c => c.name === "Government")?.value ?? 11200)  / totalBilled,
+    "Residential": (CUSTOMER_CLASS.find(c => c.name === "Residential")?.value ?? 112840) / totalBilled,
+    "Commercial": (CUSTOMER_CLASS.find(c => c.name === "Commercial")?.value ?? 10680) / totalBilled,
+    "Government": (CUSTOMER_CLASS.find(c => c.name === "Government")?.value ?? 11200) / totalBilled,
     "Semi-Commercial": (CUSTOMER_CLASS.find(c => c.name === "Semi-Commercial")?.value ?? 4779) / totalBilled,
   }
 
@@ -455,7 +455,7 @@ export function DescriptiveScreen() {
     const min = 3000, max = 24000
     const t = Math.max(0, Math.min(1, (val - min) / (max - min)))
     if (t < 0.25) return "#DBEAFE"
-    if (t < 0.5)  return "#93C5FD"
+    if (t < 0.5) return "#93C5FD"
     if (t < 0.75) return "#3B82F6"
     return "#1D4ED8"
   }
@@ -505,7 +505,7 @@ export function DescriptiveScreen() {
               <div key={c.name} className={`mb-3 transition-opacity duration-300 ${c.dimmed ? "opacity-25" : "opacity-100"}`}>
                 <div className="flex justify-between text-xs mb-1">
                   <span className={`${c.dimmed ? "text-slate-400" : "text-slate-700"}`}>{c.name}</span>
-                  <span className={`font-mono font-semibold ${c.dimmed ? "text-slate-400" : "text-slate-800"}`}>₱{(c.revenue/1000).toFixed(0)}k</span>
+                  <span className={`font-mono font-semibold ${c.dimmed ? "text-slate-400" : "text-slate-800"}`}>₱{(c.revenue / 1000).toFixed(0)}k</span>
                 </div>
                 <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
                   <motion.div
@@ -550,11 +550,10 @@ export function DescriptiveScreen() {
               <button
                 type="button"
                 onClick={() => setMatrixView("line")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                  matrixView === "line"
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${matrixView === "line"
                     ? "bg-white text-[#0038A8] shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 <TrendingUp size={13} />
                 <span>Line Graph</span>
@@ -562,11 +561,10 @@ export function DescriptiveScreen() {
               <button
                 type="button"
                 onClick={() => setMatrixView("heatmap")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
-                  matrixView === "heatmap"
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${matrixView === "heatmap"
                     ? "bg-white text-[#0038A8] shadow-xs"
                     : "text-slate-600 hover:text-slate-900"
-                }`}
+                  }`}
               >
                 <Grid3x3 size={13} />
                 <span>Heatmap</span>
@@ -577,7 +575,7 @@ export function DescriptiveScreen() {
             {matrixView === "heatmap" && (
               <div className="hidden sm:flex items-center gap-1.5 text-[10px] text-slate-500 pl-2 border-l border-slate-200">
                 <span>Low</span>
-                {["#DBEAFE","#93C5FD","#3B82F6","#1D4ED8"].map(c => (
+                {["#DBEAFE", "#93C5FD", "#3B82F6", "#1D4ED8"].map(c => (
                   <span key={c} className="w-4 h-2.5 rounded-xs inline-block" style={{ background: c }} />
                 ))}
                 <span>High</span>
@@ -596,33 +594,30 @@ export function DescriptiveScreen() {
                 <button
                   type="button"
                   onClick={() => setLineScope("top5")}
-                  className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${
-                    lineScope === "top5"
+                  className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${lineScope === "top5"
                       ? "bg-blue-50 text-[#0038A8] border border-blue-200 font-semibold"
                       : "text-slate-600 hover:bg-slate-100 border border-transparent"
-                  }`}
+                    }`}
                 >
                   Top 5 Consuming Zones
                 </button>
                 <button
                   type="button"
                   onClick={() => setLineScope("single")}
-                  className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${
-                    lineScope === "single"
+                  className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${lineScope === "single"
                       ? "bg-blue-50 text-[#0038A8] border border-blue-200 font-semibold"
                       : "text-slate-600 hover:bg-slate-100 border border-transparent"
-                  }`}
+                    }`}
                 >
                   Single Zone Focus
                 </button>
                 <button
                   type="button"
                   onClick={() => setLineScope("all")}
-                  className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${
-                    lineScope === "all"
+                  className={`text-xs px-2.5 py-1 rounded-md font-medium transition-colors ${lineScope === "all"
                       ? "bg-blue-50 text-[#0038A8] border border-blue-200 font-semibold"
                       : "text-slate-600 hover:bg-slate-100 border border-transparent"
-                  }`}
+                    }`}
                 >
                   All Zones ({filteredHeatmap.length})
                 </button>
@@ -654,11 +649,10 @@ export function DescriptiveScreen() {
                               setSelectedFocusZone(row.zone)
                               setIsZoneDropdownOpen(false)
                             }}
-                            className={`w-full text-left px-3 py-1.5 text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
-                              isSelected
+                            className={`w-full text-left px-3 py-1.5 text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${isSelected
                                 ? "bg-[#0038A8] text-white font-bold"
                                 : "text-slate-700 hover:bg-blue-50 hover:text-[#0038A8]"
-                            }`}
+                              }`}
                           >
                             <span>{row.zone}</span>
                             {isSelected && <Check size={12} className="text-white flex-shrink-0" />}
@@ -833,7 +827,7 @@ export function DescriptiveScreen() {
                       <td key={ci} className="px-0.5 py-0.5">
                         <div className="w-9 h-5 rounded flex items-center justify-center text-[9px] font-mono font-medium"
                           style={{ background: heatColor(v), color: v > 12000 ? "white" : "#1E3A5F" }}>
-                          {(v/1000).toFixed(1)}
+                          {(v / 1000).toFixed(1)}
                         </div>
                       </td>
                     ))}
@@ -851,7 +845,7 @@ export function DescriptiveScreen() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100">
-                {["Account ID","Zone","Class","Monthly m³","Total Bill","Flag"].map(h => (
+                {["Account ID", "Zone", "Class", "Monthly m³", "Total Bill", "Flag"].map(h => (
                   <th key={h} className="text-left text-[10px] font-semibold text-slate-500 uppercase tracking-wide pb-2 pr-4">{h}</th>
                 ))}
               </tr>
@@ -871,13 +865,15 @@ export function DescriptiveScreen() {
                   <td className="py-2 pr-4 font-mono text-xs font-semibold text-[#0038A8]">{a.id}</td>
                   <td className="py-2 pr-4 text-xs text-slate-700">{a.zone}</td>
                   <td className="py-2 pr-4">
-                    {(() => { const cc = CUSTOMER_CLASS.find(c => c.name === a.class)?.color; return (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{
-                      background: cc ? cc + "20" : "#e2e8f0",
-                      color: cc ?? "#64748b",
-                      border: `1px solid ${cc ? cc + "40" : "#e2e8f080"}`,
-                    }}>{a.class}</span>
-                    )})()}
+                    {(() => {
+                      const cc = CUSTOMER_CLASS.find(c => c.name === a.class)?.color; return (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{
+                          background: cc ? cc + "20" : "#e2e8f0",
+                          color: cc ?? "#64748b",
+                          border: `1px solid ${cc ? cc + "40" : "#e2e8f080"}`,
+                        }}>{a.class}</span>
+                      )
+                    })()}
                   </td>
                   <td className="py-2 pr-4 font-mono text-xs font-semibold text-slate-900">{a.monthly.toLocaleString()}</td>
                   <td className="py-2 pr-4 font-mono text-xs text-slate-700">₱{a.bill.toLocaleString()}</td>
@@ -927,17 +923,15 @@ export function DescriptiveScreen() {
               <button
                 key={c.id}
                 onClick={() => setSelectedClusterId(c.id)}
-                className={`flex items-center gap-2 text-xs font-semibold px-3.5 py-2.5 border-b-2 transition-all cursor-pointer whitespace-nowrap -mb-px ${
-                  active
+                className={`flex items-center gap-2 text-xs font-semibold px-3.5 py-2.5 border-b-2 transition-all cursor-pointer whitespace-nowrap -mb-px ${active
                     ? "border-[#0038A8] text-[#0038A8] bg-white rounded-t-lg shadow-2xs"
                     : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
+                  }`}
               >
                 <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: c.color }} />
                 <span>{c.shortName}</span>
-                <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                  active ? "bg-blue-100 text-blue-800" : "bg-slate-200/70 text-slate-600"
-                }`}>
+                <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${active ? "bg-blue-100 text-blue-800" : "bg-slate-200/70 text-slate-600"
+                  }`}>
                   {c.shareAccountsPct}%
                 </span>
               </button>
@@ -967,22 +961,20 @@ export function DescriptiveScreen() {
                         <button
                           type="button"
                           onClick={() => setScatterScale("log")}
-                          className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
-                            scatterScale === "log"
+                          className={`px-2 py-0.5 rounded transition-all cursor-pointer ${scatterScale === "log"
                               ? "bg-white text-slate-800 font-bold shadow-2xs"
                               : "text-slate-500 hover:text-slate-700"
-                          }`}
+                            }`}
                         >
                           Log Spread
                         </button>
                         <button
                           type="button"
                           onClick={() => setScatterScale("linear")}
-                          className={`px-2 py-0.5 rounded transition-all cursor-pointer ${
-                            scatterScale === "linear"
+                          className={`px-2 py-0.5 rounded transition-all cursor-pointer ${scatterScale === "linear"
                               ? "bg-white text-slate-800 font-bold shadow-2xs"
                               : "text-slate-500 hover:text-slate-700"
-                          }`}
+                            }`}
                         >
                           Linear
                         </button>
@@ -1211,9 +1203,8 @@ export function DescriptiveScreen() {
                           {c.avgConsumptionM3} m³
                         </td>
                         <td className="px-3 py-3 text-center font-mono">
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            c.collectionEfficiencyPct >= 90 ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
-                          }`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.collectionEfficiencyPct >= 90 ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+                            }`}>
                             {c.collectionEfficiencyPct}%
                           </span>
                         </td>

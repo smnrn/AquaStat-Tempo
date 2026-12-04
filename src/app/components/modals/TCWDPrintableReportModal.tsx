@@ -194,9 +194,9 @@ export function TCWDPrintableReportModal({
                 <p className="font-bold text-slate-900 text-sm mt-0.5">
                   {aiSummary?.title || (
                     reportType === "demand" ? "Comprehensive Water Demand Forecast & Dry Season Assessment" :
-                    reportType === "nrw" ? "System-Wide Non-Revenue Water (NRW) Audit & DMA Leakage Assessment" :
-                    reportType === "monthly" ? "Monthly Operations Summary & Pumping Dispatch Energy Audit" :
-                    "Consolidated Decision Support & Regulatory Audit Summary"
+                      reportType === "nrw" ? "System-Wide Non-Revenue Water (NRW) Audit & DMA Leakage Assessment" :
+                        reportType === "monthly" ? "Monthly Operations Summary & Pumping Dispatch Energy Audit" :
+                          "Consolidated Decision Support & Regulatory Audit Summary"
                   )}
                 </p>
                 <p className="text-[11px] text-slate-500 mt-0.5">
@@ -359,10 +359,9 @@ export function TCWDPrintableReportModal({
                             {z.nrw}%
                           </td>
                           <td className="py-1.5 px-3 text-center">
-                            <span className={`px-2 py-0.5 rounded text-[9px] font-sans font-bold uppercase ${
-                              z.status === "critical" ? "bg-red-100 text-red-800" :
-                              z.status === "warning" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded text-[9px] font-sans font-bold uppercase ${z.status === "critical" ? "bg-red-100 text-red-800" :
+                                z.status === "warning" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+                              }`}>
                               {z.status}
                             </span>
                           </td>
