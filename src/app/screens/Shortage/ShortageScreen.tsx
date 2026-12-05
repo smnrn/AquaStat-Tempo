@@ -244,7 +244,7 @@ export function ShortageScreen() {
             Sustainable Capacity (Safe Yield m³)
           </span>
           <span className="flex items-center gap-1.5 font-medium text-slate-700">
-            <span className="w-4 h-0.5 border-t-2 border-dashed border-[#D32F2F] inline-block" />
+            <span className="w-4 h-0.5 border-t-2 border-dashed border-[#7C3AED] inline-block" />
             Ensemble Predicted {demandMetric === "gross" ? "Gross Required" : "Demand"} (m³)
           </span>
           <span className="flex items-center gap-1.5 font-medium text-red-600">
@@ -326,10 +326,10 @@ export function ShortageScreen() {
               type="monotone"
               dataKey="activePredicted"
               name={`Ensemble Predicted ${demandMetric === "gross" ? "Gross Required" : "Demand"} m³`}
-              stroke="#D32F2F"
+              stroke="#7C3AED"
               strokeWidth={2.5}
               strokeDasharray="6 3"
-              dot={{ fill: "#D32F2F", r: 2.5, strokeWidth: 0 }}
+              dot={{ fill: "#7C3AED", r: 2.5, strokeWidth: 0 }}
               activeDot={{ r: 6 }}
             />
           </ComposedChart>

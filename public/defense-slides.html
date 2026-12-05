@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AquaStat — Capstone Defense Presentation (TCWD)</title>
+<link rel="icon" type="image/png" href="./tcwd-logo.png" />
+<style>
+  :root {
+    --navy: #0B1F4D;
+    --blue: #0038A8;
+    --sky: #0284C7;
+    --bg: #F8FAFC;
+    --white: #FFFFFF;
+    --text: #0F172A;
+    --body: #334155;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --red: #D32F2F;
+    --red-lt: #FEF2F2;
+    --green: #059669;
+    --green-lt: #ECFDF5;
+    --amber: #D97706;
+    --amber-lt: #FFFBEB;
+    --violet: #6D28D9;
+    --violet-lt: #F5F3FF;
+    --blue-lt: #EFF6FF;
+    --cyan-lt: #E0F2FE;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0F172A;
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Top Control Bar */
+  .toolbar {
+    height: 46px;
+    background: #0B1324;
+    border-bottom: 1px solid #1E293B;
+    color: #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    font-size: 13px;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .toolbar .left { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .toolbar .left img { width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+  .toolbar .controls { display: flex; align-items: center; gap: 8px; }
+  .btn {
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn:hover { background: #334155; }
+  .btn.primary { background: var(--blue); border-color: var(--sky); }
+  .btn.primary:hover { background: #002D8A; }
+  .btn.active { background: var(--sky); border-color: #7DD3FC; }
+  .counter { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 60px; text-align: center; color: #93C5FD; }
+
+  /* Stage */
+  .stage-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow: hidden;
+    position: relative;
+  }
+  .slide-viewport {
+    width: 1280px;
+    height: 720px;
+    transform-origin: center center;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55);
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .slide {
+    display: none;
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .slide.active { display: flex; flex-direction: column; }
+
+  /* Standard Slide Chrome */
+  .top-stripe { height: 7px; background: var(--blue); width: 100%; flex-shrink: 0; }
+  .slide-head {
+    padding: 18px 46px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--bg);
+  }
+  .pill {
+    display: inline-block;
+    background: var(--blue-lt);
+    color: var(--blue);
+    border: 1px solid #93C5FD;
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    margin-bottom: 6px;
+  }
+  .slide-head h1 { font-size: 27px; font-weight: 800; color: var(--text); line-height: 1.15; }
+  .slide-head .sub { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+  .head-logo { width: 56px; height: 56px; object-fit: contain; border-radius: 50%; background: #fff; padding: 2px; border: 1px solid var(--border); }
+
+  .slide-body {
+    flex: 1;
+    padding: 18px 46px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: hidden;
+  }
+  .slide-foot {
+    height: 36px;
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    padding: 0 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .slide-foot .presenter { color: var(--blue); font-weight: 700; }
+  .slide-foot .pg { color: var(--text); font-weight: 700; margin-left: 14px; }
+
+  /* Reusable Layout & Cards */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 14px 16px;
+    border-top: 4px solid var(--blue);
+    box-shadow: 0 2px 6px rgba(15,23,42,.04);
+  }
+  .card.sky { border-top-color: var(--sky); }
+  .card.green { border-top-color: var(--green); }
+  .card.red { border-top-color: var(--red); }
+  .card.amber { border-top-color: var(--amber); }
+  .card.violet { border-top-color: var(--violet); }
+  .card h3 { font-size: 14.5px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  .kpi .lbl { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .kpi .val { font-size: 27px; font-weight: 800; margin: 5px 0 3px; line-height: 1.1; }
+  .kpi .desc { font-size: 12px; color: var(--body); }
+
+  ul.clean { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  ul.clean li { font-size: 13px; color: var(--body); line-height: 1.38; padding-left: 16px; position: relative; }
+  ul.clean li::before { content: "▸"; color: var(--blue); font-weight: 800; position: absolute; left: 0; top: 0; }
+  ul.clean li strong { color: var(--text); }
+
+  .banner {
+    border-radius: 11px;
+    padding: 14px 18px;
+    border: 1px solid var(--border);
+  }
+  .banner.red { background: var(--red-lt); border-color: #FCA5A5; }
+  .banner.blue { background: var(--blue-lt); border-color: #93C5FD; }
+  .banner.hero { background: var(--blue); color: #fff; border: none; }
+
+  /* Tables */
+  table.audit { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  table.audit th { background: var(--navy); color: #fff; text-align: left; padding: 9px 11px; font-weight: 700; }
+  table.audit td { padding: 9px 11px; border-top: 1px solid var(--border); color: var(--body); vertical-align: middle; }
+  table.audit tr:nth-child(even) td { background: #F8FAFC; }
+  table.audit td:first-child { font-weight: 700; color: var(--text); }
+
+  /* Title Slide */
+  .title-slide {
+    background: var(--navy) !important;
+    color: #fff;
+  }
+  .slide.title-slide.active {
+    display: grid;
+    grid-template-columns: 24px 1fr 390px;
+  }
+  .title-stripe { background: var(--sky); }
+  .title-main { padding: 48px 54px; display: flex; flex-direction: column; justify-content: space-between; }
+  .title-side { background: #0E2862; padding: 54px 30px; display: flex; flex-direction: column; justify-content: center; gap: 12px; border-left: 1px solid #1E3A8A; }
+  .member-card { background: #16357A; border: 1px solid #2B54A8; border-radius: 10px; padding: 11px 14px; }
+  .member-card.me { background: #1D4ED8; border-color: #7DD3FC; }
+  .member-card .m-name { font-size: 14.5px; font-weight: 800; color: #fff; }
+  .member-card .m-role { font-size: 11px; color: #DBEAFE; margin-top: 2px; }
+
+  /* Flow Diagram */
+  .flow-row { display: grid; grid-template-columns: 1fr 22px 1fr 22px 1fr 22px 1fr 22px 1fr; align-items: stretch; gap: 6px; flex: 1; }
+  .flow-arrow { display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: var(--muted); }
+  .flow-tag { color: #fff; font-size: 11px; font-weight: 800; text-align: center; padding: 5px 8px; border-radius: 7px; margin-bottom: 8px; letter-spacing: .4px; }
+
+  /* Conclusions Rows */
+  .conc-row { display: flex; align-items: stretch; background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .conc-num { width: 54px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: #fff; flex-shrink: 0; }
+  .conc-txt { padding: 9px 14px; }
+  .conc-txt .ct { font-size: 13.5px; font-weight: 800; margin-bottom: 2px; }
+  .conc-txt .cb { font-size: 12.2px; color: var(--body); line-height: 1.32; }
+
+  /* Speaker Notes Drawer */
+  .notes-drawer {
+    height: 155px;
+    background: #111827;
+    border-top: 2px solid var(--sky);
+    color: #F1F5F9;
+    padding: 12px 24px;
+    overflow-y: auto;
+    flex-shrink: 0;
+    display: none;
+  }
+  .notes-drawer.open { display: block; }
+  .notes-drawer .n-head { font-size: 11.5px; font-weight: 800; color: #7DD3FC; letter-spacing: .5px; margin-bottom: 5px; text-transform: uppercase; }
+  .notes-drawer .n-body { font-size: 14px; line-height: 1.5; color: #E2E8F0; max-width: 1150px; }
+
+  /* Print / PDF mode */
+  @media print {
+    body { background: #fff; height: auto; overflow: visible; display: block; }
+    .toolbar, .notes-drawer { display: none !important; }
+    .stage-wrap { display: block; padding: 0; }
+    .slide-viewport { width: auto; height: auto; transform: none !important; box-shadow: none; overflow: visible; }
+    .slide { display: flex !important; page-break-after: always; break-after: page; margin: 0 auto; }
+    .title-slide { display: grid !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="left">
+    <img src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+    <span>AquaStat — UST-CICS Capstone Defense Deck (b1–b8)</span>
+  </div>
+  <div class="controls">
+    <button class="btn" onclick="prevSlide()">← Prev</button>
+    <span class="counter" id="counter">1 / 14</span>
+    <button class="btn primary" onclick="nextSlide()">Next →</button>
+    <button class="btn" id="notesBtn" onclick="toggleNotes()">Script Notes (N)</button>
+    <button class="btn" onclick="toggleFullscreen()">Fullscreen (F)</button>
+    <button class="btn" onclick="window.print()">Save PDF</button>
+  </div>
+</div>
+
+<div class="stage-wrap" id="stageWrap">
+  <div class="slide-viewport" id="viewport">
+
+    <!-- SLIDE 1 (b1) -->
+    <section class="slide title-slide active" data-presenter="Presenter 1 — Santo Moses A. Yu (~25 sec)"
+      data-notes="Good morning/afternoon to our esteemed panelists. We are BS Information Systems – Business Analytics students from the University of Santo Tomas, College of Information and Computing Sciences. I am Santo Moses Yu, together with Patric Amos Mallari, Simon Ron Joshua Roaring, and Francisco Ynigo Dionela, under our technical adviser, Instructor Joseph Richard Catubag. Today, we present AquaStat: Data-Driven Water Supply Forecasting and Water Demand Optimization for the Tabaco City Water District.">
+      <div class="title-stripe"></div>
+      <div class="title-main">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <img src="./tcwd-logo.png" alt="TCWD" style="width:78px;height:78px;border-radius:50%;background:#fff;padding:4px;" onerror="this.style.display='none'" />
+          <div>
+            <div style="font-size:15px;font-weight:800;color:#93C5FD;letter-spacing:.6px;">UNIVERSITY OF SANTO TOMAS</div>
+            <div style="font-size:12.5px;color:#CBD5E1;line-height:1.4;">College of Information and Computing Sciences<br/>Department of Information Systems · BSIS (Business Analytics Track)</div>
+          </div>
+        </div>
+        <div>
+          <div style="display:inline-block;background:#0038A8;color:#fff;padding:5px 14px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.8px;margin-bottom:14px;">CAPSTONE PROJECT DEFENSE · b1</div>
+          <div style="font-size:52px;font-weight:900;letter-spacing:-1px;line-height:1;">AQUASTAT</div>
+          <div style="font-size:24px;font-weight:700;color:#E0F2FE;margin-top:12px;line-height:1.3;">Data-Driven Water Supply Forecasting and Water Demand Optimization for Tabaco City Water District</div>
+          <div style="width:140px;height:4px;background:#0284C7;margin:20px 0 16px;border-radius:2px;"></div>
+          <div style="font-size:14.5px;color:#CBD5E1;max-width:650px;line-height:1.5;">A Multi-Tier Business Analytics Decision Support System transitioning TCWD from reactive operations to proactive, data-driven water stewardship.</div>
+        </div>
+        <div style="font-size:12px;color:#94A3B8;">Partner Utility: Tabaco City Water District (TCWD), Tabaco City, Albay, Philippines</div>
+      </div>
+      <div class="title-side">
+        <div style="font-size:11.5px;font-weight:800;color:#7DD3FC;letter-spacing:.8px;">RESEARCHERS</div>
+        <div class="member-card me">
+          <div class="m-name">Yu, Santo Moses A.</div>
+          <div class="m-role">Presenter 1 · Intro &amp; Objectives (Slides 1–4)</div>
+        </div>
+        <div class="member-card">
+          <div class="m-name">Mallari, Patric Amos A.</div>
+          <div class="m-role">Presenter 2 · Scope, Methods &amp; ETL (Slides 5–8)</div>
+        </div>
+        <div class="member-card">
+          <div class="m-name">Roaring, Simon Ron Joshua E.</div>
+          <div class="m-role">Presenter 3 · Descriptive &amp; Predictive (Slides 9–11)</div>
+        </div>
+        <div class="member-card">
+          <div class="m-name">Dionela, Francisco Ynigo T.</div>
+          <div class="m-role">Presenter 4 · Prescriptive &amp; Conclusions (Slides 12–14)</div>
+        </div>
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid #1E3A8A;">
+          <div style="font-size:11px;font-weight:800;color:#7DD3FC;letter-spacing:.8px;">TECHNICAL ADVISER</div>
+          <div style="font-size:15px;font-weight:800;color:#fff;margin-top:4px;">Inst. Joseph Richard G. Catubag, MBA</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 (b2) -->
+    <section class="slide" data-presenter="Presenter 1 — Santo Moses A. Yu (~40 sec)"
+      data-notes="Our partner organization is the Tabaco City Water District (TCWD)—a government-owned water utility established in 1974 under PD 198, serving nearly 99,000 residents across 21 service zones in Tabaco City, Albay, with 19,798 active connections and 12 water sources. TCWD operates across three divisions: Production and Engineering, Commercial and Billing, and Finance and Collection. Although TCWD modernized online customer payments, these three divisions still run on disconnected monthly spreadsheets and physical wellhead logbooks. Because of these data silos, management cannot link pumping electricity costs to unbilled water losses or prepare ahead of dry-season surges.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b2 · COMPANY BACKGROUND</div>
+          <h1>Tabaco City Water District (TCWD)</h1>
+          <div class="sub">Serving Tabaco City, Albay with safe, potable municipal water for over 50 years</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="card kpi"><div class="lbl">Established</div><div class="val" style="color:var(--blue)">1974 (PD 198)</div><div class="desc">GOCC under Provincial Water Utilities Act</div></div>
+          <div class="card sky kpi"><div class="lbl">Service Footprint</div><div class="val" style="color:var(--sky)">21 Zones</div><div class="desc">~98,990 residents across Tabaco City DMAs</div></div>
+          <div class="card green kpi"><div class="lbl">Active Base (2025)</div><div class="val" style="color:var(--green)">19,798</div><div class="desc">21,961 installed services (+43.4% since '17)</div></div>
+          <div class="card violet kpi"><div class="lbl">Supply Network</div><div class="val" style="color:var(--violet)">12 Assets</div><div class="desc">3 Gravity Springs + 9 Pumping Stations</div></div>
+        </div>
+        <div class="grid-3" style="flex:1;">
+          <div class="card">
+            <h3>1. Production &amp; Engineering</h3>
+            <ul class="clean">
+              <li>Extracts groundwater via <strong>8 active pumping stations</strong> &amp; <strong>3 upland gravity springs</strong>.</li>
+              <li>Operates <strong>3 storage reservoirs</strong> (7,500 m³ combined capacity).</li>
+              <li>Currently relies on physical wellhead logbooks and monthly totals.</li>
+            </ul>
+          </div>
+          <div class="card sky">
+            <h3>2. Commercial &amp; Billing</h3>
+            <ul class="clean">
+              <li>Reads meters monthly across Residential, Commercial, Semi-Commercial &amp; Government accounts.</li>
+              <li>Maintains isolated monthly billing sheets across 21 service zones.</li>
+              <li>Limited visibility into localized meter anomalies or loss clusters.</li>
+            </ul>
+          </div>
+          <div class="card green">
+            <h3>3. Finance &amp; Collection</h3>
+            <ul class="clean">
+              <li>Manages LWUA tiered tariffs, <strong>₱119.7M</strong> annual revenue (2025), and ALECO power costs.</li>
+              <li>Prepares Monthly Data Sheets (MDS) for LWUA regulatory reporting.</li>
+              <li>Cannot easily link pumping power bills to zone-level unbilled losses.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="banner red">
+          <div style="font-size:12.5px;font-weight:800;color:var(--red);margin-bottom:4px;">CORE OPERATIONAL GAP: DATA SILOS → REACTIVE MANAGEMENT</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.4;">While TCWD modernized online customer payments, its three core departments remain disconnected in manual spreadsheets and paper logbooks—forcing management to react only after shortages, leaks, or electricity cost spikes occur.</div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 1: Santo Moses Yu</span><span class="pg">2 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 3 (b3) -->
+    <section class="slide" data-presenter="Presenter 1 — Santo Moses A. Yu (~40 sec)"
+      data-notes="From our root-cause Fishbone analysis, TCWD's operational gap stems from five factors: siloed monthly Data, reactive leak handling and manual pump scheduling Processes, the lack of predictive and optimization Technology, manual intuition-based People workflows, and harsh Environmental shifts like summer heatwaves and Bicol typhoons. Together, these force TCWD into a reactive posture—resulting in hidden Non-Revenue Water hotspots breaching the 20% LWUA ceiling at ₱2.61 million/month in losses, recurring February-to-May supply deficits, and expensive pumping during ₱11.80/kWh evening peak electricity hours.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b3 · STATEMENT OF THE PROBLEM</div>
+          <h1>Root-Cause Analysis of TCWD's Reactive Operations</h1>
+          <div class="sub">Five root-cause dimensions (Figure 1.2.1 Fishbone) keep TCWD reacting only after service disruptions</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body" style="flex-direction:row;gap:18px;">
+        <div style="flex:1.65;display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="card"><h3>DATA</h3><p style="font-size:13.2px;color:var(--body);line-height:1.45;">Monthly billing &amp; siloed operational/production records prevent unified visibility across departments.</p></div>
+          <div class="card sky"><h3>PROCESS</h3><p style="font-size:13.2px;color:var(--body);line-height:1.45;">Reactive response to Non-Revenue Water (NRW) and manual, heuristic pump scheduling.</p></div>
+          <div class="card violet"><h3>TECHNOLOGY</h3><p style="font-size:13.2px;color:var(--body);line-height:1.45;">Absence of predictive forecasting models, prescriptive optimization tools, and a centralized DSS dashboard.</p></div>
+          <div class="card amber"><h3>PEOPLE</h3><p style="font-size:13.2px;color:var(--body);line-height:1.45;">Management relies on historical intuition while manual monitoring &amp; spreadsheet reporting consume staff time.</p></div>
+          <div class="card red" style="grid-column:span 2;"><h3>ENVIRONMENT</h3><p style="font-size:13.2px;color:var(--body);line-height:1.45;">Unpredictable dry-season heat surges (February–May) and recurring Bicol typhoons strain supply capacity and trigger distribution bursts.</p></div>
+        </div>
+        <div style="flex:1;background:var(--navy);border-radius:12px;border:2px solid var(--red);border-top:8px solid var(--red);padding:24px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="font-size:11.5px;font-weight:800;color:#FCA5A5;letter-spacing:.7px;margin-bottom:10px;">CORE PROBLEM STATEMENT</div>
+            <div style="font-size:20px;font-weight:800;line-height:1.35;">TCWD's core water management remains highly reactive—addressing shortages, NRW leaks, and high energy costs only after they occur.</div>
+          </div>
+          <div style="border-top:1px solid #334155;padding-top:18px;">
+            <div style="font-size:11.5px;font-weight:800;color:#7DD3FC;letter-spacing:.7px;margin-bottom:10px;">CRITICAL CONSEQUENCES</div>
+            <ul style="list-style:none;display:flex;flex-direction:column;gap:11px;font-size:13.5px;color:#E2E8F0;line-height:1.4;">
+              <li>• Hidden <strong>&gt;20% LWUA NRW hotspots</strong> costing <strong>₱2.61M/month</strong> in unbilled water.</li>
+              <li>• <strong>Dry-season supply deficits</strong> threatening high-demand zones (Feb–May).</li>
+              <li>• Expensive pumping during <strong>₱11.80/kWh</strong> evening peak ALECO tariff hours.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 1: Santo Moses Yu</span><span class="pg">3 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 4 (b4) -->
+    <section class="slide" data-presenter="Presenter 1 — Santo Moses A. Yu (~45 sec)"
+      data-notes="Our general objective is to design and develop AquaStat—a multi-tier business analytics Decision Support System using time-series forecasting and Linear Programming to automate demand prediction, detect shortages early, and optimize pump scheduling for TCWD. Specifically, we set five objectives: (1) Deploy a user-centric web dashboard with spatial NRW mapping, automated risk alerts, and printable reports with manual engineer text annotations; (2) Centralize and cleanse nine years of billing, pump, and weather records into PostgreSQL; (3) Conduct descriptive analytics, customer behavioral segmentation, and spatial NRW profiling; (4) Benchmark forecasting models—SARIMA, Prophet, XGBoost, Multivariate LSTM, and Ensemble—with weather regressors; and (5) Implement a Linear Programming model for cost-efficient 24-hour pump scheduling and equitable zone rationing. I will now turn the floor over to Patric Mallari for our scope, framework, and methodology.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b4 · OBJECTIVES (GENERAL &amp; SPECIFIC)</div>
+          <h1>General and Specific Objectives</h1>
+          <div class="sub">Transitioning TCWD from reactive reporting to proactive, data-driven decision support</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="banner hero">
+          <div style="font-size:11px;font-weight:800;color:#93C5FD;letter-spacing:.7px;margin-bottom:5px;">GENERAL OBJECTIVE</div>
+          <div style="font-size:15.5px;font-weight:700;line-height:1.4;">Design and develop <strong>AquaStat</strong>, a multi-tier business analytics Decision Support System leveraging time-series forecasting models and Linear Programming to automate water demand prediction, detect supply shortages, and optimize distribution scheduling for TCWD.</div>
+        </div>
+        <div class="grid-2" style="flex:1;">
+          <div class="card"><h3>SO 1 · User-Centric Web DSS</h3><p style="font-size:13px;color:var(--body);line-height:1.42;">Develop an interactive web dashboard utilizing spatial/choropleth mapping, automated operational risk alerts (&gt;20% NRW), and customizable reports supporting <strong>manual text annotations</strong>.</p></div>
+          <div class="card sky"><h3>SO 2 · Centralized Data Repository</h3><p style="font-size:13px;color:var(--body);line-height:1.42;">Extract, cleanse, and unify <strong>2017–2025</strong> billing entries, pump station logs, and meteorological data (PAGASA &amp; Open-Meteo) into a Supabase PostgreSQL warehouse.</p></div>
+        </div>
+        <div class="grid-3" style="flex:1;">
+          <div class="card green"><h3>SO 3 · Descriptive &amp; Spatial Profiling</h3><p style="font-size:12.6px;color:var(--body);line-height:1.42;">Conduct time-series analysis, customer behavioral segmentation (K-Means/RFM), and geospatial NRW profiling across all 21 active zones.</p></div>
+          <div class="card violet"><h3>SO 4 · Predictive Forecasting</h3><p style="font-size:12.6px;color:var(--body);line-height:1.42;">Evaluate SARIMA, Prophet, XGBoost, Multivariate LSTM, and Ensemble models with weather regressors to predict demand spikes &amp; shortages early.</p></div>
+          <div class="card amber"><h3>SO 5 · Prescriptive LP Optimization</h3><p style="font-size:12.6px;color:var(--body);line-height:1.42;">Formulate Linear Programming against pump capacities, ALECO TOU power tariffs, and run-hours for 24-hour pump schedules &amp; balanced rationing.</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 1: Santo Moses Yu</span><span class="pg">4 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 5 (b5) -->
+    <section class="slide" data-presenter="Presenter 2 — Patric Amos A. Mallari (~40 sec)"
+      data-notes="Thank you, Moi. Moving to our Scope and Limitations: AquaStat strictly covers TCWD's operational network—12 water assets, 3 reservoirs, and 21 anonymized service zones—using nine years of historical records from 2017 to 2025 to generate 2026 short-term demand forecasts, shortage alerts, and prescriptive pump schedules. For our constraints: first, native real-time SCADA streaming is not yet installed at TCWD since logs are recorded monthly; second, machine learning models cannot predict sudden undocumented pipe bursts or illegal tapping outside historical patterns; and third, our Linear Program focuses on macro-level volumetric supply balancing rather than pipe-by-pipe friction hydraulics like EPANET.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b5 · SCOPE &amp; LIMITATIONS</div>
+          <h1>Scope and Project Constraints</h1>
+          <div class="sub">Explicit analytical, institutional, and technical boundaries of the AquaStat research work</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="flex:1;">
+          <div class="card green" style="padding:20px 22px;">
+            <h3 style="font-size:16px;color:var(--green);margin-bottom:14px;">PROJECT SCOPE (WHAT IS INCLUDED)</h3>
+            <ul class="clean" style="gap:14px;">
+              <li><strong>Three-Tier Analytics Coverage:</strong> Integrates Descriptive, Predictive (ML forecasting), and Prescriptive (LP optimization, TOPSIS, FP-Growth) analytics to predict demand spikes &amp; shortages.</li>
+              <li><strong>Institutional Boundary:</strong> Exclusively scoped to TCWD's 12 water sources (3 springs, 9 pumps), 3 reservoirs, and 21 anonymized service zones (DMAs 01–21).</li>
+              <li><strong>Historical Window &amp; Horizon:</strong> Built on 9 years of verified billing, production, and weather data (Jan 2017 – Dec 2025; 108 months), projecting forward 2026 demand &amp; shortage alerts.</li>
+              <li><strong>Non-Experimental Design:</strong> Focuses on historical data mining, modeling, and decision support rather than physical experimental field interventions.</li>
+            </ul>
+          </div>
+          <div class="card red" style="padding:20px 22px;">
+            <h3 style="font-size:16px;color:var(--red);margin-bottom:14px;">PROJECT LIMITATIONS &amp; CONSTRAINTS</h3>
+            <ul class="clean" style="gap:14px;">
+              <li><strong>Fixed Historical Window:</strong> Model training is strictly bounded to TCWD's documented 2017–2025 billing and bulk production records.</li>
+              <li><strong>No Native Real-Time SCADA:</strong> TCWD currently records logs manually via physical wellhead logbooks and monthly ledgers; daily profiles rely on mass-conserving extrapolation.</li>
+              <li><strong>Unforeseen External Shocks:</strong> While weather covariates are modeled, ML cannot predict sudden undocumented pipe bursts, illegal tapping, or abrupt demographic shocks.</li>
+              <li><strong>Macro-Level Volumetric Modeling:</strong> Optimization balances supply and demand at the zone/reservoir level—excluding micro-level pipe friction loss (e.g., EPANET).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 2: Patric Mallari</span><span class="pg">5 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 6 (b6) -->
+    <section class="slide" data-presenter="Presenter 2 — Patric Amos A. Mallari (~40 sec)"
+      data-notes="This slide shows our end-to-end Conceptual Framework. Raw records from Billing, Production, Finance, and Weather APIs enter our Python ETL pipeline and Supabase PostgreSQL warehouse. Inside the Intelligent Core, data flows sequentially through Descriptive, Predictive, and Prescriptive analytics, and is translated into plain Business Language directives. Our monitoring hub checks every output against LWUA and shortage thresholds—escalating critical alerts to TCWD management for review and manual report annotation, while auto-logging safe operations—before displaying actionable insights on ten React dashboards.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b6 · CONCEPTUAL FRAMEWORK</div>
+          <h1>AquaStat End-to-End Conceptual Framework</h1>
+          <div class="sub">Input → ETL &amp; Storage → 3-Tier Analytics → Decision Routing → Interactive Dashboards (Figure 1.5.1)</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="flow-row">
+          <div class="card"><div class="flow-tag" style="background:var(--blue)">1. DATA STREAM</div><h3 style="text-align:center;font-size:13px;">TCWD Sources</h3><ul class="clean" style="gap:7px;"><li>Commercial Billing</li><li>Pump &amp; Spring Logs</li><li>Finance &amp; ALECO Rates</li><li>PAGASA / Open-Meteo</li></ul></div>
+          <div class="flow-arrow">→</div>
+          <div class="card sky"><div class="flow-tag" style="background:var(--sky)">2. ETL &amp; STORAGE</div><h3 style="text-align:center;font-size:13px;">Data Preparation</h3><ul class="clean" style="gap:7px;"><li>Python Cleansing</li><li>Anomaly Flagging</li><li>Seasonal Extrapolation</li><li>Supabase PostgreSQL</li></ul></div>
+          <div class="flow-arrow">→</div>
+          <div class="card violet"><div class="flow-tag" style="background:var(--violet)">3. ANALYTICS CORE</div><h3 style="text-align:center;font-size:13px;">3-Tier Intelligence</h3><ul class="clean" style="gap:7px;"><li>Descriptive (KPI, RFM)</li><li>Predictive (LSTM, Ens.)</li><li>Prescriptive (LP, TOPSIS)</li><li>Business Language / AI</li></ul></div>
+          <div class="flow-arrow">→</div>
+          <div class="card amber"><div class="flow-tag" style="background:var(--amber)">4. RULES &amp; ROUTING</div><h3 style="text-align:center;font-size:13px;">Decision Hub</h3><ul class="clean" style="gap:7px;"><li>LWUA &gt;20% Check</li><li>Shortage &amp; Pump Alerts</li><li>Mgmt Review Escalation</li><li>Safe State → Auto-Log</li></ul></div>
+          <div class="flow-arrow">→</div>
+          <div class="card green"><div class="flow-tag" style="background:var(--green)">5. CONSUMPTION</div><h3 style="text-align:center;font-size:13px;">Web DSS Output</h3><ul class="clean" style="gap:7px;"><li>10 React Dashboards</li><li>21-Zone Hex Cartogram</li><li>Risk Alerts &amp; Dispatch</li><li>Annotated Board Reports</li></ul></div>
+        </div>
+        <div class="banner blue">
+          <div style="font-size:12.5px;font-weight:800;color:var(--blue);margin-bottom:4px;">HUMAN-IN-THE-LOOP GOVERNANCE &amp; CONTINUOUS FEEDBACK</div>
+          <div style="font-size:13px;color:var(--text);line-height:1.4;">Mathematical outputs are translated into plain-text Business Language Directives (Google Gemini AI + offline rule-based fallback). High-risk alerts escalate to TCWD management for review and manual report annotation, while new monthly ledgers feed back into scheduled model retraining.</div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 2: Patric Mallari</span><span class="pg">6 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 7 (b6) -->
+    <section class="slide" data-presenter="Presenter 2 — Patric Amos A. Mallari (~45 sec)"
+      data-notes="Methodologically, we paired CRISP-DM as our macro project lifecycle with SEMMA for model building and evaluation. To join three distinct municipal processes—billing, zonal NRW, and water production—without duplicating data, we engineered a 15-object Supabase PostgreSQL Constellation Schema, anonymizing zones as DMA 01 to 21 for Data Privacy Act compliance. To prevent data leakage, all forecasting models were evaluated on a strict chronological 70% training / 30% testing split with 5-Fold TimeSeriesSplit. Finally, instead of incurring Power BI licensing costs, we built a custom full-stack web platform using React, TypeScript, Node.js, Python FastAPI, and Supabase PostgreSQL.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b6 · METHODOLOGY &amp; ARCHITECTURE</div>
+          <h1>Hybrid CRISP-DM + SEMMA &amp; Full-Stack Design</h1>
+          <div class="sub">Structured data-mining lifecycle paired with a 15-object Constellation Schema and leak-free validation</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Hybrid CRISP-DM + SEMMA Lifecycle</h3>
+            <ul class="clean">
+              <li><strong>CRISP-DM (Macro):</strong> Aligns Business Understanding, Data Prep, Evaluation &amp; DSS Deployment to TCWD operational goals.</li>
+              <li><strong>SEMMA (Micro):</strong> Drives Sample, Explore, Modify, Model &amp; Assess inside the modeling tier.</li>
+              <li><strong>Leak-Free Validation:</strong> Chronological <strong>70% Train</strong> (76 mos: 2017–Apr '23) / <strong>30% Test</strong> (32 mos: May '23–Dec '25) with <strong>5-Fold TimeSeriesSplit</strong> (RMSE, MAE, MAPE, R²).</li>
+            </ul>
+          </div>
+          <div class="card sky">
+            <h3>15-Object PostgreSQL Constellation Schema</h3>
+            <ul class="clean">
+              <li><strong>3 Core Fact Tables:</strong> <code>fact_billing</code>, <code>fact_nrw</code>, and <code>fact_production</code> + persisted <code>analytics_forecast_output</code> &amp; <code>analytics_prescriptive_output</code>.</li>
+              <li><strong>Shared Conformed Dimensions:</strong> <code>dim_time</code>, <code>dim_location</code> (21 anonymized DMAs for RA 10173 privacy), <code>dim_water_source</code>, <code>dim_weather</code>, <code>dim_customer</code> &amp; <code>dim_tariff_rate</code>.</li>
+              <li><strong>Why Constellation?</strong> Joins 3 separate municipal grains cleanly without data duplication.</li>
+            </ul>
+          </div>
+        </div>
+        <div style="font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.6px;margin-top:2px;">DEPLOYED FULL-STACK SYSTEM ARCHITECTURE (ZERO PROPRIETARY BI LICENSING COST)</div>
+        <div class="grid-4" style="flex:1;">
+          <div class="card"><h3>Frontend Web DSS</h3><p style="font-size:12.6px;color:var(--body);line-height:1.5;">React 18 · TypeScript · Vite<br/>Tailwind CSS · Recharts<br/>10 interactive screens + 21-zone SVG Hex Cartogram</p></div>
+          <div class="card sky"><h3>Backend REST API</h3><p style="font-size:12.6px;color:var(--body);line-height:1.5;">Node.js · Express · TypeScript<br/>PostgreSQL Pool · Open-Meteo Proxy<br/>Google Gemini AI + Rule Fallback</p></div>
+          <div class="card violet"><h3>Python ML &amp; Solver</h3><p style="font-size:12.6px;color:var(--body);line-height:1.5;">FastAPI · Uvicorn · Pandas/NumPy<br/>TensorFlow/Keras · Scikit-learn<br/>Statsmodels · PuLP (CBC) · TOPSIS</p></div>
+          <div class="card green"><h3>Cloud Warehouse</h3><p style="font-size:12.6px;color:var(--body);line-height:1.5;">Supabase PostgreSQL<br/>14 Base Tables + 1 Audit View<br/>1.74M+ validated operational rows</p></div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 2: Patric Mallari</span><span class="pg">7 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 8 (b7 - 1/5) -->
+    <section class="slide" data-presenter="Presenter 2 — Patric Amos A. Mallari (~40 sec)"
+      data-notes="Starting our results with Objective 2: our Python ETL pipeline unified 1,737,649 billing records, 21,468 customer profiles, 2,268 zonal water-balance rows, 919 production logs, and 3,591 daily weather records. Post-cleaning audits confirmed zero NULL and zero negative consumption or billing values—100% clean core numerics. Rather than silently deleting extreme meter spikes or dial rollovers, we preserved 13,062 records (0.75%) under an is_anomaly = true audit flag, while our live telemetry monitor tracks 96.2% overall confidence across all 21 zones. I now turn the floor to Simon Roaring for our descriptive, segmentation, and predictive findings.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b7 · RESULTS (1/5 — DATA &amp; ETL)</div>
+          <h1>Centralized Data Warehouse &amp; Preprocessing Audit</h1>
+          <div class="sub">Objective 2 achieved: 9 years of fragmented utility records unified with 100% clean core numeric integrity</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="card kpi"><div class="lbl">Validated Bills</div><div class="val" style="color:var(--blue)">1,737,649</div><div class="desc">fact_billing (Jan 2017 – Dec 2025)</div></div>
+          <div class="card green kpi"><div class="lbl">Core Data Quality</div><div class="val" style="color:var(--green)">100% Clean</div><div class="desc">0 NULL &amp; 0 negative volume/bill rows</div></div>
+          <div class="card amber kpi"><div class="lbl">Flagged Outliers</div><div class="val" style="color:var(--amber)">13,062 (0.75%)</div><div class="desc">Preserved with is_anomaly = true</div></div>
+          <div class="card sky kpi"><div class="lbl">Telemetry Health</div><div class="val" style="color:var(--sky)">96.2%</div><div class="desc">18 live · 2 Kalman-imputed · 1 fallback</div></div>
+        </div>
+        <table class="audit" style="flex:1;">
+          <thead>
+            <tr><th style="width:23%">Warehouse Layer</th><th style="width:19%">Verified Scope</th><th style="width:31%">Irregularities Handled in Python ETL</th><th style="width:27%">Post-ETL Quality Outcome</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Billing Ledger (fact_billing)</td><td>1,737,649 rows (108 mos)</td><td>Dial inversions rectified; 13,062 (0.75%) spikes flagged via <code>is_anomaly = true</code></td><td>0 NULL / 0 negative volumes or bills (100% clean)</td></tr>
+            <tr><td>Zonal Water Balance (fact_nrw)</td><td>2,268 rows (21 × 108)</td><td>Reconciled metered consumption vs. gravity + pumped supply</td><td>Complete 108-month spatial panel (0% missing)</td></tr>
+            <tr><td>Production &amp; MDS Ledgers</td><td>919 logs · 108 MDS · 9 yrs</td><td>Harmonized power kWh, costs &amp; 36 LWUA tariff rules (2 eras)</td><td>Full 9-year regulatory parity (44.09M m³ logged)</td></tr>
+            <tr><td>Daily Weather (dim_weather)</td><td>3,591 daily rows (2017–26)</td><td>Standardized temp (24.6–31.4°C), humidity &amp; rain (≤85 mm/d)</td><td>Continuous climate regressor matrix aligned to dim_time</td></tr>
+            <tr><td>ML &amp; Prescriptive Tables</td><td>1,310 forecasts · 252 LP</td><td>Persisted multi-model 2026 forecasts &amp; monthly dispatch schedules</td><td>Sub-second API retrieval powering live dashboard</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 2: Patric Mallari</span><span class="pg">8 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 9 (b7 - 2/5) -->
+    <section class="slide" data-presenter="Presenter 3 — Simon Ron Joshua E. Roaring (~45 sec)"
+      data-notes="Thank you, Patric. For Objective 3, nine-year descriptive profiling shows TCWD's active connections grew 43.43% (13,803 to 19,798) and annual billed consumption rose 36.45% to 4.12 million m³. Although 2025 city-wide NRW sits at 18.57%—just under LWUA's 20% ceiling—that still represents 940,184 m³ of lost water annually, or ₱2.61 million/month in December 2025 (17.26% zonal balance). Crucially, as the bar chart shows, four zones already breach 20%: Zone 02 (26.80%), Zone 01 (24.20%), Zone 15 (22.30%), and Zone 20 (20.40%). Zones 01 and 02 alone generate 24.84% of all zonal water loss—whereas high-volume Zone 12 runs cleanly at 10.20%, proving aging pipes and pressure stress drive leaks, not volume alone.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b7 · RESULTS (2/5 — DESCRIPTIVE &amp; NRW)</div>
+          <h1>9-Year Demand Growth &amp; Spatial NRW Hotspots</h1>
+          <div class="sub">Objective 3: City-wide NRW (18.57%) masks four critical zones breaching the 20% LWUA ceiling</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="card kpi"><div class="lbl">Connection Growth ('17–'25)</div><div class="val" style="color:var(--blue)">+43.43%</div><div class="desc">13,803 → 19,798 active (4.61% CAGR)</div></div>
+          <div class="card sky kpi"><div class="lbl">Billed Volume Growth</div><div class="val" style="color:var(--sky)">+36.45%</div><div class="desc">3.02M → 4.12M m³/yr (5.06M produced)</div></div>
+          <div class="card amber kpi"><div class="lbl">2025 Annual NRW</div><div class="val" style="color:var(--amber)">18.57%</div><div class="desc">940,184 m³ unbilled water in 2025</div></div>
+          <div class="card red kpi"><div class="lbl">Dec 2025 Monthly Loss</div><div class="val" style="color:var(--red)">₱2.61M / mo</div><div class="desc">80,267 m³ lost (17.26% zonal NRW)</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:16px;flex:1;">
+          <div class="card red" style="display:flex;flex-direction:column;">
+            <h3>Critical &amp; Elevated NRW Zones — Dec 2025 (LWUA Limit: 20.0%)</h3>
+            <svg viewBox="0 0 640 270" style="width:100%;flex:1;">
+              <!-- 20% dashed reference line: y = 230 - (20/30)*195 = 100 -->
+              <line x1="40" y1="100" x2="620" y2="100" stroke="#0B1F4D" stroke-width="1.5" stroke-dasharray="6,4" />
+              <text x="615" y="93" text-anchor="end" font-size="11" font-weight="700" fill="#0B1F4D">LWUA 20.0% Limit</text>
+              <!-- Bars: max=30%, height=195px, baseline y=230 -->
+              <g font-family="Segoe UI, sans-serif" text-anchor="middle">
+                <rect x="52"  y="55.8"  width="56" height="174.2" rx="5" fill="#D32F2F"/><text x="80"  y="48" font-size="12" font-weight="800" fill="#D32F2F">26.8%</text><text x="80"  y="248" font-size="11.5" font-weight="700" fill="#334155">Zone 02</text>
+                <rect x="132" y="72.7"  width="56" height="157.3" rx="5" fill="#D32F2F"/><text x="160" y="65" font-size="12" font-weight="800" fill="#D32F2F">24.2%</text><text x="160" y="248" font-size="11.5" font-weight="700" fill="#334155">Zone 01</text>
+                <rect x="212" y="85.1"  width="56" height="144.9" rx="5" fill="#D32F2F"/><text x="240" y="77" font-size="12" font-weight="800" fill="#D32F2F">22.3%</text><text x="240" y="248" font-size="11.5" font-weight="700" fill="#334155">Zone 15</text>
+                <rect x="292" y="97.4"  width="56" height="132.6" rx="5" fill="#D32F2F"/><text x="320" y="89" font-size="12" font-weight="800" fill="#D32F2F">20.4%</text><text x="320" y="248" font-size="11.5" font-weight="700" fill="#334155">Zone 20</text>
+                <rect x="372" y="102.6" width="56" height="127.4" rx="5" fill="#D97706"/><text x="400" y="95" font-size="12" font-weight="800" fill="#D97706">19.6%</text><text x="400" y="248" font-size="11.5" font-weight="700" fill="#334155">Zone 07</text>
+                <rect x="452" y="110.4" width="56" height="119.6" rx="5" fill="#D97706"/><text x="480" y="103" font-size="12" font-weight="800" fill="#D97706">18.4%</text><text x="480" y="248" font-size="11.5" font-weight="700" fill="#334155">Zone 03</text>
+                <rect x="532" y="117.8" width="56" height="112.2" rx="5" fill="#0038A8"/><text x="560" y="110" font-size="12" font-weight="800" fill="#0038A8">17.3%</text><text x="560" y="248" font-size="11.5" font-weight="700" fill="#0038A8">Dec Avg</text>
+              </g>
+              <line x1="40" y1="230" x2="620" y2="230" stroke="#CBD5E1" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div class="card">
+            <h3>Key Geospatial &amp; Water-Loss Insights</h3>
+            <ul class="clean" style="gap:11px;">
+              <li><strong>4 Critical Zones (&gt;20% LWUA):</strong> Zone 02 (26.80%, ₱388k/mo), Zone 01 (24.20%, ₱192k/mo), Zone 15 (22.30%, ₱69k/mo), and Zone 20 (20.40%, ₱60k/mo).</li>
+              <li><strong>Severe Spatial Clustering:</strong> Zones 01 &amp; 02 alone generate <strong>24.84% (19,941 m³)</strong> of all zonal water losses.</li>
+              <li><strong>Volume ≠ Leakage:</strong> Zone 12 consumes 33,480 m³ yet runs at only <strong>10.20% NRW</strong>—proving aging pipes &amp; pressure stress drive leaks.</li>
+              <li><strong>Non-Residential Yield:</strong> Only 6.75% of accounts (Comm, Semi-Comm, Gov) consume 13.27% of water (Gov avg: <strong>98.4 m³/mo</strong>).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 3: Simon Roaring</span><span class="pg">9 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 10 (b7 - 3/5) -->
+    <section class="slide" data-presenter="Presenter 3 — Simon Ron Joshua E. Roaring (~40 sec)"
+      data-notes="Because basic billing classes only tell us who a customer is, we applied K-Means Clustering (k = 4) on RFM billing behavior across all 21,468 profiles, achieving strong cluster validity with a Silhouette Score of 0.684 and Davies–Bouldin Index of 0.741. This partitions customers into four actionable tiers: Commercial High-Yield (8.4%) drives 38.6% of revenue at 98.2% collection and requires priority pressure and smart metering; Residential Backbone (64.2%) forms our stable lifeline base; Seasonal Peaking Risk (18.5%) guides dry-season conservation; and Intervention Priority (8.9% / 1,911 accounts) flags high usage (46 m³/mo) paired with the lowest collection efficiency (52.1%) for immediate field inspection and aged-meter replacement.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b7 · RESULTS (3/5 — BEHAVIORAL SEGMENTATION)</div>
+          <h1>Customer Segmentation via K-Means (k = 4) &amp; RFM</h1>
+          <div class="sub">Grouping 21,468 warehoused customer profiles by Recency, Frequency &amp; Monetary behavior for targeted action</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card kpi"><div class="lbl">Cluster Separation (Silhouette)</div><div class="val" style="color:var(--blue)">S = 0.684</div><div class="desc">Strong separation (benchmark &gt; 0.50)</div></div>
+          <div class="card green kpi"><div class="lbl">Compactness (Davies–Bouldin)</div><div class="val" style="color:var(--green)">DBI = 0.741</div><div class="desc">Compact, non-overlapping clusters (&lt; 1.00)</div></div>
+          <div class="card violet kpi"><div class="lbl">Segmented Population</div><div class="val" style="color:var(--violet)">21,468 Profiles</div><div class="desc">19,702 active billed in Dec 2025 · k = 4</div></div>
+        </div>
+        <div class="grid-2" style="flex:1;">
+          <div class="card violet">
+            <h3>Cluster 1 · Commercial High-Yield</h3>
+            <div style="background:var(--violet-lt);color:var(--violet);font-weight:800;font-size:12px;padding:6px 10px;border-radius:7px;margin-bottom:10px;">1,803 accts (8.4%) · 38.6% Rev Share · 98.2% Collection</div>
+            <p style="font-size:13px;color:var(--body);line-height:1.45;">Highest average draw (142 m³/mo) with strong payment reliability. <strong>Action:</strong> Protect supply pressure &amp; prioritize smart AMR/AMI metering.</p>
+          </div>
+          <div class="card">
+            <h3>Cluster 2 · Residential Backbone</h3>
+            <div style="background:var(--blue-lt);color:var(--blue);font-weight:800;font-size:12px;padding:6px 10px;border-radius:7px;margin-bottom:10px;">13,782 accts (64.2%) · 42.1% Rev Share · 94.6% Collection</div>
+            <p style="font-size:13px;color:var(--body);line-height:1.45;">Stable everyday domestic households averaging 21 m³/mo. <strong>Action:</strong> Maintain LWUA-mandated subsidized lifeline tariffs (0–10 m³).</p>
+          </div>
+          <div class="card sky">
+            <h3>Cluster 3 · Seasonal Peaking Risk</h3>
+            <div style="background:var(--cyan-lt);color:var(--sky);font-weight:800;font-size:12px;padding:6px 10px;border-radius:7px;margin-bottom:10px;">3,972 accts (18.5%) · 12.3% Rev Share · 88.4% Collection</div>
+            <p style="font-size:13px;color:var(--body);line-height:1.45;">Consumption spikes sharply during March–May dry season (30 m³/mo avg). <strong>Action:</strong> Target for water conservation &amp; rainwater harvesting.</p>
+          </div>
+          <div class="card red">
+            <h3>Cluster 4 · Intervention Priority</h3>
+            <div style="background:var(--red-lt);color:var(--red);font-weight:800;font-size:12px;padding:6px 10px;border-radius:7px;margin-bottom:10px;">1,911 accts (8.9%) · 46 m³/mo Avg · 52.1% Collection</div>
+            <p style="font-size:13px;color:var(--body);line-height:1.45;">Red-flag group: elevated draw paired with lowest payment efficiency. <strong>Action:</strong> Immediate field inspection, leak sweep &amp; aged-meter replacement.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 3: Simon Roaring</span><span class="pg">10 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 11 (b7 - 4/5) -->
+    <section class="slide" data-presenter="Presenter 3 — Simon Ron Joshua E. Roaring (~50 sec)"
+      data-notes="For Objective 4, we benchmarked five forecasting models across our chronological 70/30 holdout split. As shown in the chart, Multivariate LSTM achieved the lowest standalone error at 3.24% MAPE, RMSE of 4,521 m³, and R² = 0.962, outperforming XGBoost (3.86%), SARIMA (5.12%), and Meta Prophet (5.84%) because recurrent memory captures nonlinear heat-driven spikes. For live 2026 regional alerts, we deploy our blended Ensemble (3.39% holdout MAPE) across 1,310 persisted forecasts to hedge individual model drift. Feature attribution confirms 29.8% of predictive signal comes from weather—led by maximum temperature (24.6%), where every +2.5°C rise triggers a +6.8% demand surge—allowing AquaStat to flag the February–May 2026 dry-season shortage window 30 to 90 days ahead. I now pass the floor to Francisco Dionela for our prescriptive optimization, conclusions, and recommendations.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b7 · RESULTS (4/5 — PREDICTIVE ANALYTICS)</div>
+          <h1>5-Model Demand Forecasting &amp; Climate Drivers</h1>
+          <div class="sub">Objective 4: Multivariate LSTM leads holdout accuracy (3.24% MAPE); Ensemble powers 2026 alerts</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body" style="flex-direction:row;gap:18px;">
+        <div style="flex:1.22;display:flex;flex-direction:column;gap:14px;">
+          <div class="card" style="flex:1;display:flex;flex-direction:column;">
+            <h3>Holdout Accuracy Comparison — Lower MAPE % Is Better (70/30 Split)</h3>
+            <svg viewBox="0 0 600 240" style="width:100%;flex:1;">
+              <!-- Horizontal bars: max=7%, bar area x=165..545 (width=380) -->
+              <g font-family="Segoe UI, sans-serif">
+                <text x="155" y="34" text-anchor="end" font-size="13" font-weight="800" fill="#059669">Multivariate LSTM ★</text>
+                <rect x="165" y="16" width="175.9" height="26" rx="5" fill="#059669"/>
+                <text x="350" y="34" font-size="13" font-weight="800" fill="#059669">3.24%  (R² 0.962)</text>
+
+                <text x="155" y="78" text-anchor="end" font-size="13" font-weight="700" fill="#0038A8">Ensemble Model</text>
+                <rect x="165" y="60" width="184.0" height="26" rx="5" fill="#0038A8"/>
+                <text x="358" y="78" font-size="13" font-weight="800" fill="#0038A8">3.39%  (R² 0.958)</text>
+
+                <text x="155" y="122" text-anchor="end" font-size="13" font-weight="700" fill="#334155">XGBoost Regressor</text>
+                <rect x="165" y="104" width="209.5" height="26" rx="5" fill="#0284C7"/>
+                <text x="384" y="122" font-size="13" font-weight="700" fill="#0284C7">3.86%  (R² 0.941)</text>
+
+                <text x="155" y="166" text-anchor="end" font-size="13" font-weight="700" fill="#334155">SARIMA (SARIMAX)</text>
+                <rect x="165" y="148" width="277.9" height="26" rx="5" fill="#D97706"/>
+                <text x="452" y="166" font-size="13" font-weight="700" fill="#D97706">5.12%  (R² 0.898)</text>
+
+                <text x="155" y="210" text-anchor="end" font-size="13" font-weight="700" fill="#334155">Meta Prophet</text>
+                <rect x="165" y="192" width="317.0" height="26" rx="5" fill="#64748B"/>
+                <text x="491" y="210" font-size="13" font-weight="700" fill="#64748B">5.84%  (R² 0.864)</text>
+              </g>
+            </svg>
+          </div>
+          <div class="card green">
+            <h3>Champion Backtest Metrics (Multivariate LSTM)</h3>
+            <div class="grid-4" style="margin-top:6px;">
+              <div><div style="font-size:10.5px;font-weight:800;color:var(--muted)">MAPE</div><div style="font-size:22px;font-weight:800;color:var(--green)">3.24%</div></div>
+              <div><div style="font-size:10.5px;font-weight:800;color:var(--muted)">RMSE</div><div style="font-size:22px;font-weight:800;color:var(--text)">4,521 m³</div></div>
+              <div><div style="font-size:10.5px;font-weight:800;color:var(--muted)">MAE</div><div style="font-size:22px;font-weight:800;color:var(--text)">3,876 m³</div></div>
+              <div><div style="font-size:10.5px;font-weight:800;color:var(--muted)">R² SCORE</div><div style="font-size:22px;font-weight:800;color:var(--green)">0.962</div></div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:14px;">
+          <div class="card violet">
+            <h3>Top Demand Drivers (Feature Attribution)</h3>
+            <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;">
+              <div style="display:flex;justify-content:space-between;"><span>1-Month Lag (<code>consumption_lag_1m</code>)</span><strong style="color:var(--blue)">41.2%</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Max Temperature (<code>max_temp_c</code>)</span><strong style="color:var(--red)">24.6%</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Annual Lag-12 (<code>consumption_lag_12m</code>)</span><strong style="color:var(--sky)">16.8%</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>3-Month Rolling Mean</span><strong style="color:var(--violet)">9.5%</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Cumulative Rainfall (<code>rainfall_mm</code>)</span><strong style="color:var(--green)">5.2%</strong></div>
+              <div style="display:flex;justify-content:space-between;"><span>Cyclical Fourier Seasonality</span><strong style="color:var(--muted)">2.7%</strong></div>
+            </div>
+          </div>
+          <div class="card red" style="background:var(--red-lt);flex:1;">
+            <h3 style="color:var(--red)">2026 Dry-Season Early Warning (Ensemble)</h3>
+            <ul class="clean" style="gap:9px;">
+              <li><strong>Climate Elasticity:</strong> Every <strong>+2.5°C</strong> temperature rise drives an estimated <strong>+6.8%</strong> water demand surge.</li>
+              <li><strong>Production Stability:</strong> Blended Ensemble (<code>3.39%</code> MAPE) hedges multi-horizon drift across 1,310 persisted 2026 forecasts.</li>
+              <li><strong>Shortage Window:</strong> Flags <strong>Feb–May 2026</strong> deficits (peaking April 2026 against 435k m³/mo sustainable ceiling) 30–90 days ahead.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 3: Simon Roaring</span><span class="pg">11 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 12 (b7 - 5/5) -->
+    <section class="slide" data-presenter="Presenter 4 — Francisco Ynigo T. Dionela (~50 sec)"
+      data-notes="Thank you, Simon. Turning to Objectives 5 and 1: our PuLP/CBC Linear Programming solver coordinates TCWD's 8 active pumping stations, 3 zero-energy gravity springs (8,188.80 m³/day at ₱0/kWh), and 3 storage reservoirs (7,500 m³) across ALECO's Time-of-Use electricity tariffs—from ₱6.20/kWh off-peak night to ₱11.80/kWh evening peak. By shifting extraction into the nocturnal off-peak window and eliminating 100% of evening peak pumping (9,616 kWh shaved), monthly electricity expenditure drops from ₱672,000 to ₱606,630—saving ₱65,370/month (-9.73%) or ₱784,440/year while maintaining 99.4% pressure reliability (≥16 psi). We pair this with MCDA TOPSIS for fair dry-season zone rationing (Zone 02 & Zone 01 ranked #1/#2), FP-Growth fault rules, and our Google Gemini AI Assistant (with rule-based offline fallback)—all live inside our 10-module web DSS with printable annotated Board reports.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b7 · RESULTS (5/5 — PRESCRIPTIVE &amp; DSS)</div>
+          <h1>TOU Linear Programming, TOPSIS &amp; Live Platform</h1>
+          <div class="sub">Objectives 5 &amp; 1: Optimal pump dispatch cuts ALECO power costs by 9.73% while protecting ≥16 psi pressure</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="grid-4">
+          <div class="card green kpi"><div class="lbl">Monthly Power Savings</div><div class="val" style="color:var(--green)">₱65,370 / mo</div><div class="desc">₱672,000 → ₱606,630 (-9.73%)</div></div>
+          <div class="card kpi"><div class="lbl">Annualized Savings</div><div class="val" style="color:var(--blue)">₱784,440 / yr</div><div class="desc">Solved in 0.084s (PuLP/CBC OPTIMAL)</div></div>
+          <div class="card amber kpi"><div class="lbl">Peak Tariff Shaved</div><div class="val" style="color:var(--amber)">100% (9.6k kWh)</div><div class="desc">Zero pumping in ₱11.80/kWh peak block</div></div>
+          <div class="card sky kpi"><div class="lbl">Hydraulic Reliability</div><div class="val" style="color:var(--sky)">99.4% (≥16 psi)</div><div class="desc">8 pumps + 3 free springs (8,189 m³/d)</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:16px;flex:1;">
+          <div class="card green" style="display:flex;flex-direction:column;">
+            <h3>Monthly Power Cost: Baseline vs. LP Optimized (₱ Thousand)</h3>
+            <div style="display:flex;gap:16px;font-size:11.5px;margin-bottom:4px;color:var(--muted);">
+              <span><span style="display:inline-block;width:10px;height:10px;background:#94A3B8;border-radius:2px;margin-right:4px;"></span>Baseline (₱672k total)</span>
+              <span><span style="display:inline-block;width:10px;height:10px;background:#059669;border-radius:2px;margin-right:4px;"></span>LP Optimized (₱606.6k total)</span>
+            </div>
+            <svg viewBox="0 0 600 245" style="width:100%;flex:1;">
+              <!-- max=210k, height=180, baseline=210 -->
+              <g font-family="Segoe UI, sans-serif" text-anchor="middle">
+                <!-- San Ant 2: 189.2 vs 170.7 -->
+                <rect x="34" y="47.8" width="28" height="162.2" rx="3" fill="#94A3B8"/>
+                <rect x="65" y="63.7" width="28" height="146.3" rx="3" fill="#059669"/>
+                <text x="63" y="228" font-size="11" font-weight="700" fill="#334155">San Ant. 2</text>
+                <!-- Karangahan: 149.7 vs 135.0 -->
+                <rect x="128" y="81.7" width="28" height="128.3" rx="3" fill="#94A3B8"/>
+                <rect x="159" y="94.3" width="28" height="115.7" rx="3" fill="#059669"/>
+                <text x="157" y="228" font-size="11" font-weight="700" fill="#334155">Karangahan</text>
+                <!-- San Ant 1: 132.5 vs 119.6 -->
+                <rect x="222" y="96.4" width="28" height="113.6" rx="3" fill="#94A3B8"/>
+                <rect x="253" y="107.5" width="28" height="102.5" rx="3" fill="#059669"/>
+                <text x="251" y="228" font-size="11" font-weight="700" fill="#334155">San Ant. 1</text>
+                <!-- Bongabong: 75.7 vs 68.3 -->
+                <rect x="316" y="145.1" width="28" height="64.9" rx="3" fill="#94A3B8"/>
+                <rect x="347" y="151.5" width="28" height="58.5" rx="3" fill="#059669"/>
+                <text x="345" y="228" font-size="11" font-weight="700" fill="#334155">Bongabong</text>
+                <!-- San Ant 3: 47.2 vs 42.6 -->
+                <rect x="410" y="169.5" width="28" height="40.5" rx="3" fill="#94A3B8"/>
+                <rect x="441" y="173.5" width="28" height="36.5" rx="3" fill="#059669"/>
+                <text x="439" y="228" font-size="11" font-weight="700" fill="#334155">San Ant. 3</text>
+                <!-- Pinagbobong: 41.8 vs 37.7 -->
+                <rect x="504" y="174.2" width="28" height="35.8" rx="3" fill="#94A3B8"/>
+                <rect x="535" y="177.7" width="28" height="32.3" rx="3" fill="#059669"/>
+                <text x="533" y="228" font-size="11" font-weight="700" fill="#334155">Pinagbobong</text>
+              </g>
+              <line x1="20" y1="210" x2="585" y2="210" stroke="#CBD5E1" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:14px;">
+            <div class="card violet" style="flex:1;">
+              <h3>MCDA TOPSIS Rationing &amp; FP-Growth Rules</h3>
+              <ul class="clean" style="gap:7px;">
+                <li><strong>TOPSIS Priority:</strong> Ranks Zone 02 (<code>0.842</code>, 8h) &amp; Zone 01 (<code>0.781</code>, 10h) #1/#2 for pipe repair &amp; rationing vs. Zone 03 (<code>0.264</code>, 24h).</li>
+                <li><strong>FP-Growth:</strong> Links Heat &gt;38°C to +25% midday spikes (88% conf.) &amp; Night Flow &gt;180% to hidden bursts (79% conf., 2.82× lift).</li>
+              </ul>
+            </div>
+            <div class="card" style="flex:1;">
+              <h3>Deployed 10-Module AquaStat Platform (SO 1)</h3>
+              <ul class="clean" style="gap:7px;">
+                <li><strong>AI Executive Assistant:</strong> Google Gemini (<code>gemini-1.5-flash</code>) + offline rule-based fallback translating telemetry into directives.</li>
+                <li><strong>Governance Ready:</strong> 21-Zone Hex Cartogram, <code>Ctrl+K</code> search, &gt;20% NRW alerts, &amp; printable TCWD Board report with manual annotations.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 4: Francisco Dionela</span><span class="pg">12 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 13 (b8 - Conclusions) -->
+    <section class="slide" data-presenter="Presenter 4 — Francisco Ynigo T. Dionela (~45 sec)"
+      data-notes="In conclusion, AquaStat empirically satisfied all five specific objectives: (1) We deployed a custom 10-module full-stack web DSS with a 21-zone Hexagonal Cartogram, automated LWUA alerts, and printable Board reports with manual engineer annotations; (2) We unified 1.74 million billing records and multi-source utility logs into a 15-object Constellation Schema with 100% clean core numerics; (3) Descriptive and K-Means/RFM profiling (S = 0.684) exposed 4 critical >20% NRW hotspots and 1,911 intervention-priority accounts; (4) Multivariate LSTM (3.24% MAPE) and Ensemble (3.39%) forecasting unlocked 30-to-90-day dry-season shortage readiness; and (5) TOU Linear Programming delivered ₱784,440 in annualized electricity savings alongside transparent TOPSIS rationing.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b8 · CONCLUSIONS</div>
+          <h1>Conclusions Mapped to Specific Objectives</h1>
+          <div class="sub">All five specific objectives empirically validated across live TCWD data and full-stack deployment</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body" style="justify-content:space-between;">
+        <div class="conc-row"><div class="conc-num" style="background:var(--blue)">1</div><div class="conc-txt"><div class="ct" style="color:var(--blue)">User-Centric Web DSS</div><div class="cb">Deployed a custom 10-module React/Node/Python platform with a 21-zone Hexagonal Cartogram, automated LWUA &gt;20% risk alerts, 96.2% telemetry monitor, and printable Board reports with manual engineer annotations.</div></div></div>
+        <div class="conc-row"><div class="conc-num" style="background:var(--sky)">2</div><div class="conc-txt"><div class="ct" style="color:var(--sky)">Unified Data Warehouse</div><div class="cb">Eliminated departmental silos via a 15-object Supabase PostgreSQL Constellation Schema unifying 1,737,649 billing rows, 21,468 profiles, and 3,591 weather rows at 100% clean core numerics (0.75% anomalies flagged).</div></div></div>
+        <div class="conc-row"><div class="conc-num" style="background:var(--green)">3</div><div class="conc-txt"><div class="ct" style="color:var(--green)">Descriptive &amp; NRW Profiling</div><div class="cb">Quantified +43.43% connection growth and proved that 18.57% aggregate NRW hides 4 critical &gt;20% zones (Zones 02, 01, 15, 20), while K-Means/RFM (S = 0.684) segmented 4 actionable customer tiers.</div></div></div>
+        <div class="conc-row"><div class="conc-num" style="background:var(--violet)">4</div><div class="conc-txt"><div class="ct" style="color:var(--violet)">Predictive Forecasting</div><div class="cb">Validated Multivariate LSTM as the top holdout model (3.24% MAPE, R² = 0.962) with Ensemble blending (3.39%) for stable 2026 alerts—confirming max temperature drives +6.8% demand per +2.5°C rise.</div></div></div>
+        <div class="conc-row"><div class="conc-num" style="background:var(--amber)">5</div><div class="conc-txt"><div class="ct" style="color:var(--amber)">Prescriptive Optimization</div><div class="cb">Proved PuLP/CBC TOU Linear Programming reduces pumping power expenditure by ₱65,370/month (-9.73% / ₱784,440/year) via 100% peak shaving, complemented by TOPSIS rationing and FP-Growth rules.</div></div></div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 4: Francisco Dionela</span><span class="pg">13 / 14</span></div></div>
+    </section>
+
+    <!-- SLIDE 14 (b8 - Recommendations) -->
+    <section class="slide" data-presenter="Presenter 4 — Francisco Ynigo T. Dionela (~45 sec)"
+      data-notes="Finally, we present three tiers of recommendations: Strategically, concentrate capital pipe replacement on the four critical >20% zones (especially Zones 01 and 02), codify the Constellation Schema as TCWD's single source of truth, and reinvest the ₱784,440 annual power savings into zone flowmeters and reservoir sensors without raising tariffs. For Competitive Advantage, sustain zero-cost gravity springs and nocturnal off-peak pumping, use heat-surge alerts to protect high-yield Commercial and Government accounts, and deploy IoT RTU loggers starting in high-loss zones. Tactically and for Future Researchers, use the Hexagonal Cartogram, Cluster 4 audit lists, and annotated printable reports daily; future studies can add EPANET pipe-level hydraulics, hourly AMI smart meters, and Stochastic LP for typhoon power outages. Thank you, panelists! We are now ready to walk you through our live AquaStat system and answer your questions.">
+      <div class="top-stripe"></div>
+      <div class="slide-head">
+        <div>
+          <div class="pill">b8 · RECOMMENDATIONS</div>
+          <h1>Actionable Recommendations &amp; Next Steps</h1>
+          <div class="sub">Strategic, Competitive, and Tactical roadmap for TCWD leadership, engineers, and future researchers</div>
+        </div>
+        <img class="head-logo" src="./tcwd-logo.png" alt="TCWD" onerror="this.style.display='none'" />
+      </div>
+      <div class="slide-body">
+        <div class="grid-3" style="flex:1;">
+          <div class="card">
+            <h3>1. Strategic Planning</h3>
+            <ul class="clean" style="gap:10px;">
+              <li><strong>Target CapEx on 4 Critical Zones:</strong> Prioritize pipe replacement &amp; PRVs in Zones 02 (26.8%), 01 (24.2%), 15 &amp; 20—Zones 01–02 alone cut ~25% of losses.</li>
+              <li><strong>Institutionalize Data Governance:</strong> Adopt Supabase Constellation Schema as single source of truth; audit 0.75% flagged anomalies &amp; offline PMP-04.</li>
+              <li><strong>Self-Fund Modernization:</strong> Ring-fence ₱784k/yr LP power savings to fund zone flowmeters &amp; reservoir sensors without raising tariffs.</li>
+            </ul>
+          </div>
+          <div class="card green">
+            <h3>2. Competitive Advantage</h3>
+            <ul class="clean" style="gap:10px;">
+              <li><strong>Sustain Energy Cost Leadership:</strong> Maximize free gravity springs (8,189 m³/d) &amp; nocturnal ₱6.20/kWh pre-filling; keep peak block at 0 hours.</li>
+              <li><strong>Climate-Coupled Continuity:</strong> Use LSTM heat triggers (+6.8% per +2.5°C) &amp; TOPSIS rationing to protect high-yield Commercial &amp; Gov accounts.</li>
+              <li><strong>Graduated IoT Rollout:</strong> Deploy RTU flow/pressure loggers first in Zones 02, 01, 15 &amp; 20 to automate 1AM–4AM burst detection (FP-03).</li>
+            </ul>
+          </div>
+          <div class="card violet">
+            <h3>3. Tactical &amp; Future Work</h3>
+            <ul class="clean" style="gap:10px;">
+              <li><strong>Daily Triage &amp; Meter Audits:</strong> Use Hex Cartogram, Alerts &amp; Cluster 4 (1,911 accts) to dispatch leak sweeps and replace aged meters.</li>
+              <li><strong>Standardize Board Reporting:</strong> Mandate TCWDPrintableReportModal with manual engineer annotations &amp; dual sign-offs for LWUA filings.</li>
+              <li><strong>Future Research Extensions:</strong> Integrate EPANET (WNTR) hydraulics, hourly AMI smart meters, and Stochastic LP for typhoon power outages.</li>
+            </ul>
+          </div>
+        </div>
+        <div style="background:var(--navy);border-radius:12px;border-left:10px solid var(--sky);padding:18px 26px;color:#fff;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-size:21px;font-weight:800;">Thank You! Ready for Live System Demonstration &amp; Q&amp;A</div>
+            <div style="font-size:12.5px;color:#93C5FD;margin-top:4px;">Yu · Mallari · Roaring · Dionela  |  UST-CICS BSIS (Business Analytics Track)</div>
+          </div>
+          <a href="http://localhost:5173" target="_blank" style="background:var(--blue);color:#fff;text-decoration:none;padding:12px 22px;border-radius:9px;font-weight:800;font-size:14px;border:1px solid #60A5FA;">OPEN LIVE DEMO →</a>
+        </div>
+      </div>
+      <div class="slide-foot"><span>AquaStat · Tabaco City Water District (TCWD) | UST-CICS BSIS Capstone Defense</span><div><span class="presenter">Presenter 4: Francisco Dionela</span><span class="pg">14 / 14</span></div></div>
+    </section>
+
+  </div>
+</div>
+
+<div class="notes-drawer" id="notesDrawer">
+  <div class="n-head" id="notesPresenter"></div>
+  <div class="n-body" id="notesText"></div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  let cur = 0;
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+    document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+    const active = slides[cur];
+    document.getElementById('notesPresenter').textContent = active.dataset.presenter || '';
+    document.getElementById('notesText').textContent = active.dataset.notes || '';
+    scaleStage();
+  }
+  function nextSlide() { if (cur < slides.length - 1) { cur++; render(); } }
+  function prevSlide() { if (cur > 0) { cur--; render(); } }
+  function toggleNotes() {
+    const d = document.getElementById('notesDrawer');
+    const b = document.getElementById('notesBtn');
+    d.classList.toggle('open');
+    b.classList.toggle('active', d.classList.contains('open'));
+    scaleStage();
+  }
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  }
+  function scaleStage() {
+    const wrap = document.getElementById('stageWrap');
+    const vp = document.getElementById('viewport');
+    const availW = wrap.clientWidth - 28;
+    const availH = wrap.clientHeight - 28;
+    const scale = Math.min(availW / 1280, availH / 720, 1.35);
+    vp.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', scaleStage);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+    else if (e.key.toLowerCase() === 'n') toggleNotes();
+    else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+  });
+  render();
+</script>
+</body>
+</html>

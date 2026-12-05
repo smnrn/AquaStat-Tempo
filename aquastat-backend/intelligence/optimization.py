@@ -21,7 +21,11 @@ from typing import Dict, List, Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
-from pulp import LpProblem, LpMinimize, LpVariable, lpSum, LpStatus, value
+from pulp import LpProblem, LpMinimize, LpVariable, lpSum, value
+try:
+    from pulp import LpStatus
+except ImportError:
+    LpStatus = None  # PuLP 4+ uses LpSolveStatus enums directly
 
 logger = logging.getLogger("aquastat.optimization")
 
@@ -158,8 +162,10 @@ def optimize_pump_schedule(
     cost_savings = float(round(max(0.0, baseline_cost - optimized_cost), 2))
     savings_pct = float(round((cost_savings / max(1.0, baseline_cost)) * 100.0, 2))
 
+    status_label = LpStatus[prob.status] if (LpStatus is not None and prob.status in LpStatus) else getattr(prob.status, "name", str(prob.status))
+
     return {
-        "status": LpStatus[prob.status],
+        "status": status_label,
         "total_optimized_cost_php": optimized_cost,
         "baseline_unoptimized_cost_php": baseline_cost,
         "monthly_savings_php": cost_savings,
