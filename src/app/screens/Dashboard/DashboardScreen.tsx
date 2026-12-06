@@ -180,9 +180,6 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
             <span className="font-mono font-bold">96.2%</span>
             <span className="hidden sm:inline font-medium text-emerald-700">Telemetry Health</span>
           </button>
-          <div className="flex items-center gap-1.5 text-xs text-slate-600 border border-slate-200 bg-white rounded-lg px-3 py-2 shadow-2xs">
-            <Calendar size={13} className="text-slate-400" /> {kpi.latestMonth || "Dec 2025"}
-          </div>
           <button
             onClick={() => refresh()}
             disabled={loading}
