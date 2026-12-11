@@ -18,7 +18,7 @@ import {
   Legend, ResponsiveContainer, ReferenceLine, ReferenceArea, ComposedChart
 } from "recharts"
 import type { ScreenId, ZoneStatus } from "../../types"
-import { useDashboard } from "../../context/DashboardContext"
+import { useDashboard, type SupplyDemandItem } from "../../context/DashboardContext"
 import {
   KPICard, ChartCard, ChartTip, StatusBadge, SeverityBadge, MiniSparkline, NRWGauge, useCountUp
 } from "../../components/common/CommonUI"
@@ -257,7 +257,7 @@ export function ExportScreen() {
     const activeNrwList = filteredNrw.length > 0 ? filteredNrw : sourceNrw
 
     const activeZonesList = (zones && zones.length > 0) ? zones : ZONES
-    const totalSystemConsumption = activeZonesList.reduce((s, z) => s + (z.consumption || z.demand || 0), 0) || 1
+    const totalSystemConsumption = activeZonesList.reduce((s, z) => s + (z.consumption || 0), 0) || 1
 
     // Determine target zones and scope labeling
     let targetZones = activeZonesList
@@ -288,7 +288,7 @@ export function ExportScreen() {
     const scopedAccounts = targetZones.reduce((sum, z) => sum + (z.accounts || 0), 0)
 
     // Monthly consumption of the scoped zones
-    const scopedMonthlyConsumption = targetZones.reduce((sum, z) => sum + (z.consumption || z.demand || 0), 0)
+    const scopedMonthlyConsumption = targetZones.reduce((sum, z) => sum + (z.consumption || 0), 0)
 
     // Scoped NRW %:
     // If single zone: that zone's actual NRW
@@ -298,7 +298,7 @@ export function ExportScreen() {
     if (isSingleZone && singleZoneObj) {
       scopedNrw = Number(singleZoneObj.nrw ?? 24.2)
     } else if (selectedZones === "critical") {
-      const weightedSum = targetZones.reduce((sum, z) => sum + (z.consumption || z.demand || 0) * (z.nrw || 0), 0)
+      const weightedSum = targetZones.reduce((sum, z) => sum + (z.consumption || 0) * (z.nrw || 0), 0)
       scopedNrw = scopedMonthlyConsumption > 0 ? (weightedSum / scopedMonthlyConsumption) : 24.1
     } else {
       scopedNrw = activeNrwList.reduce((sum, item) => sum + item.nrwPct, 0) / (activeNrwList.length || 1)
@@ -338,7 +338,8 @@ export function ExportScreen() {
     let peakDef = 41800
     let peakMonth = "February 2026"
 
-    const dryItems = (supplyDemand && supplyDemand.length > 0 ? supplyDemand : SUPPLY_DEMAND).filter(s =>
+    const drySource: SupplyDemandItem[] = (supplyDemand && supplyDemand.length > 0 ? supplyDemand : SUPPLY_DEMAND)
+    const dryItems = drySource.filter(s =>
       /Feb|Mar|Apr|May/i.test(s.month) && /26|2026/.test(s.month)
     )
 
@@ -441,8 +442,8 @@ export function ExportScreen() {
     const optimizedCost = Number(prescriptive?.lpProblemSummary?.optimizedMonthlyCostPhp ?? 606630)
     const hydraulicReliability = Number(prescriptive?.lpProblemSummary?.hydraulicReliabilityPct ?? 99.4)
 
-    // Extract dynamic pump station names from pumpSchedule or PUMP_SCHEDULE fallback
-    const pumpSource = (prescriptive?.pumpSchedule && prescriptive.pumpSchedule.length > 0) ? prescriptive.pumpSchedule : PUMP_SCHEDULE
+    // Extract dynamic pump station names from prescriptive.facilities or PUMP_SCHEDULE fallback
+    const pumpSource = (prescriptive?.facilities && prescriptive.facilities.length > 0) ? prescriptive.facilities : PUMP_SCHEDULE
     const pumpStationNames = [...new Set(pumpSource.map((p: any) => {
       const raw = p.station || p.name || ""
       const match = raw.match(/^([^(]+)/)
@@ -862,7 +863,19 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
     lines.push("")
     lines.push(`"--- PUMP SCHEDULE & LP DISPATCH ---"`)
     lines.push(`"Production Station","Tariff Block","Current (hrs)","Optimized (hrs)","Baseline Cost (PHP)","Optimized Cost (PHP)","Savings (%)"`)
-    const pumpList = (prescriptive?.pumpSchedule && prescriptive.pumpSchedule.length > 0) ? prescriptive.pumpSchedule : PUMP_SCHEDULE
+    const pumpList = (prescriptive?.facilities && prescriptive.facilities.length > 0)
+      ? prescriptive.facilities.flatMap(f =>
+          (f.blocks || []).map(b => ({
+            station: f.station || f.name || "Station",
+            block: b.blockLabel || b.tariffPeriod || "Off-Peak",
+            current: b.currentHours ?? 0,
+            optimized: b.optimizedHours ?? 0,
+            costCurrent: b.currentCostPhp ?? 0,
+            costOptimized: b.optimizedCostPhp ?? 0,
+            savings: b.savingsPct ?? 0,
+          }))
+        )
+      : PUMP_SCHEDULE
     pumpList.forEach((p: any) => {
       const station = p.station || p.name || "Station"
       const block = p.block || p.time || "Off-Peak"
