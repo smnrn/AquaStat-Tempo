@@ -6,6 +6,7 @@
 
 import { Router, Request, Response, RequestHandler } from 'express';
 import { config } from '../config/env';
+import { query } from '../database/pool';
 import billingRouter from './billing.routes';
 import consumptionRouter from './consumption.routes';
 import productionRouter from './production.routes';
@@ -67,7 +68,29 @@ router.get('/', (_req: Request, res: Response) => {
 
 // ─── Health check ─────────────────────────────────────────────────────────────
 
-router.get('/health', (_req: Request, res: Response) => {
+router.get('/health', wrap(async (req: Request, res: Response) => {
+  const dbConfigured = config.db.host !== 'localhost';
+  const aiConfigured = Boolean(
+    (process.env['AI_API_KEY'] || process.env['GEMINI_API_KEY'] || process.env['GOOGLE_API_KEY'] || '').trim()
+  );
+  let dbCheck: { connected: boolean; latencyMs?: number; errorCode?: string } | undefined;
+
+  if (req.query['db'] === '1') {
+    const t0 = Date.now();
+    try {
+      await query('SELECT 1 AS ok');
+      dbCheck = { connected: true, latencyMs: Date.now() - t0 };
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : err instanceof Error
+            ? err.name
+            : 'UNKNOWN';
+      dbCheck = { connected: false, latencyMs: Date.now() - t0, errorCode: code };
+    }
+  }
+
   res.json({
     success: true,
     timestamp: new Date().toISOString(),
@@ -76,9 +99,13 @@ router.get('/health', (_req: Request, res: Response) => {
       status: 'healthy',
       uptime: process.uptime(),
       memoryUsageMB: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
+      dbConfigured,
+      dbSsl: config.db.ssl,
+      aiConfigured,
+      ...(dbCheck ? { dbCheck } : {}),
     },
   });
-});
+}));
 
 // ─── Gold Layer DataMarts & Analytics Endpoints ───────────────────────────────
 

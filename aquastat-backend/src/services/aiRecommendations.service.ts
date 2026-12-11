@@ -59,13 +59,22 @@ export async function generateAiRecommendations(forceRefresh = false): Promise<A
 
   logger.info('[AiService] Fetching real-time Supabase telemetry for AI context injection...');
 
-  // 1. Gather live operational telemetry from Supabase services
-  const [kpi, zones, prescriptive, supplyDemand] = await Promise.all([
-    getDashboardKPI(),
-    getZoneSummary(),
-    Promise.resolve(getPrescriptiveOptimization()),
-    getSupplyDemand(),
-  ]);
+  // 1. Gather live operational telemetry from Supabase services (with resilient fallback if DB is cold/unreachable)
+  const prescriptive = getPrescriptiveOptimization();
+  let kpi = { totalConsumption: 384777, totalAccounts: 19702 } as Awaited<ReturnType<typeof getDashboardKPI>>;
+  let zones: Awaited<ReturnType<typeof getZoneSummary>> = [];
+  let supplyDemand: Awaited<ReturnType<typeof getSupplyDemand>> = [];
+  try {
+    [kpi, zones, supplyDemand] = await Promise.all([
+      getDashboardKPI(),
+      getZoneSummary(),
+      getSupplyDemand(),
+    ]);
+  } catch (dbErr) {
+    logger.warn('[AiService] Supabase telemetry unavailable during AI context gather; using baseline telemetry.', {
+      error: dbErr instanceof Error ? dbErr.message : String(dbErr),
+    });
+  }
 
   // Derive key metrics
   const totalConsumption = kpi.totalConsumption || 358173;
@@ -103,21 +112,14 @@ export async function generateAiRecommendations(forceRefresh = false): Promise<A
   };
 
   // 2. Check for AI API Key in process.env
-  const apiKey = process.env['AI_API_KEY'] || process.env['GEMINI_API_KEY'] || process.env['GOOGLE_API_KEY'];
+  const rawApiKey = process.env['AI_API_KEY'] || process.env['GEMINI_API_KEY'] || process.env['GOOGLE_API_KEY'];
+  const apiKey = rawApiKey?.trim();
 
-  if (GoogleGenerativeAIClass && apiKey && apiKey.trim() !== '' && apiKey !== 'your_api_key_here') {
-    try {
-      logger.info('[AiService] Invoking Google Gemini LLM with real-time hydraulic prompt...');
-      const genAI = new GoogleGenerativeAIClass(apiKey);
-      const model = genAI.getGenerativeModel({
-        model: 'gemini-1.5-flash',
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.2,
-        },
-      });
+  if (GoogleGenerativeAIClass && apiKey && apiKey !== '' && apiKey !== 'your_api_key_here') {
+    const genAI = new GoogleGenerativeAIClass(apiKey);
+    const candidateModels = ['gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-flash-latest'];
 
-      const prompt = `
+    const prompt = `
 You are the AquaStat AI, an expert hydraulic engineer and decision support assistant for Tabaco City Water District (TCWD) in Albay, Philippines.
 Analyze the following real-time operational telemetry from our Supabase database:
 
@@ -173,26 +175,38 @@ Return ONLY a JSON object with this exact structure:
 }
 `;
 
-      const result = await model.generateContent(prompt);
-      const text = result.response.text();
-      const parsed = JSON.parse(text);
+    for (const modelName of candidateModels) {
+      try {
+        logger.info(`[AiService] Invoking Google Gemini LLM (${modelName}) with real-time hydraulic prompt...`);
+        const model = genAI.getGenerativeModel({
+          model: modelName,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.2,
+          },
+        });
 
-      if (parsed.recommendations && Array.isArray(parsed.recommendations) && parsed.recommendations.length >= 3) {
-        logger.info('[AiService] Successfully received structured recommendations from Gemini');
-        const payload: AIRecommendationsPayload = {
-          provider: 'Google Gemini 1.5 Flash (Generative AI)',
-          model: 'gemini-1.5-flash',
-          generatedAt: new Date().toISOString(),
-          systemContext,
-          recommendations: parsed.recommendations.slice(0, 3),
-        };
-        cachedAiData = { data: payload, timestamp: now };
-        return payload;
+        const result = await model.generateContent(prompt);
+        const rawText = result.response.text().trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+        const parsed = JSON.parse(rawText);
+
+        if (parsed.recommendations && Array.isArray(parsed.recommendations) && parsed.recommendations.length >= 3) {
+          logger.info(`[AiService] Successfully received structured recommendations from Gemini (${modelName})`);
+          const payload: AIRecommendationsPayload = {
+            provider: 'Google Gemini Flash (Generative AI)',
+            model: modelName,
+            generatedAt: new Date().toISOString(),
+            systemContext,
+            recommendations: parsed.recommendations.slice(0, 3),
+          };
+          cachedAiData = { data: payload, timestamp: now };
+          return payload;
+        }
+      } catch (err) {
+        logger.warn(`[AiService] Gemini model ${modelName} failed. Trying next candidate or fallback.`, {
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
-    } catch (err) {
-      logger.warn('[AiService] Gemini API invocation failed or unparseable. Falling back to expert telemetry heuristic.', {
-        error: err instanceof Error ? err.message : String(err),
-      });
     }
   } else {
     logger.info('[AiService] No AI_API_KEY detected in .env. Serving dynamic live-telemetry synthesized directives.');
