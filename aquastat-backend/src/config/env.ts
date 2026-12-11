@@ -62,6 +62,16 @@ if (connUrlStr) {
 const resolvedDbHost = required('DB_HOST', urlParsed?.hostname || 'localhost');
 const isSupabaseHost =
   resolvedDbHost.includes('supabase.com') || resolvedDbHost.includes('supabase.co');
+const rawDbPort = optionalInt(
+  'DB_PORT',
+  urlParsed?.port ? Number.parseInt(urlParsed.port, 10) : 5432
+);
+// On Vercel Serverless, automatically upgrade Supabase Session Pooler (port 5432, 15-client cap)
+// to Supabase Transaction Pooler (port 6543, 200+ clients) to prevent EMAXCONNSESSION errors.
+const resolvedDbPort =
+  isServerless && resolvedDbHost.includes('pooler.supabase.com') && rawDbPort === 5432
+    ? 6543
+    : rawDbPort;
 
 // ─── Exported Config Object ───────────────────────────────────────────────────
 
@@ -91,12 +101,12 @@ export const config = Object.freeze({
   /** PostgreSQL connection pool */
   db: {
     host: resolvedDbHost,
-    port: optionalInt('DB_PORT', urlParsed?.port ? Number.parseInt(urlParsed.port, 10) : 5432),
+    port: resolvedDbPort,
     name: required('DB_NAME', urlParsed?.pathname ? urlParsed.pathname.replace(/^\//, '') : 'aquastat_db'),
     user: required('DB_USER', urlParsed?.username ? decodeURIComponent(urlParsed.username) : 'aquastat_user'),
     password: required('DB_PASSWORD', urlParsed?.password ? decodeURIComponent(urlParsed.password) : 'password'),
     poolMin: isServerless ? 0 : optionalInt('DB_POOL_MIN', 2),
-    poolMax: isServerless ? Math.min(optionalInt('DB_POOL_MAX', 4), 4) : optionalInt('DB_POOL_MAX', 20),
+    poolMax: isServerless ? Math.min(optionalInt('DB_POOL_MAX', 6), 8) : optionalInt('DB_POOL_MAX', 20),
     idleTimeoutMs: isServerless ? 10_000 : optionalInt('DB_IDLE_TIMEOUT_MS', 30_000),
     connectionTimeoutMs: optionalInt('DB_CONNECTION_TIMEOUT_MS', isServerless ? 25_000 : 10_000),
     ssl: optionalBool('DB_SSL', isSupabaseHost),

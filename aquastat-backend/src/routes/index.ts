@@ -100,6 +100,7 @@ router.get('/health', wrap(async (req: Request, res: Response) => {
       uptime: process.uptime(),
       memoryUsageMB: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
       dbConfigured,
+      dbPort: config.db.port,
       dbSsl: config.db.ssl,
       aiConfigured,
       ...(dbCheck ? { dbCheck } : {}),

@@ -39,12 +39,15 @@ pool.on('connect', (client) => {
     logger.debug('[DB] Client connection error caught safely:', { error: err.message });
   });
 
-  // Defer the SET TIME ZONE call until after the connection handshake is complete.
-  setImmediate(() => {
-    client.query("SET TIME ZONE 'UTC'").catch((err) => {
-      logger.debug('[DB] Notice setting time zone on connection:', { error: err.message });
+  // Skip session-level SET TIME ZONE on Supabase Transaction Pooler (port 6543, already UTC)
+  // to avoid overlapping client.query() calls during transaction-pooled checkout.
+  if (config.db.port !== 6543) {
+    setImmediate(() => {
+      client.query("SET TIME ZONE 'UTC'").catch((err) => {
+        logger.debug('[DB] Notice setting time zone on connection:', { error: err.message });
+      });
     });
-  });
+  }
   logger.debug('[DB] New client connected to PostgreSQL pool.');
 });
 
