@@ -2,6 +2,7 @@ import React, { Component, useState, useEffect, type ReactNode } from "react"
 import { Toaster, toast } from "sonner"
 import { motion } from "motion/react"
 import { AlertCircle } from "lucide-react"
+import { Analytics } from "@vercel/analytics/react"
 
 import type { ScreenId, UserAccount } from "./types"
 import { MANAGEMENT_ACCOUNTS } from "./constants/accounts"
@@ -31,6 +32,7 @@ export default function App() {
   return (
     <DashboardProvider>
       <AppContent />
+      <Analytics />
     </DashboardProvider>
   )
 }
