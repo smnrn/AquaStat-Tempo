@@ -1,0 +1,17 @@
+{
+  "installCommand": "npm install && npm --prefix aquastat-backend install",
+  "buildCommand": "npm run build && npm --prefix aquastat-backend run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api"
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 60,
+      "includeFiles": "aquastat-backend/dist/**"
+    }
+  }
+}

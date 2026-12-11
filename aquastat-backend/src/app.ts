@@ -54,8 +54,15 @@ export function createApp(): Application {
   app.use(
     cors({
       origin: (origin, callback) => {
-        // Allow server-to-server requests (no Origin header) and allowed origins
-        if (!origin || config.allowedOrigins.includes(origin)) {
+        const isVercelOrigin = Boolean(
+          origin &&
+            (origin.endsWith('.vercel.app') ||
+              (process.env['VERCEL_URL'] && origin === `https://${process.env['VERCEL_URL']}`) ||
+              (process.env['VERCEL_PROJECT_PRODUCTION_URL'] &&
+                origin === `https://${process.env['VERCEL_PROJECT_PRODUCTION_URL']}`))
+        );
+        // Allow server-to-server requests (no Origin header), allowed origins, and Vercel deployment origins
+        if (!origin || config.allowedOrigins.includes(origin) || isVercelOrigin) {
           callback(null, true);
         } else {
           callback(new AppError(`Origin ${origin} not allowed by CORS.`, StatusCodes.FORBIDDEN, 'CORS_ERROR'));
@@ -81,8 +88,8 @@ export function createApp(): Application {
   // ── 6. Response compression ───────────────────────────────────────────────
   app.use(compression());
 
-  // ── 7. Trust proxy (required behind Nginx / load balancers in production) ─
-  if (config.isProduction) {
+  // ── 7. Trust proxy (required behind Nginx / Vercel / load balancers) ─
+  if (config.isProduction || process.env['VERCEL']) {
     app.set('trust proxy', 1);
   }
 

@@ -51,12 +51,15 @@ function makeRotateTransport(
   return transport;
 }
 
-const fileTransports: winston.transport[] = config.isProduction
-  ? [
-      makeRotateTransport('aquastat-combined-%DATE%.log', 'info'),
-      makeRotateTransport('aquastat-error-%DATE%.log', 'error', '90d'),
-    ]
-  : [];
+const isServerless = Boolean(process.env['VERCEL']);
+
+const fileTransports: winston.transport[] =
+  config.isProduction && !isServerless
+    ? [
+        makeRotateTransport('aquastat-combined-%DATE%.log', 'info'),
+        makeRotateTransport('aquastat-error-%DATE%.log', 'error', '90d'),
+      ]
+    : [];
 
 // ─── Logger instance ──────────────────────────────────────────────────────────
 
