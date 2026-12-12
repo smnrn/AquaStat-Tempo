@@ -22,7 +22,11 @@ import {
   getForecastHandler,
   getWeatherCorrelationHandler,
 } from '../controllers/datamart.controller';
-import { getAiRecommendationsHandler } from '../controllers/aiRecommendations.controller';
+import {
+  getAiRecommendationsHandler,
+  askAquaStatAiHandler,
+  postExecutiveSummaryHandler,
+} from '../controllers/aiRecommendations.controller';
 
 const router = Router();
 
@@ -124,8 +128,10 @@ router.get('/forecast', wrap(getForecastHandler));
 // 4. Weather-Demand Correlation Engine (from public.dim_weather & dm_water_balance_datamart)
 router.get('/weather-correlation', wrap(getWeatherCorrelationHandler));
 
-// 5. Generative AI Executive Directives & Recommendations
+// 5. Generative AI Executive Directives, Q&A Assistant & Report Synthesis
 router.get('/intelligence/ai-recommendations', wrap(getAiRecommendationsHandler));
+router.post('/intelligence/ask', wrap(askAquaStatAiHandler));
+router.post('/intelligence/executive-summary', wrap(postExecutiveSummaryHandler));
 
 // ─── Existing Module Routers ───────────────────────────────────────────────────
 

@@ -63,7 +63,92 @@ export function TCWDPrintableReportModal({
   if (!isOpen) return null
 
   const handlePrint = () => {
-    window.print()
+    const reportEl = printContentRef.current
+    if (!reportEl) {
+      window.print()
+      return
+    }
+
+    // Use a dedicated hidden iframe so modal transforms/overflow-hidden never produce blank print pages
+    const iframe = document.createElement("iframe")
+    iframe.style.position = "fixed"
+    iframe.style.right = "0"
+    iframe.style.bottom = "0"
+    iframe.style.width = "0"
+    iframe.style.height = "0"
+    iframe.style.border = "0"
+    iframe.setAttribute("aria-hidden", "true")
+    document.body.appendChild(iframe)
+
+    const doc = iframe.contentWindow?.document
+    if (!doc) {
+      document.body.removeChild(iframe)
+      window.print()
+      return
+    }
+
+    // Clone all active stylesheets and inline styles from the current document
+    const headStyles = Array.from(
+      document.querySelectorAll('link[rel="stylesheet"], style')
+    )
+      .map(el => el.outerHTML)
+      .join("\n")
+
+    const clone = reportEl.cloneNode(true) as HTMLElement
+    clone.querySelectorAll(".no-print").forEach(el => el.remove())
+
+    doc.open()
+    doc.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AquaStat Tabaco City Water District — Official Report</title>
+  ${headStyles}
+  <style>
+    @page { size: A4 portrait; margin: 12mm; }
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      height: auto !important;
+      overflow: visible !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    #tcwd-printable-report {
+      position: static !important;
+      width: 100% !important;
+      max-width: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      border: none !important;
+      border-radius: 0 !important;
+      overflow: visible !important;
+    }
+    .no-print { display: none !important; }
+    table { page-break-inside: auto; border-collapse: collapse; }
+    tr { page-break-inside: avoid; page-break-after: auto; }
+  </style>
+</head>
+<body>${clone.outerHTML}</body>
+</html>`)
+    doc.close()
+
+    const triggerPrint = () => {
+      try {
+        iframe.contentWindow?.focus()
+        iframe.contentWindow?.print()
+      } finally {
+        setTimeout(() => {
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe)
+        }, 1500)
+      }
+    }
+
+    // Wait briefly for linked stylesheets and logo image to finish loading inside iframe
+    setTimeout(triggerPrint, 350)
   }
 
   const currentDateStr = new Date().toLocaleDateString("en-PH", {

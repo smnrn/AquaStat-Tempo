@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, type ReactNode } from "rea
 import { motion, AnimatePresence } from "motion/react"
 import { toast } from "sonner"
 import { format } from "date-fns"
+import { jsPDF } from "jspdf"
 import {
   LayoutDashboard, BarChart3, TrendingUp, Droplets, CloudSun, Map,
   Grid3x3, Zap, Bell, Download, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Search, Menu,
@@ -505,8 +506,8 @@ export function ExportScreen() {
     }
   }, [startDate, endDate, selectedZones, monthlyNrw, zones, supplyDemand, predictive, prescriptive, kpi])
 
-  // Report-specific, data-driven AI Executive Summary with strictly aligned operational dates
-  const aiSummary = useMemo(() => {
+  // Report-specific, data-driven baseline AI Executive Summary with strictly aligned operational dates
+  const baselineSummary = useMemo(() => {
     const periodMonthsCount = activeNrwList.length
 
     // ── REPORT: DEMAND FORECAST REPORT ──
@@ -792,6 +793,106 @@ export function ExportScreen() {
     scopedAccounts, scopeLabel
   ])
 
+  // Live Google Gemini LLM synthesis for the active report type, date range, and zone scope
+  const currentScopeKey = `${reportType}|${startDate}|${endDate}|${selectedZones}`
+  const [llmSummary, setLlmSummary] = useState<{
+    scopeKey: string
+    p1: string
+    p2: string
+    p3: string
+    provider: string
+    model?: string
+  } | null>(null)
+  const [llmLoading, setLlmLoading] = useState(false)
+
+  const synthesizeWithGemini = async (forceRefresh = false) => {
+    if (!reportType) return
+    const targetKey = currentScopeKey
+    try {
+      setLlmLoading(true)
+      const res = await fetch("/api/v1/intelligence/executive-summary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reportType,
+          periodLabel: `${formattedStartDate} to ${formattedEndDate}`,
+          scopeLabel,
+          scopedAccounts,
+          periodMonthsCount: activeNrwList.length,
+          totalProduced,
+          totalBilled,
+          scopedNrwPct,
+          totalLossVolume,
+          scopedFinancialLoss,
+          scopedRevenue,
+          criticalZonesCount: criticalZones.length,
+          criticalZonesString,
+          peakDeficit,
+          peakDeficitMonth,
+          monthlySavings,
+          savingsPct,
+          hydraulicReliability,
+          pumpNamesString,
+          topMcdaActions: isSingleZone ? singleZoneAction : topMcdaActions,
+          notes,
+          refresh: forceRefresh,
+        }),
+      })
+      if (res.ok) {
+        const json = await res.json()
+        if (json.success && json.data?.p1 && json.data?.p2 && json.data?.p3) {
+          setLlmSummary({
+            scopeKey: targetKey,
+            p1: json.data.p1,
+            p2: json.data.p2,
+            p3: json.data.p3,
+            provider: json.data.provider || "Google Gemini Flash",
+            model: json.data.model,
+          })
+          if (forceRefresh) {
+            toast.success("Executive Summary synthesized via Google Gemini!", {
+              description: `Tailored for ${scopeLabel} (${formattedStartDate} – ${formattedEndDate}).`,
+            })
+          }
+          return
+        }
+      }
+      if (forceRefresh) {
+        toast.info("Using live telemetry analytical summary.")
+      }
+    } catch {
+      if (forceRefresh) {
+        toast.error("Could not reach Gemini AI right now — showing telemetry summary.")
+      }
+    } finally {
+      setLlmLoading(false)
+    }
+  }
+
+  // Automatically synthesize with Gemini whenever reportType, startDate, endDate, or selectedZones changes
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void synthesizeWithGemini(false)
+    }, 450)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentScopeKey, totalProduced, totalBilled])
+
+  const activeLlm = llmSummary && llmSummary.scopeKey === currentScopeKey ? llmSummary : null
+
+  const aiSummary = useMemo(() => {
+    if (!activeLlm) return baselineSummary
+    return {
+      title: baselineSummary.title,
+      p1: <p>{activeLlm.p1}</p>,
+      p2: <p>{activeLlm.p2}</p>,
+      p3: <p>{activeLlm.p3}</p>,
+      plainP1: activeLlm.p1,
+      plainP2: activeLlm.p2,
+      plainP3: activeLlm.p3,
+    }
+  }, [activeLlm, baselineSummary])
+
   const handleCopyMemo = () => {
     if (!reportType) {
       toast.error("Please select a report type first")
@@ -891,7 +992,7 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
     lines.push(`"--- EXECUTIVE ANNOTATIONS & ACTIONS ---"`)
     lines.push(`"Notes","${(notes.trim() || "No manual operational caveats entered.").replace(/"/g, '""')}"`)
 
-    const csvContent = lines.join("\n")
+    const csvContent = "\uFEFF" + lines.join("\n")
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
@@ -902,6 +1003,246 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
     link.click()
     document.body.removeChild(link)
     URL.revokeObjectURL(url)
+  }
+
+  const triggerExcelDownload = (customTitle?: string) => {
+    const rt = reportTypes.find(r => r.id === reportType)
+    const reportTitle = customTitle || rt?.title || "Custom Water District Report"
+    const esc = (s: string) =>
+      String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+
+    const zoneRows = targetZones
+      .map(z => {
+        const cons = z.consumption ?? 0
+        const nrw = Number(z.nrw ?? 0)
+        const billed = Math.round(cons * (1 - nrw / 100))
+        return `<tr>
+          <td>DMA ${String(z.id).padStart(2, "0")}</td>
+          <td>${esc(z.name)}</td>
+          <td>${z.accounts ?? 0}</td>
+          <td>${cons}</td>
+          <td>${billed}</td>
+          <td>${nrw.toFixed(1)}%</td>
+          <td>${esc(z.status || "normal")}</td>
+        </tr>`
+      })
+      .join("")
+
+    const html = `<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8" /></head>
+<body>
+  <table border="1">
+    <tr><th colspan="7" style="background:#0038A8;color:#ffffff;font-size:14pt;">TABACO CITY WATER DISTRICT — AQUASTAT DSS OFFICIAL REPORT</th></tr>
+    <tr><td><b>Document</b></td><td colspan="6">${esc(aiSummary.title)}</td></tr>
+    <tr><td><b>Reporting Period</b></td><td colspan="6">${esc(`${formattedStartDate} to ${formattedEndDate}`)}</td></tr>
+    <tr><td><b>Geographic Scope</b></td><td colspan="6">${esc(scopeLabel)} (${scopedAccounts.toLocaleString()} Accounts)</td></tr>
+    <tr><td><b>Authorized Signatory</b></td><td colspan="6">${esc(`${signatory} (${designation})`)}</td></tr>
+    <tr><td><b>AI Summary — System Health</b></td><td colspan="6">${esc(aiSummary.plainP1)}</td></tr>
+    <tr><td><b>AI Summary — Forecast &amp; Diagnostics</b></td><td colspan="6">${esc(aiSummary.plainP2)}</td></tr>
+    <tr><td><b>AI Summary — Prescriptive Action</b></td><td colspan="6">${esc(aiSummary.plainP3)}</td></tr>
+    ${notes.trim() ? `<tr><td><b>Executive Directives</b></td><td colspan="6">${esc(notes.trim())}</td></tr>` : ""}
+    <tr><th colspan="7" style="background:#E2E8F0;">SCOPED SERVICE ZONES (DMA WATER AUDIT)</th></tr>
+    <tr><th>DMA Code</th><th>Zone Name</th><th>Accounts</th><th>Monthly Demand (m³)</th><th>Billed Volume (m³)</th><th>NRW %</th><th>Status</th></tr>
+    ${zoneRows}
+  </table>
+</body>
+</html>`
+
+    const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    const sanitizedTitle = reportTitle.toLowerCase().replace(/[^a-z0-9]/g, "_")
+    link.setAttribute("href", url)
+    link.setAttribute("download", `TCWD_${sanitizedTitle}_${new Date().toISOString().slice(0, 10)}.xls`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
+  const triggerPdfDownload = (customTitle?: string) => {
+    const rt = reportTypes.find(r => r.id === reportType)
+    const reportTitle = customTitle || rt?.title || "Executive Water District Report"
+    const cleanPdf = (s: string) =>
+      String(s ?? "")
+        .replace(/₱/g, "PHP ")
+        .replace(/m³/g, "m3")
+        .replace(/[—–]/g, "-")
+        .replace(/[‘’]/g, "'")
+        .replace(/[“”]/g, '"')
+        .replace(/·/g, "|")
+        .replace(/≥/g, ">=")
+        .replace(/≤/g, "<=")
+        .replace(/[^\x20-\x7E\n]/g, "")
+
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
+    const pageW = doc.internal.pageSize.getWidth()
+    const pageH = doc.internal.pageSize.getHeight()
+    const margin = 15
+    const contentW = pageW - margin * 2
+    let y = 16
+
+    const ensureSpace = (neededMm: number) => {
+      if (y + neededMm > pageH - 16) {
+        doc.addPage()
+        y = 18
+      }
+    }
+
+    // Navy Header Banner
+    doc.setFillColor(0, 56, 168)
+    doc.rect(0, 0, pageW, 28, "F")
+    doc.setTextColor(255, 255, 255)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(13)
+    doc.text("TABACO CITY WATER DISTRICT (TCWD)", margin, 11)
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(9)
+    doc.text("AquaStat Decision Support System | Official Executive Report", margin, 17)
+    doc.text(`Generated: ${new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" })} | ISO 9001:2015`, margin, 23)
+
+    y = 36
+    doc.setTextColor(15, 23, 42)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(12)
+    const titleLines = doc.splitTextToSize(cleanPdf(aiSummary.title), contentW)
+    doc.text(titleLines, margin, y)
+    y += titleLines.length * 5.5 + 2
+
+    // Metadata block
+    doc.setFillColor(248, 250, 252)
+    doc.setDrawColor(226, 232, 240)
+    doc.roundedRect(margin, y, contentW, 20, 2, 2, "FD")
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(8.5)
+    doc.setTextColor(71, 85, 105)
+    doc.text(cleanPdf(`Reporting Period: ${formattedStartDate} to ${formattedEndDate}`), margin + 4, y + 6)
+    doc.text(cleanPdf(`Geographic Scope: ${scopeLabel} (${scopedAccounts.toLocaleString()} Accounts)`), margin + 4, y + 11.5)
+    doc.text(cleanPdf(`Signatory: ${signatory} (${designation})`), margin + 4, y + 17)
+    y += 26
+
+    // KPI Summary Strip
+    const kpis = [
+      { label: "Bulk Produced", val: `${totalProduced.toLocaleString()} m3` },
+      { label: "Billed Volume", val: `${totalBilled.toLocaleString()} m3` },
+      { label: "Scoped NRW", val: `${scopedNrwPct.toFixed(1)}%` },
+      { label: "LP Savings/Mo", val: `PHP ${monthlySavings.toLocaleString()}` },
+    ]
+    const boxW = (contentW - 9) / 4
+    kpis.forEach((item, idx) => {
+      const bx = margin + idx * (boxW + 3)
+      doc.setFillColor(239, 246, 255)
+      doc.setDrawColor(191, 219, 254)
+      doc.roundedRect(bx, y, boxW, 15, 1.5, 1.5, "FD")
+      doc.setFont("helvetica", "normal")
+      doc.setFontSize(7.5)
+      doc.setTextColor(71, 85, 105)
+      doc.text(item.label, bx + 3, y + 5.5)
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(9.5)
+      doc.setTextColor(0, 56, 168)
+      doc.text(cleanPdf(item.val), bx + 3, y + 11.5)
+    })
+    y += 22
+
+    // Section 1: AI Executive Summary
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(10.5)
+    doc.setTextColor(0, 56, 168)
+    doc.text(activeLlm ? "1. AI GENERATED EXECUTIVE SUMMARY (GOOGLE GEMINI)" : "1. AI GENERATED EXECUTIVE SUMMARY", margin, y)
+    y += 6
+
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(9.2)
+    doc.setTextColor(30, 41, 59)
+    for (const para of [aiSummary.plainP1, aiSummary.plainP2, aiSummary.plainP3]) {
+      const wrapped = doc.splitTextToSize(cleanPdf(para), contentW)
+      ensureSpace(wrapped.length * 4.6 + 4)
+      doc.text(wrapped, margin, y)
+      y += wrapped.length * 4.6 + 3.5
+    }
+
+    // Manual Executive Annotations (if entered)
+    if (notes.trim()) {
+      const noteWrapped = doc.splitTextToSize(cleanPdf(`"${notes.trim()}"`), contentW - 8)
+      const boxH = noteWrapped.length * 4.5 + 10
+      ensureSpace(boxH + 4)
+      doc.setFillColor(248, 250, 252)
+      doc.setDrawColor(0, 56, 168)
+      doc.rect(margin, y, contentW, boxH, "F")
+      doc.setFillColor(0, 56, 168)
+      doc.rect(margin, y, 1.5, boxH, "F")
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(8.5)
+      doc.setTextColor(0, 56, 168)
+      doc.text("Executive Annotations & Policy Directives (Manual Input):", margin + 4, y + 5.5)
+      doc.setFont("helvetica", "italic")
+      doc.setFontSize(8.8)
+      doc.setTextColor(51, 65, 85)
+      doc.text(noteWrapped, margin + 4, y + 10.5)
+      y += boxH + 6
+    }
+
+    // Section 2: Scoped Service Zones Audit Table
+    ensureSpace(22)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(10.5)
+    doc.setTextColor(0, 56, 168)
+    doc.text(`2. SCOPED SERVICE ZONES WATER AUDIT (${targetZones.length} DMAs)`, margin, y)
+    y += 5.5
+
+    // Table Header
+    doc.setFillColor(0, 56, 168)
+    doc.rect(margin, y, contentW, 7, "F")
+    doc.setTextColor(255, 255, 255)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(8)
+    doc.text("DMA", margin + 2, y + 4.8)
+    doc.text("Service Zone", margin + 22, y + 4.8)
+    doc.text("Accounts", margin + 74, y + 4.8)
+    doc.text("Consumption (m3)", margin + 102, y + 4.8)
+    doc.text("NRW %", margin + 140, y + 4.8)
+    doc.text("Status", margin + 160, y + 4.8)
+    y += 7
+
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(8)
+    targetZones.forEach((z, idx) => {
+      ensureSpace(6.5)
+      if (idx % 2 === 1) {
+        doc.setFillColor(248, 250, 252)
+        doc.rect(margin, y, contentW, 6, "F")
+      }
+      doc.setTextColor(30, 41, 59)
+      doc.text(`DMA ${String(z.id).padStart(2, "0")}`, margin + 2, y + 4.2)
+      doc.text(cleanPdf(z.name), margin + 22, y + 4.2)
+      doc.text(String(z.accounts ?? 0), margin + 74, y + 4.2)
+      doc.text((z.consumption ?? 0).toLocaleString(), margin + 102, y + 4.2)
+      doc.text(`${Number(z.nrw ?? 0).toFixed(1)}%`, margin + 140, y + 4.2)
+      doc.text(cleanPdf((z.status || "normal").toUpperCase()), margin + 160, y + 4.2)
+      y += 6
+    })
+
+    // Signatory Footer
+    ensureSpace(22)
+    y += 10
+    doc.setDrawColor(148, 163, 184)
+    doc.line(margin, y, margin + 70, y)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(9)
+    doc.setTextColor(15, 23, 42)
+    doc.text(cleanPdf(signatory), margin, y + 4.5)
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(8)
+    doc.setTextColor(100, 116, 139)
+    doc.text(cleanPdf(designation), margin, y + 9)
+
+    const sanitizedTitle = reportTitle.toLowerCase().replace(/[^a-z0-9]/g, "_")
+    doc.save(`TCWD_${sanitizedTitle}_${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 
   const handleGenerate = () => {
@@ -927,14 +1268,19 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
         setHistory(prev => [record, ...prev])
 
         if (selectedFormat === "pdf") {
-          setIsPrintModalOpen(true)
-          toast.success(`${rt.title} compiled successfully`, {
-            description: `Official document ready for printing and PDF export. Signed by ${signatory}.`,
+          triggerPdfDownload(rt.title)
+          toast.success(`${rt.title} downloaded as PDF`, {
+            description: `Official PDF saved to your device · Signed by ${signatory}.`,
+          })
+        } else if (selectedFormat === "xlsx") {
+          triggerExcelDownload(rt.title)
+          toast.success(`${rt.title} downloaded as Excel (.xls)`, {
+            description: `Spreadsheet workbook downloaded · Signed by ${signatory}.`,
           })
         } else {
           triggerCsvDownload(rt.title)
-          toast.success(`${rt.title} exported to ${fmt.label}`, {
-            description: `File download triggered (${record.size}) · Signed by ${signatory}.`,
+          toast.success(`${rt.title} downloaded as CSV`, {
+            description: `UTF-8 CSV file downloaded · Signed by ${signatory}.`,
           })
         }
 
@@ -1164,19 +1510,29 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
 
       {/* Dynamic Summary Preview (with integrated Manual Notes Addendum) */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
           <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
             <Activity size={14} className="text-[#0038A8]" />
             Official Report &amp; Executive Memo Preview
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => void synthesizeWithGemini(true)}
+              disabled={llmLoading}
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2.5 py-1 rounded-md transition-colors cursor-pointer disabled:opacity-50"
+              title="Synthesize fresh 3-paragraph executive summary via Google Gemini AI"
+            >
+              <RefreshCw size={11} className={llmLoading ? "animate-spin text-indigo-600" : "text-indigo-600"} />
+              <span>{llmLoading ? "Gemini Synthesizing..." : "Synthesize with Gemini AI"}</span>
+            </button>
             {notes && (
               <span className="text-[10px] text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded font-semibold">
                 Includes Manual Directives
               </span>
             )}
             <span className="text-[10px] text-emerald-600 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-semibold">
-              Live Preview
+              {activeLlm ? "Gemini Live AI" : "Live Preview"}
             </span>
           </div>
         </div>
@@ -1195,9 +1551,9 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
                 {/* AI Executive Summary Container */}
                 <div className="text-xs text-slate-700 leading-relaxed bg-white p-5 rounded-lg border border-slate-200 shadow-2xs space-y-4">
                   <div className="border-b border-slate-100 pb-2.5 flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#0038A8] border border-blue-200">
-                        <span>🤖</span> AI Generated Insights
+                        <span>🤖</span> {activeLlm ? "Google Gemini AI Insights" : "AI Generated Insights"}
                       </span>
                       <span className="font-bold text-slate-900 text-xs">{aiSummary.title}</span>
                     </div>
@@ -1305,8 +1661,11 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
                 </div>
                 <button
                   onClick={() => {
-                    if (rec.format.toLowerCase().includes("pdf")) {
-                      setIsPrintModalOpen(true)
+                    const fmtLower = rec.format.toLowerCase()
+                    if (fmtLower.includes("pdf")) {
+                      triggerPdfDownload(rec.title)
+                    } else if (fmtLower.includes("excel")) {
+                      triggerExcelDownload(rec.title)
                     } else {
                       triggerCsvDownload(rec.title)
                     }

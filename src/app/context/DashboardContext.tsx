@@ -712,20 +712,20 @@ const DEFAULT_AI_RECOMMENDATIONS: AIRecommendation[] = [
   {
     id: 'DIR-02',
     title: 'Dry-Season Surface Spring Depletion & Tanker Staging Directive',
-    description: 'Hydraulic models forecast a 34,200 m³ deficit in March–April 2026 as Basagan, San Isidro, and Nagsipit gravity springs drop to 30% nominal yield. Pre-commission auxiliary deep well PMP-07 (San Antonio no. 3) and stage rotational mobile water tankers for high-elevation Zone 15.',
+    description: 'Ensemble models forecast a peak gross supply deficit of 113,387 m³ in February 2026 as Basagan, San Isidro, and Nagsipit gravity springs decline. Pre-fill elevated reservoirs before 06:00 and stage rotational mobile water tankers for high-elevation Zone 15 and Zone 01.',
     priorityLevel: 'WARNING',
     category: 'DRY_SEASON_MITIGATION',
-    targetAsset: 'Basagan & San Isidro Gravity Intakes',
-    estimatedImpact: 'Buffer 34,200 m³ dry-season supply gap',
+    targetAsset: 'Basagan, San Isidro & Nagsipit Gravity Intakes',
+    estimatedImpact: 'Buffer 113,387 m³ peak dry-season supply gap',
   },
   {
     id: 'DIR-03',
     title: 'Time-of-Use Off-Peak Pumping Dispatch Reconfiguration',
-    description: 'By shifting primary base-load runtimes of PMP-06 (San Antonio no. 2, 117.2 m³/hr) and PMP-02 (Karangahan, 92.7 m³/hr) to the Night Off-Peak block (22:00–06:00 @ ₱6.20/kWh), TCWD can save ₱246,000 monthly in power tariffs.',
+    description: 'By shifting primary base-load runtimes of PMP-06 (San Antonio no. 2) and PMP-02 (Karangahan) out of Evening Peak (18:00–22:00 @ ₱11.80/kWh) into Night Off-Peak (22:00–06:00 @ ₱6.20/kWh), TCWD saves ₱65,370/month (-9.73%) in ALECO power costs at 99.4% reliability.',
     priorityLevel: 'OPTIMIZATION',
     category: 'PUMP_OPTIMIZATION',
-    targetAsset: 'PMP-06 (San Antonio) & PMP-02 (Karangahan)',
-    estimatedImpact: 'Save ₱246,000/mo electricity cost',
+    targetAsset: 'PMP-06 (San Antonio 2) & PMP-02 (Karangahan)',
+    estimatedImpact: 'Save ₱65,370/mo (-9.73%) electricity cost',
   },
 ];
 
@@ -942,9 +942,18 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
             });
           }
         }
+      } else if (force) {
+        toast.error("Could not regenerate AI directives", {
+          description: `Server responded with HTTP ${res.status}.`,
+        });
       }
     } catch (err) {
       console.warn("[DashboardContext] Failed to load AI recommendations:", err);
+      if (force) {
+        toast.error("Could not reach AquaStat AI service", {
+          description: "Check your connection and try again.",
+        });
+      }
     } finally {
       setAiLoading(false);
     }
