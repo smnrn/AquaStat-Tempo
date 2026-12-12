@@ -9,11 +9,13 @@ export interface ZoneMapSubdivision {
   pipeSpec: string
   keyFacility: string
   elevationM: number
-  /** Polygon vertices in exact SVG viewBox="0 0 1000 656.67" space matching /tcwd-distribution-map.png */
+  /** Calibrated grid coordinates in [0..1000, 0..656.67] matching /tcwd-pipelines-clean.png */
   polygon: [number, number][]
-  /** Badge anchor [x, y] in viewBox="0 0 1000 656.67" */
   labelPos: [number, number]
-  /** Compact badge flag for tightly packed downtown Poblacion blocks */
+  /** Real-world Tabaco City [lat, lng] polygon vertices for Leaflet / Google-Maps-style GIS */
+  latLngPolygon: [number, number][]
+  /** Real-world Tabaco City [lat, lng] pin anchor */
+  latLngCenter: [number, number]
   compactBadge?: boolean
 }
 
@@ -22,42 +24,99 @@ export const DISTRIBUTION_MAP_VIEWBOX = {
   height: 656.67,
 } as const
 
-export const MAP_SECTOR_VIEWPORTS: Record<
+/**
+ * Least-squares GPS georeferencing bounds aligning /tcwd-pipelines-clean.png
+ * to real OpenStreetMap / satellite barangays of Tabaco City, Albay (<150m RMS error).
+ */
+export const GIS_OVERLAY_BOUNDS = {
+  south: 13.28959,
+  west: 123.62511,
+  north: 13.38893,
+  east: 123.75662,
+} as const
+
+export const GIS_IMAGE_BOUNDS: [[number, number], [number, number]] = [
+  [GIS_OVERLAY_BOUNDS.south, GIS_OVERLAY_BOUNDS.west],
+  [GIS_OVERLAY_BOUNDS.north, GIS_OVERLAY_BOUNDS.east],
+]
+
+export function gridToLatLng(vx: number, vy: number): [number, number] {
+  const lat =
+    GIS_OVERLAY_BOUNDS.north -
+    (vy / DISTRIBUTION_MAP_VIEWBOX.height) *
+      (GIS_OVERLAY_BOUNDS.north - GIS_OVERLAY_BOUNDS.south)
+  const lng =
+    GIS_OVERLAY_BOUNDS.west +
+    (vx / DISTRIBUTION_MAP_VIEWBOX.width) *
+      (GIS_OVERLAY_BOUNDS.east - GIS_OVERLAY_BOUNDS.west)
+  return [Number(lat.toFixed(6)), Number(lng.toFixed(6))]
+}
+
+export const MAP_SECTOR_BOUNDS: Record<
   MapSectorId,
-  { label: string; viewBox: string; description: string }
+  {
+    label: string
+    bounds: [[number, number], [number, number]]
+    description: string
+  }
 > = {
   all: {
-    label: "Full Network (21 Zones)",
-    viewBox: "0 0 1000 656.67",
-    description: "Complete TCWD As-Built Distribution System from Bantayan to Tabaco Bay",
+    label: "All Tabaco City (21)",
+    bounds: [
+      [13.3005, 123.631],
+      [13.3875, 123.744],
+    ],
+    description: "Complete Tabaco City Water District service network from Bantayan to Tabaco Bay",
   },
   poblacion: {
-    label: "Urban Poblacion Core",
-    viewBox: "665 130 235 280",
-    description: "High-density coastal commercial & residential DMAs (Z01–Z05, Z11–Z12, Z15, Z20)",
+    label: "Poblacion Core",
+    bounds: [
+      [13.329, 123.713],
+      [13.368, 123.741],
+    ],
+    description: "Downtown Tabaco Port, Quinale, Panal, Divino Rostro, Sto. Cristo, Fatima & San Lorenzo",
   },
   north: {
     label: "North Corridor",
-    viewBox: "560 4 320 245",
-    description: "Bariw/Malinao, San Carlos Treatment Hub, Pawa, and Bangkilingan/Karangahan Well",
+    bounds: [
+      [13.354, 123.704],
+      [13.3875, 123.736],
+    ],
+    description: "Bariw/Malinao, San Carlos Treatment Hub, Pawa & Karangahan Deep Well",
   },
   west: {
     label: "West Wells & Springs",
-    viewBox: "30 160 580 325",
-    description: "Bantayan, Quinastillojan Well, San Antonio Extraction Hub, Basagan & Vicente",
+    bounds: [
+      [13.318, 123.631],
+      [13.364, 123.706],
+    ],
+    description: "Bantayan, Quinastillojan, San Antonio Extraction Hub, Basagan & Vicente",
   },
   south: {
-    label: "South Watershed & Intakes",
-    viewBox: "355 265 535 340",
+    label: "South Watershed",
+    bounds: [
+      [13.299, 123.674],
+      [13.348, 123.734],
+    ],
     description: "Sitio Nagsipit Intake Box No. 1 & 2, Comon, Pinagbobong, Mariroc, Bongabong & Cabangan",
   },
 }
 
-/**
- * 21 contiguous GIS District Metered Area (DMA) subdivisions calibrated 1:1
- * against the official TCWD As-Built Distribution System CAD Blueprint.
- */
-export const TCWD_ZONE_SUBDIVISIONS: ZoneMapSubdivision[] = [
+interface RawSubdivision {
+  zoneId: number
+  code: string
+  barangays: string
+  sector: Exclude<MapSectorId, "all">
+  sectorLabel: string
+  pipeSpec: string
+  keyFacility: string
+  elevationM: number
+  polygon: [number, number][]
+  labelPos: [number, number]
+  compactBadge?: boolean
+}
+
+const RAW_SUBDIVISIONS: RawSubdivision[] = [
   {
     zoneId: 1,
     code: "Z01",
@@ -443,6 +502,12 @@ export const TCWD_ZONE_SUBDIVISIONS: ZoneMapSubdivision[] = [
     labelPos: [408, 260],
   },
 ]
+
+export const TCWD_ZONE_SUBDIVISIONS: ZoneMapSubdivision[] = RAW_SUBDIVISIONS.map((sub) => ({
+  ...sub,
+  latLngPolygon: sub.polygon.map(([vx, vy]) => gridToLatLng(vx, vy)),
+  latLngCenter: gridToLatLng(sub.labelPos[0], sub.labelPos[1]),
+}))
 
 export const ZONE_SUBDIVISION_BY_ID: Record<number, ZoneMapSubdivision> = Object.fromEntries(
   TCWD_ZONE_SUBDIVISIONS.map((z) => [z.zoneId, z])

@@ -4,93 +4,17 @@ import { toast } from "sonner"
 import { format } from "date-fns"
 import { jsPDF } from "jspdf"
 import {
-  LayoutDashboard, BarChart3, TrendingUp, Droplets, CloudSun, Map,
-  Grid3x3, Zap, Bell, Download, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Search, Menu,
-  RefreshCw, Eye, EyeOff, AlertTriangle, Info, Clock, User, Lock,
-  Shield, ArrowUpRight, ArrowDownRight, CheckCircle2, AlertCircle,
-  Filter, Calendar, FileText, Database, Printer,
-  Sun, Cloud, CloudRain, CloudLightning, MapPin, Activity,
-  CheckCheck, Cpu, X, Scale, ArrowRight, DollarSign, Users, Sparkles, HelpCircle,
-  Copy, Sliders, TrendingDown, Layers, MessageSquare, PenTool, LogOut
+  BarChart3, TrendingUp, Map, Download, RefreshCw, User,
+  Shield, CheckCircle2, FileText, Database, Printer,
+  Activity, Sparkles, Copy, MessageSquare, PenTool
 } from "lucide-react"
-import {
-  AreaChart, Area, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
-  ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip,
-  Legend, ResponsiveContainer, ReferenceLine, ReferenceArea, ComposedChart
-} from "recharts"
-import type { ScreenId, ZoneStatus } from "../../types"
 import { useDashboard, type SupplyDemandItem } from "../../context/DashboardContext"
-import {
-  KPICard, ChartCard, ChartTip, StatusBadge, SeverityBadge, MiniSparkline, NRWGauge, useCountUp
-} from "../../components/common/CommonUI"
-import {
-  ZONES, TOP10_ZONES, ANNUAL_TREND, FORECAST_DATA, SUPPLY_DEMAND,
-  CUSTOMER_CLASS, ALERTS_DATA, PUMP_SCHEDULE, WEATHER_FORECAST,
-  TEMP_DEMAND, TYPHOON_LOG, HEATMAP_MONTHS, HEATMAP_DATA,
-  TOP_ACCOUNTS, ALLOC_DIRECTIVES, ZONE_BARANGAY_MAP
-} from "../../constants/mockData"
-import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
 import { TCWDPrintableReportModal } from "../../components/modals/TCWDPrintableReportModal"
-import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 import { ZONE_SUBDIVISION_BY_ID } from "../../constants/distributionMapData"
-import tcwdSeal from "@/imports/image-8.png"
+import tcwdSeal from "../../../imports/image-8.png"
 
 // ── SCREEN: EXPORT ─────────────────────────────────────────────────────────
 type ExportRecord = { id: number; title: string; format: string; size: string; timestamp: Date }
-
-const REPORT_PREVIEWS: Record<string, { title: string; body: ReactNode }> = {
-  demand: {
-    title: "AquaStat DSS · Demand Forecast Report — Tabaco City Water District",
-    body: (
-      <>
-        Multivariate LSTM &amp; Ensemble forecasting projects April 2026 municipal demand at{" "}
-        <span className="font-semibold text-[#0038A8]">352,114 m³</span> (Ensemble dry-season peak).{" "}
-        Zone 01 carries a <span className="font-semibold">94.2%</span> spike-prediction confidence alert in early 2026.<br /><br />
-        Champion Multivariate LSTM holdout MAPE is <span className="font-semibold text-emerald-600">3.24%</span> (RMSE 4,521 m³, R² 0.962).
-        Immediate trigger-based alerts and nocturnal off-peak reservoir pre-fill are recommended ahead of the Feb–May 2026 dry window.
-      </>
-    ),
-  },
-  nrw: {
-    title: "AquaStat DSS · NRW Assessment Report — Tabaco City Water District",
-    body: (
-      <>
-        System-wide 2025 YTD Non-Revenue Water stands at <span className="font-semibold text-emerald-600">18.57%</span>{" "}
-        (<span className="font-semibold">17.26%</span> Dec 2025 zonal balance), within the 20% LWUA benchmark overall,{" "}
-        while four zones exceed the critical ceiling: Zone 02 (26.80%), Zone 01 (24.20%), Zone 15 (22.30%), and Zone 20 (20.40%).<br /><br />
-        Estimated zonal NRW financial loss across all 21 DMAs (Dec 2025):{" "}
-        <span className="font-semibold text-red-500">₱2,609,581</span> (80,267 m³ unbilled volume).
-        Priority leak sweep and pressure modulation in Zones 01 and 02 address 24.8% of total monthly district NRW.
-      </>
-    ),
-  },
-  monthly: {
-    title: "AquaStat DSS · Monthly Operations Summary — December 2025",
-    body: (
-      <>
-        December 2025 billed consumption: <span className="font-semibold text-[#0038A8]">384,777 m³</span> across 21 DMAs.
-        Total billed revenue: <span className="font-semibold">₱12,768,220</span> across 19,702 active billed connections
-        (21,468 customer profiles in warehouse).<br /><br />
-        Prescriptive LP optimization across 8 active pumping stations reduced monthly ALECO power costs from{" "}
-        <span className="font-semibold">₱672,000</span> to <span className="font-semibold">₱606,630</span>, saving{" "}
-        <span className="font-semibold text-emerald-600">₱65,370/month (-9.73%)</span> via 100% peak-window shaving.
-      </>
-    ),
-  },
-  audit: {
-    title: "AquaStat DSS · Custom Query Audit Export — Tabaco City Water District",
-    body: (
-      <>
-        Audit scope: All 21 service zones, Jan 2017–Dec 2025 (108 billing months). Records queried:{" "}
-        <span className="font-semibold">1,737,649 billing transactions</span>, 919 production logs,
-        and 2,268 zonal NRW records.<br /><br />
-        Data integrity check: <span className="font-semibold text-emerald-600">100% non-null/non-negative volume retention</span>{" "}
-        (13,062 statistical anomalies or 0.75% flagged via <code>is_anomaly</code> for verification).
-        Export includes raw meter data, NRW reconciliation sheets, and full audit trail suitable for LWUA submission.
-      </>
-    ),
-  },
-}
 
 export function ExportScreen() {
   const { kpi, zones, predictive, prescriptive, monthlyNrw, supplyDemand } = useDashboard()
@@ -169,8 +93,7 @@ export function ExportScreen() {
     }
   ]
 
-  const canGenerate = reportType && selectedFormat && !generating
-  const preview = reportType ? REPORT_PREVIEWS[reportType] : null
+  const canGenerate = Boolean(reportType && selectedFormat && !generating)
 
   // Cleanup timer on unmount
   useEffect(() => {
@@ -267,22 +190,7 @@ export function ExportScreen() {
       return isNaN(d.getTime()) ? null : d.getFullYear() * 12 + d.getMonth()
     }
 
-    const defaultMonthlyNrw = [
-      { month: "Jan '25", produced: 368400, billed: 302100, nrwVolume: 66300, nrwPct: 18.0 },
-      { month: "Feb '25", produced: 354200, billed: 291400, nrwVolume: 62800, nrwPct: 17.7 },
-      { month: "Mar '25", produced: 372100, billed: 307200, nrwVolume: 64900, nrwPct: 17.4 },
-      { month: "Apr '25", produced: 381400, billed: 313800, nrwVolume: 67600, nrwPct: 17.7 },
-      { month: "May '25", produced: 392500, billed: 322400, nrwVolume: 70100, nrwPct: 17.9 },
-      { month: "Jun '25", produced: 384100, billed: 317600, nrwVolume: 66500, nrwPct: 17.3 },
-      { month: "Jul '25", produced: 379800, billed: 314200, nrwVolume: 65600, nrwPct: 17.3 },
-      { month: "Aug '25", produced: 383200, billed: 317500, nrwVolume: 65700, nrwPct: 17.1 },
-      { month: "Sep '25", produced: 376400, billed: 311800, nrwVolume: 64600, nrwPct: 17.2 },
-      { month: "Oct '25", produced: 381200, billed: 314800, nrwVolume: 66400, nrwPct: 17.4 },
-      { month: "Nov '25", produced: 386500, billed: 321400, nrwVolume: 65100, nrwPct: 16.8 },
-      { month: "Dec '25", produced: 378557, billed: 304674, nrwVolume: 73883, nrwPct: 19.5 },
-    ]
-
-    const sourceNrw = (monthlyNrw && monthlyNrw.length > 0) ? monthlyNrw : defaultMonthlyNrw
+    const sourceNrw = monthlyNrw || []
 
     const filteredNrw = sourceNrw.filter(item => {
       const ym = parseItemYm(item.month)
@@ -291,7 +199,7 @@ export function ExportScreen() {
 
     const activeNrwList = filteredNrw.length > 0 ? filteredNrw : sourceNrw
 
-    const activeZonesList = (zones && zones.length > 0) ? zones : ZONES
+    const activeZonesList = zones || []
     const totalSystemConsumption = activeZonesList.reduce((s, z) => s + (z.consumption || 0), 0) || 1
 
     // Determine target zones and scope labeling
@@ -344,14 +252,19 @@ export function ExportScreen() {
     let totalBilled: number
     let totalLossVolume: number
 
+    const cyclesCount = Math.max(1, activeNrwList.length)
     if (isSingleZone || selectedZones === "critical") {
-      totalBilled = Math.round(scopedMonthlyConsumption * activeNrwList.length)
+      totalBilled = Math.round(scopedMonthlyConsumption * cyclesCount)
       totalProduced = Math.round(totalBilled / Math.max(0.01, 1 - scopedNrw / 100))
       totalLossVolume = totalProduced - totalBilled
-    } else {
+    } else if (activeNrwList.length > 0) {
       totalProduced = activeNrwList.reduce((sum, item) => sum + item.produced, 0)
       totalBilled = activeNrwList.reduce((sum, item) => sum + item.billed, 0)
       totalLossVolume = activeNrwList.reduce((sum, item) => sum + item.nrwVolume, 0)
+    } else {
+      totalBilled = scopedMonthlyConsumption
+      totalProduced = Math.round(totalBilled / Math.max(0.01, 1 - (kpi?.nrwPct || 17.3) / 100))
+      totalLossVolume = totalProduced - totalBilled
     }
 
     const avgTariff = (kpi?.totalRevenue && kpi?.totalConsumption)
@@ -370,10 +283,10 @@ export function ExportScreen() {
       ? critZones.map(z => `${z.name} (${z.nrw.toFixed(1)}%)`).join(", ")
       : "None currently exceeding 20.0%"
 
-    let peakDef = 41800
-    let peakMonth = "February 2026"
+    let peakDef = 0
+    let peakMonth = "Dry Season 2026"
 
-    const drySource: SupplyDemandItem[] = (supplyDemand && supplyDemand.length > 0 ? supplyDemand : SUPPLY_DEMAND)
+    const drySource: SupplyDemandItem[] = supplyDemand || []
     const dryItems = drySource.filter(s =>
       /Feb|Mar|Apr|May/i.test(s.month) && /26|2026/.test(s.month)
     )
@@ -477,8 +390,8 @@ export function ExportScreen() {
     const optimizedCost = Number(prescriptive?.lpProblemSummary?.optimizedMonthlyCostPhp ?? 606630)
     const hydraulicReliability = Number(prescriptive?.lpProblemSummary?.hydraulicReliabilityPct ?? 99.4)
 
-    // Extract dynamic pump station names from prescriptive.facilities or PUMP_SCHEDULE fallback
-    const pumpSource = (prescriptive?.facilities && prescriptive.facilities.length > 0) ? prescriptive.facilities : PUMP_SCHEDULE
+    // Extract dynamic pump station names strictly from live prescriptive.facilities
+    const pumpSource = prescriptive?.facilities || []
     const pumpStationNames = [...new Set(pumpSource.map((p: any) => {
       const raw = p.station || p.name || ""
       const match = raw.match(/^([^(]+)/)
@@ -1002,19 +915,17 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
     lines.push("")
     lines.push(`"--- PUMP SCHEDULE & LP DISPATCH ---"`)
     lines.push(`"Production Station","Tariff Block","Current (hrs)","Optimized (hrs)","Baseline Cost (PHP)","Optimized Cost (PHP)","Savings (%)"`)
-    const pumpList = (prescriptive?.facilities && prescriptive.facilities.length > 0)
-      ? prescriptive.facilities.flatMap(f =>
-          (f.blocks || []).map(b => ({
-            station: f.station || f.name || "Station",
-            block: b.blockLabel || b.tariffPeriod || "Off-Peak",
-            current: b.currentHours ?? 0,
-            optimized: b.optimizedHours ?? 0,
-            costCurrent: b.currentCostPhp ?? 0,
-            costOptimized: b.optimizedCostPhp ?? 0,
-            savings: b.savingsPct ?? 0,
-          }))
-        )
-      : PUMP_SCHEDULE
+    const pumpList = (prescriptive?.facilities || []).flatMap(f =>
+      (f.blocks || []).map(b => ({
+        station: f.station || f.name || "Station",
+        block: b.blockLabel || b.tariffPeriod || "Off-Peak",
+        current: b.currentHours ?? 0,
+        optimized: b.optimizedHours ?? 0,
+        costCurrent: b.currentCostPhp ?? 0,
+        costOptimized: b.optimizedCostPhp ?? 0,
+        savings: b.savingsPct ?? 0,
+      }))
+    )
     pumpList.forEach((p: any) => {
       const station = p.station || p.name || "Station"
       const block = p.block || p.time || "Off-Peak"

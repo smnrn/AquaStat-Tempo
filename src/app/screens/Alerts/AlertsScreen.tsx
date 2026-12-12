@@ -7,7 +7,6 @@ import {
 } from "lucide-react"
 import { useDashboard } from "../../context/DashboardContext"
 import { SeverityBadge } from "../../components/common/CommonUI"
-import { ALERTS_DATA } from "../../constants/mockData"
 
 export function AlertsScreen() {
   const { alerts, isLive } = useDashboard()
@@ -21,7 +20,7 @@ export function AlertsScreen() {
   const [analyzingId, setAnalyzingId] = useState<number | null>(null)
   const [playbooks, setPlaybooks] = useState<Record<number, { answer: string; provider: string }>>({})
 
-  const effectiveAlerts = alerts && alerts.length > 0 ? alerts : ALERTS_DATA
+  const effectiveAlerts = alerts || []
 
   const tabs = [
     { id: "all", label: "All Alerts", count: effectiveAlerts.filter(a => !dismissed.has(a.id)).length },

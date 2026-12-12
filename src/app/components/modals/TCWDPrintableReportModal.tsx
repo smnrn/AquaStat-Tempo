@@ -1,9 +1,9 @@
 import React, { useRef, useState, useEffect, useMemo } from "react"
 import { motion } from "motion/react"
 import { Printer, X, RefreshCw, Edit3 } from "lucide-react"
-import tcwdSeal from "@/imports/image-8.png"
-import { ImageWithFallback } from "@/app/components/ui/ImageWithFallback"
-import { ZONES } from "../../constants/mockData"
+import tcwdSeal from "../../../imports/image-8.png"
+import { ImageWithFallback } from "../ui/ImageWithFallback"
+import { useDashboard } from "../../context/DashboardContext"
 import { ZONE_SUBDIVISION_BY_ID } from "../../constants/distributionMapData"
 
 interface PrintableReportProps {
@@ -55,6 +55,7 @@ export function TCWDPrintableReportModal({
   aiSummary,
   scopedMetrics,
 }: PrintableReportProps) {
+  const { zones: liveZones } = useDashboard()
   const printContentRef = useRef<HTMLDivElement>(null)
   const [activeNotes, setActiveNotes] = useState(notes)
   const [isEditingNotes, setIsEditingNotes] = useState(false)
@@ -174,7 +175,7 @@ export function TCWDPrintableReportModal({
   const activeZones =
     scopedMetrics?.targetZones && scopedMetrics.targetZones.length > 0
       ? scopedMetrics.targetZones
-      : ZONES
+      : liveZones
 
   const nrwVal = scopedMetrics?.scopedNrwPct ?? 17.3
   const isNrwCompliant = nrwVal <= 20.0

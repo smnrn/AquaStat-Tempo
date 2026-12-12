@@ -21,12 +21,6 @@ import { useDashboard } from "../../context/DashboardContext"
 import {
   KPICard, ChartCard, ChartTip, StatusBadge, SeverityBadge, MiniSparkline, NRWGauge, useCountUp
 } from "../../components/common/CommonUI"
-import {
-  ZONES, TOP10_ZONES, ANNUAL_TREND, FORECAST_DATA, SUPPLY_DEMAND,
-  CUSTOMER_CLASS, ALERTS_DATA, PUMP_SCHEDULE, WEATHER_FORECAST,
-  TEMP_DEMAND, TYPHOON_LOG, HEATMAP_MONTHS, HEATMAP_DATA,
-  TOP_ACCOUNTS, ALLOC_DIRECTIVES, ZONE_BARANGAY_MAP
-} from "../../constants/mockData"
 import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
 import { AIAssistantCard } from "../../components/ai/AIAssistantCard"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"

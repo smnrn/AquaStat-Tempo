@@ -1,4 +1,6 @@
-import React, { useState, useRef, useMemo } from "react"
+import React, { useState, useEffect, useRef, useMemo } from "react"
+import L from "leaflet"
+import "leaflet/dist/leaflet.css"
 import { motion, AnimatePresence } from "motion/react"
 import {
   ZoomIn,
@@ -12,12 +14,16 @@ import {
   Users,
   Compass,
   Maximize2,
+  GitBranch,
+  Globe,
+  Map as MapIcon,
+  Mountain,
 } from "lucide-react"
 import {
   TCWD_ZONE_SUBDIVISIONS,
   ZONE_SUBDIVISION_BY_ID,
-  MAP_SECTOR_VIEWPORTS,
-  DISTRIBUTION_MAP_VIEWBOX,
+  GIS_IMAGE_BOUNDS,
+  MAP_SECTOR_BOUNDS,
   type MapSectorId,
 } from "../../constants/distributionMapData"
 
@@ -40,41 +46,56 @@ interface InteractiveDistributionMapProps {
   onInspectDetails?: (zoneId: number) => void
 }
 
+type BaseMapStyle = "roadmap" | "hybrid" | "terrain"
+
+const BASE_TILE_CONFIG: Record<
+  BaseMapStyle,
+  { url: string; fallbackUrl: string; attribution: string; maxZoom: number }
+> = {
+  roadmap: {
+    url: "https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}",
+    fallbackUrl: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    attribution: "Map data &copy; Google / OpenStreetMap · TCWD GIS",
+    maxZoom: 20,
+  },
+  hybrid: {
+    url: "https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}",
+    fallbackUrl:
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Imagery &copy; Google / Esri · TCWD GIS",
+    maxZoom: 20,
+  },
+  terrain: {
+    url: "https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}",
+    fallbackUrl: "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
+    attribution: "Terrain &copy; Google / OpenTopoMap · TCWD GIS",
+    maxZoom: 19,
+  },
+}
+
 function getZonePalette(nrw: number) {
   if (nrw >= 20.0) {
     return {
-      fill: "rgba(239, 68, 68, 0.24)",
-      hoverFill: "rgba(239, 68, 68, 0.42)",
-      selectedFill: "rgba(239, 68, 68, 0.48)",
       stroke: "#DC2626",
+      fillHex: "#EF4444",
       badgeBg: "#DC2626",
-      badgeText: "#FFFFFF",
-      textHex: "#DC2626",
       pillClass: "bg-red-50 text-red-700 border-red-200",
       statusLabel: "CRITICAL ≥20%",
     }
   }
   if (nrw >= 15.0) {
     return {
-      fill: "rgba(245, 158, 11, 0.20)",
-      hoverFill: "rgba(245, 158, 11, 0.38)",
-      selectedFill: "rgba(245, 158, 11, 0.44)",
       stroke: "#D97706",
+      fillHex: "#F59E0B",
       badgeBg: "#D97706",
-      badgeText: "#FFFFFF",
-      textHex: "#D97706",
       pillClass: "bg-amber-50 text-amber-800 border-amber-200",
       statusLabel: "MODERATE 15–19.9%",
     }
   }
   return {
-    fill: "rgba(16, 185, 129, 0.17)",
-    hoverFill: "rgba(16, 185, 129, 0.34)",
-    selectedFill: "rgba(16, 185, 129, 0.40)",
     stroke: "#059669",
+    fillHex: "#10B981",
     badgeBg: "#059669",
-    badgeText: "#FFFFFF",
-    textHex: "#059669",
     pillClass: "bg-emerald-50 text-emerald-700 border-emerald-200",
     statusLabel: "HEALTHY <15%",
   }
@@ -88,27 +109,28 @@ export function InteractiveDistributionMap({
   onInspectDetails,
 }: InteractiveDistributionMapProps) {
   const [activeSector, setActiveSector] = useState<MapSectorId>("all")
+  const [baseStyle, setBaseStyle] = useState<BaseMapStyle>("roadmap")
   const [hoveredZoneId, setHoveredZoneId] = useState<number | null>(null)
+  const [showPipelines, setShowPipelines] = useState(true)
   const [showShading, setShowShading] = useState(true)
   const [showBadges, setShowBadges] = useState(true)
   const [criticalSpotlight, setCriticalSpotlight] = useState(false)
+  const [currentZoom, setCurrentZoom] = useState<number>(13)
 
-  // Custom viewport [x, y, w, h] supporting both sector presets and manual zoom/pan
-  const [viewBoxRect, setViewBoxRect] = useState<[number, number, number, number]>([
-    0,
-    0,
-    DISTRIBUTION_MAP_VIEWBOX.width,
-    DISTRIBUTION_MAP_VIEWBOX.height,
-  ])
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const mapRef = useRef<L.Map | null>(null)
+  const tileLayerRef = useRef<L.TileLayer | null>(null)
+  const pipelineOverlayRef = useRef<L.ImageOverlay | null>(null)
+  const polygonLayerGroupRef = useRef<L.LayerGroup | null>(null)
+  const markerLayerGroupRef = useRef<L.LayerGroup | null>(null)
 
-  const isDraggingRef = useRef(false)
-  const didPanRef = useRef(false)
-  const dragOriginRef = useRef<{
-    clientX: number
-    clientY: number
-    startRect: [number, number, number, number]
-  } | null>(null)
-  const svgRef = useRef<SVGSVGElement | null>(null)
+  // Keep latest callbacks in refs so Leaflet event handlers never capture stale closures
+  const selectedIdRef = useRef<number | null>(selectedZoneId)
+  selectedIdRef.current = selectedZoneId
+  const onSelectRef = useRef(onSelectZone)
+  onSelectRef.current = onSelectZone
+  const onInspectRef = useRef(onInspectDetails)
+  onInspectRef.current = onInspectDetails
 
   const zoneMap = useMemo(() => {
     const m = new Map<number, DistributionZoneItem>()
@@ -116,93 +138,264 @@ export function InteractiveDistributionMap({
     return m
   }, [zones])
 
-  const zoomScale = useMemo(
-    () => Number((DISTRIBUTION_MAP_VIEWBOX.width / viewBoxRect[2]).toFixed(2)),
-    [viewBoxRect]
-  )
+  // Initialize Leaflet map once
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return
+
+    const map = L.map(containerRef.current, {
+      zoomControl: false,
+      attributionControl: true,
+      scrollWheelZoom: true,
+      doubleClickZoom: false,
+      minZoom: 11,
+      maxZoom: 20,
+    })
+
+    map.fitBounds(MAP_SECTOR_BOUNDS.all.bounds, { padding: [14, 14] })
+    setCurrentZoom(map.getZoom())
+
+    map.on("zoomend", () => {
+      setCurrentZoom(map.getZoom())
+    })
+
+    // Add initial Google-Maps-style base tile layer
+    const cfg = BASE_TILE_CONFIG.roadmap
+    let switchedFallback = false
+    const tl = L.tileLayer(cfg.url, {
+      attribution: cfg.attribution,
+      maxZoom: cfg.maxZoom,
+    })
+    tl.on("tileerror", () => {
+      if (!switchedFallback && mapRef.current) {
+        switchedFallback = true
+        tl.setUrl(cfg.fallbackUrl)
+      }
+    })
+    tl.addTo(map)
+    tileLayerRef.current = tl
+
+    // Add cleaned transparent TCWD waterline network overlay (CAD legend/stamp/title block removed)
+    const pipeOverlay = L.imageOverlay("/tcwd-pipelines-clean.png", GIS_IMAGE_BOUNDS, {
+      opacity: 0.92,
+      interactive: false,
+      zIndex: 250,
+    }).addTo(map)
+    pipelineOverlayRef.current = pipeOverlay
+
+    polygonLayerGroupRef.current = L.layerGroup().addTo(map)
+    markerLayerGroupRef.current = L.layerGroup().addTo(map)
+
+    mapRef.current = map
+
+    // Ensure accurate sizing when mounted inside animated containers
+    const resizeTimer = setTimeout(() => {
+      map.invalidateSize()
+    }, 180)
+
+    return () => {
+      clearTimeout(resizeTimer)
+      map.remove()
+      mapRef.current = null
+      tileLayerRef.current = null
+      pipelineOverlayRef.current = null
+      polygonLayerGroupRef.current = null
+      markerLayerGroupRef.current = null
+    }
+  }, [])
+
+  // Update base map style (Google Roadmap / Satellite Hybrid / Terrain)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current)
+    }
+    const cfg = BASE_TILE_CONFIG[baseStyle]
+    let switchedFallback = false
+    const nextTl = L.tileLayer(cfg.url, {
+      attribution: cfg.attribution,
+      maxZoom: cfg.maxZoom,
+    })
+    nextTl.on("tileerror", () => {
+      if (!switchedFallback && mapRef.current) {
+        switchedFallback = true
+        nextTl.setUrl(cfg.fallbackUrl)
+      }
+    })
+    nextTl.addTo(map)
+    nextTl.bringToBack()
+    tileLayerRef.current = nextTl
+  }, [baseStyle])
+
+  // Toggle cleaned TCWD Waterline Pipeline Overlay
+  useEffect(() => {
+    const overlay = pipelineOverlayRef.current
+    if (!overlay) return
+    overlay.setOpacity(showPipelines ? (baseStyle === "hybrid" ? 0.96 : 0.9) : 0)
+  }, [showPipelines, baseStyle])
+
+  // Render/update the 21 interactive subdivided DMA Zone polygons & markers from live Supabase data
+  useEffect(() => {
+    const polyGroup = polygonLayerGroupRef.current
+    const markerGroup = markerLayerGroupRef.current
+    if (!polyGroup || !markerGroup) return
+
+    polyGroup.clearLayers()
+    markerGroup.clearLayers()
+
+    TCWD_ZONE_SUBDIVISIONS.forEach((sub) => {
+      const z = zoneMap.get(sub.zoneId)
+      if (!z) return
+
+      const pal = getZonePalette(z.nrw)
+      const isSelected = selectedZoneId === sub.zoneId
+      const isHovered = hoveredZoneId === sub.zoneId
+      const isCritical = z.nrw >= 20.0
+      const isDimmed =
+        (criticalSpotlight && !isCritical && !isSelected && !isHovered) ||
+        (selectedZoneId !== null && !isSelected && !isHovered)
+
+      const fillOpacity = isSelected
+        ? 0.44
+        : isHovered
+          ? 0.36
+          : showShading
+            ? isDimmed
+              ? 0.08
+              : baseStyle === "hybrid"
+                ? 0.28
+                : 0.2
+            : 0.02
+
+      const strokeWeight = isSelected ? 3.4 : isHovered ? 2.6 : 1.6
+      const strokeOpacity = isDimmed ? 0.38 : 0.92
+
+      const polygon = L.polygon(sub.latLngPolygon, {
+        color: isSelected ? "#0038A8" : pal.stroke,
+        weight: strokeWeight,
+        opacity: strokeOpacity,
+        dashArray: isSelected || isHovered ? undefined : "5 3",
+        fillColor: isSelected ? "#2563EB" : pal.fillHex,
+        fillOpacity,
+        interactive: true,
+      })
+
+      polygon.on("mouseover", () => {
+        setHoveredZoneId(sub.zoneId)
+      })
+      polygon.on("mouseout", () => {
+        setHoveredZoneId((prev) => (prev === sub.zoneId ? null : prev))
+      })
+      polygon.on("click", (ev) => {
+        L.DomEvent.stopPropagation(ev)
+        const nextId = selectedIdRef.current === sub.zoneId ? null : sub.zoneId
+        onSelectRef.current(nextId)
+        if (nextId !== null) {
+          onInspectRef.current?.(nextId)
+        }
+      })
+      polygon.on("dblclick", (ev) => {
+        L.DomEvent.stopPropagation(ev)
+        onSelectRef.current(sub.zoneId)
+        onInspectRef.current?.(sub.zoneId)
+        mapRef.current?.flyToBounds(sub.latLngPolygon, {
+          padding: [42, 42],
+          maxZoom: 17,
+          duration: 0.65,
+        })
+      })
+
+      polyGroup.addLayer(polygon)
+
+      if (showBadges && !(criticalSpotlight && !isCritical && !isSelected && !isHovered)) {
+        const compact = Boolean(sub.compactBadge) && currentZoom < 15
+        const bg = isSelected ? "#0038A8" : "#0F172A"
+        const borderCol = isSelected ? "#93C5FD" : pal.stroke
+        const pulseRing = isCritical
+          ? `<span style="position:absolute;inset:-4px;border-radius:9999px;border:2px solid #EF4444;opacity:0.55;pointer-events:none;"></span>`
+          : ""
+
+        const html = `
+          <div style="
+            position:relative;
+            display:inline-flex;
+            align-items:center;
+            gap:4px;
+            padding:${compact ? "2px 6px" : "3px 8px"};
+            border-radius:9999px;
+            background:${bg};
+            color:#FFFFFF;
+            border:1.5px solid ${borderCol};
+            box-shadow:0 3px 10px rgba(15,23,42,0.34);
+            font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+            font-size:${compact ? "10px" : "11px"};
+            font-weight:700;
+            line-height:1.1;
+            white-space:nowrap;
+            transform:translate(-50%,-50%) ${isSelected ? "scale(1.08)" : "scale(1)"};
+            opacity:${isDimmed ? "0.52" : "0.96"};
+            cursor:pointer;
+          ">
+            ${pulseRing}
+            <span style="width:6px;height:6px;border-radius:9999px;background:${pal.fillHex};flex-shrink:0;"></span>
+            <span>${sub.code} ${z.nrw}%</span>
+          </div>
+        `
+
+        const marker = L.marker(sub.latLngCenter, {
+          icon: L.divIcon({
+            className: "tcwd-dma-div-icon",
+            html,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          }),
+        })
+
+        marker.on("mouseover", () => setHoveredZoneId(sub.zoneId))
+        marker.on("mouseout", () =>
+          setHoveredZoneId((prev) => (prev === sub.zoneId ? null : prev))
+        )
+        marker.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev)
+          const nextId = selectedIdRef.current === sub.zoneId ? null : sub.zoneId
+          onSelectRef.current(nextId)
+          if (nextId !== null) {
+            onInspectRef.current?.(nextId)
+          }
+        })
+
+        markerGroup.addLayer(marker)
+      }
+    })
+  }, [
+    zones,
+    zoneMap,
+    selectedZoneId,
+    hoveredZoneId,
+    showShading,
+    showBadges,
+    criticalSpotlight,
+    baseStyle,
+    currentZoom,
+  ])
 
   const applySectorPreset = (sector: MapSectorId) => {
     setActiveSector(sector)
-    const parts = MAP_SECTOR_VIEWPORTS[sector].viewBox.split(" ").map(Number) as [
-      number,
-      number,
-      number,
-      number,
-    ]
-    setViewBoxRect(parts)
-  }
-
-  const clampRect = (
-    x: number,
-    y: number,
-    w: number,
-    h: number
-  ): [number, number, number, number] => {
-    const maxW = DISTRIBUTION_MAP_VIEWBOX.width
-    const maxH = DISTRIBUTION_MAP_VIEWBOX.height
-    const cw = Math.min(maxW, Math.max(170, w))
-    const ch = (cw * maxH) / maxW
-    const cx = Math.min(Math.max(0, x), Math.max(0, maxW - cw))
-    const cy = Math.min(Math.max(0, y), Math.max(0, maxH - ch))
-    return [cx, cy, cw, ch]
-  }
-
-  const handleZoom = (factor: number) => {
-    setViewBoxRect(([x, y, w, h]) => {
-      const nw = w * factor
-      const nh = h * factor
-      const nx = x + (w - nw) / 2
-      const ny = y + (h - nh) / 2
-      return clampRect(nx, ny, nw, nh)
+    mapRef.current?.flyToBounds(MAP_SECTOR_BOUNDS[sector].bounds, {
+      padding: [16, 16],
+      duration: 0.65,
     })
   }
 
   const focusZoneOnMap = (zoneId: number) => {
     const sub = ZONE_SUBDIVISION_BY_ID[zoneId]
-    if (!sub) return
-    const xs = sub.polygon.map((p) => p[0])
-    const ys = sub.polygon.map((p) => p[1])
-    const minX = Math.min(...xs)
-    const maxX = Math.max(...xs)
-    const minY = Math.min(...ys)
-    const maxY = Math.max(...ys)
-    const cx = (minX + maxX) / 2
-    const cy = (minY + maxY) / 2
-    const spanW = Math.max(240, (maxX - minX) * 2.6)
-    const spanH = (spanW * DISTRIBUTION_MAP_VIEWBOX.height) / DISTRIBUTION_MAP_VIEWBOX.width
+    if (!sub || !mapRef.current) return
     setActiveSector(sub.sector)
-    setViewBoxRect(clampRect(cx - spanW / 2, cy - spanH / 2, spanW, spanH))
-  }
-
-  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (zoomScale <= 1.02) return
-    isDraggingRef.current = true
-    didPanRef.current = false
-    dragOriginRef.current = {
-      clientX: e.clientX,
-      clientY: e.clientY,
-      startRect: [...viewBoxRect] as [number, number, number, number],
-    }
-  }
-
-  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!isDraggingRef.current || !dragOriginRef.current || !svgRef.current) return
-    const dxPx = e.clientX - dragOriginRef.current.clientX
-    const dyPx = e.clientY - dragOriginRef.current.clientY
-    if (Math.abs(dxPx) > 4 || Math.abs(dyPx) > 4) {
-      didPanRef.current = true
-    }
-    const bounds = svgRef.current.getBoundingClientRect()
-    if (!bounds.width || !bounds.height) return
-    const [sx, sy, sw, sh] = dragOriginRef.current.startRect
-    const dxSvg = (dxPx / bounds.width) * sw
-    const dySvg = (dyPx / bounds.height) * sh
-    setViewBoxRect(clampRect(sx - dxSvg, sy - dySvg, sw, sh))
-  }
-
-  const handlePointerUp = () => {
-    isDraggingRef.current = false
-    dragOriginRef.current = null
+    mapRef.current.flyToBounds(sub.latLngPolygon, {
+      padding: [44, 44],
+      maxZoom: 17,
+      duration: 0.65,
+    })
   }
 
   const hoveredZone = hoveredZoneId ? zoneMap.get(hoveredZoneId) || null : null
@@ -213,16 +406,16 @@ export function InteractiveDistributionMap({
 
   return (
     <div className="space-y-3">
-      {/* Sector Quick-Zoom Bar + Engineer Layer Controls */}
+      {/* Sector Fly-To Bar + Layer Controls */}
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 bg-slate-50/90 border border-slate-200/80 rounded-xl p-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1.5 flex items-center gap-1">
             <Compass size={11} className="text-[#0038A8]" />
-            Sector Focus:
+            Fly To:
           </span>
           {(
             [
-              { id: "all", label: "Full Map (21)" },
+              { id: "all", label: "All Tabaco City (21)" },
               { id: "poblacion", label: "Poblacion Core" },
               { id: "north", label: "North Corridor" },
               { id: "west", label: "West Wells" },
@@ -238,7 +431,7 @@ export function InteractiveDistributionMap({
                   ? "bg-[#0038A8] text-white shadow-xs"
                   : "bg-white text-slate-600 hover:text-slate-900 border border-slate-200/80"
               }`}
-              title={MAP_SECTOR_VIEWPORTS[tab.id].description}
+              title={MAP_SECTOR_BOUNDS[tab.id].description}
             >
               {tab.label}
             </button>
@@ -248,16 +441,30 @@ export function InteractiveDistributionMap({
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            onClick={() => setShowPipelines((v) => !v)}
+            className={`px-2 py-1 rounded-lg text-[11px] font-semibold border flex items-center gap-1 transition-colors cursor-pointer ${
+              showPipelines
+                ? "bg-blue-50 text-[#0038A8] border-blue-200"
+                : "bg-white text-slate-500 border-slate-200 hover:text-slate-800"
+            }`}
+            title="Show or hide the TCWD distribution waterline network on the real map"
+          >
+            <GitBranch size={11} />
+            <span>Waterlines</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowShading((v) => !v)}
             className={`px-2 py-1 rounded-lg text-[11px] font-semibold border flex items-center gap-1 transition-colors cursor-pointer ${
               showShading
                 ? "bg-blue-50 text-[#0038A8] border-blue-200"
                 : "bg-white text-slate-500 border-slate-200 hover:text-slate-800"
             }`}
-            title="Toggle DMA zone subdivision shading over the raw CAD pipeline blueprint"
+            title="Toggle DMA zone subdivision shading"
           >
             <Layers size={11} />
-            <span>Zone Shading</span>
+            <span>Zone Areas</span>
           </button>
 
           <button
@@ -268,10 +475,10 @@ export function InteractiveDistributionMap({
                 ? "bg-blue-50 text-[#0038A8] border-blue-200"
                 : "bg-white text-slate-500 border-slate-200 hover:text-slate-800"
             }`}
-            title="Show or hide Z01–Z21 DMA labels on the map"
+            title="Show or hide Z01–Z21 DMA pins on the map"
           >
             <Tag size={11} />
-            <span>Zone Labels</span>
+            <span>Pins</span>
           </button>
 
           <button
@@ -287,42 +494,80 @@ export function InteractiveDistributionMap({
             <AlertTriangle size={11} />
             <span>Critical ≥20%</span>
           </button>
-
-          <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden">
-            <button
-              type="button"
-              onClick={() => handleZoom(0.75)}
-              className="p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
-              title="Zoom in"
-            >
-              <ZoomIn size={13} />
-            </button>
-            <span className="px-1.5 text-[10px] font-mono font-bold text-slate-600 border-x border-slate-100">
-              {Math.round(zoomScale * 100)}%
-            </span>
-            <button
-              type="button"
-              onClick={() => handleZoom(1.33)}
-              className="p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
-              title="Zoom out"
-            >
-              <ZoomOut size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={() => applySectorPreset("all")}
-              className="p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 border-l border-slate-100 transition-colors cursor-pointer"
-              title="Reset to 100% Full TCWD Network"
-            >
-              <RotateCcw size={12} />
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* Interactive Blueprint Canvas */}
-      <div className="relative rounded-xl border border-slate-300/90 bg-white overflow-hidden shadow-inner">
-        {/* Hover HUD Tooltip */}
+      {/* Live Google-Maps-Style Interactive GIS Map Container */}
+      <div className="relative z-0 isolate rounded-xl border border-slate-300/90 bg-slate-100 overflow-hidden shadow-sm">
+        {/* Google-Maps-Style Map / Satellite / Terrain Switcher (Top-Left) */}
+        <div className="absolute top-3 left-3 z-[500] inline-flex rounded-lg bg-white/95 backdrop-blur border border-slate-200 shadow-md p-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setBaseStyle("roadmap")}
+            className={`px-2.5 py-1.5 rounded-md font-semibold text-[11px] flex items-center gap-1.5 transition-all cursor-pointer ${
+              baseStyle === "roadmap"
+                ? "bg-[#0038A8] text-white shadow-2xs"
+                : "text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            <MapIcon size={12} />
+            <span>Map</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setBaseStyle("hybrid")}
+            className={`px-2.5 py-1.5 rounded-md font-semibold text-[11px] flex items-center gap-1.5 transition-all cursor-pointer ${
+              baseStyle === "hybrid"
+                ? "bg-[#0038A8] text-white shadow-2xs"
+                : "text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            <Globe size={12} />
+            <span>Satellite</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setBaseStyle("terrain")}
+            className={`px-2.5 py-1.5 rounded-md font-semibold text-[11px] flex items-center gap-1.5 transition-all cursor-pointer ${
+              baseStyle === "terrain"
+                ? "bg-[#0038A8] text-white shadow-2xs"
+                : "text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            <Mountain size={12} />
+            <span>Terrain</span>
+          </button>
+        </div>
+
+        {/* Google-Maps-Style Floating Zoom Controls (Bottom-Right) */}
+        <div className="absolute bottom-6 right-3 z-[500] flex flex-col rounded-lg bg-white/95 backdrop-blur border border-slate-200 shadow-md overflow-hidden">
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomIn()}
+            className="p-2 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer border-b border-slate-100"
+            title="Zoom in"
+          >
+            <ZoomIn size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => mapRef.current?.zoomOut()}
+            className="p-2 text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer border-b border-slate-100"
+            title="Zoom out"
+          >
+            <ZoomOut size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => applySectorPreset("all")}
+            className="p-2 text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+            title="Reset to full Tabaco City network"
+          >
+            <RotateCcw size={14} />
+          </button>
+        </div>
+
+        {/* Hover HUD Tooltip (Top-Right) */}
         <AnimatePresence>
           {hoveredZone && hoveredSub && (
             <motion.div
@@ -331,14 +576,14 @@ export function InteractiveDistributionMap({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.98 }}
               transition={{ duration: 0.12 }}
-              className="absolute top-3 right-3 w-64 bg-slate-900/95 text-white backdrop-blur-md border border-slate-700 rounded-xl p-3 shadow-2xl z-30 pointer-events-none"
+              className="absolute top-3 right-3 w-64 bg-slate-900/95 text-white backdrop-blur-md border border-slate-700 rounded-xl p-3 shadow-2xl z-[500] pointer-events-none"
             >
               <div className="flex items-start justify-between gap-2 pb-2 mb-2 border-b border-slate-700/80">
                 <div>
                   <div className="flex items-center gap-1.5">
                     <span
                       className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                      style={{ background: getZonePalette(hoveredZone.nrw).stroke }}
+                      style={{ background: getZonePalette(hoveredZone.nrw).fillHex }}
                     />
                     <span className="text-xs font-bold">
                       {hoveredZone.name} · DMA {String(hoveredZone.id).padStart(2, "0")}
@@ -381,218 +626,24 @@ export function InteractiveDistributionMap({
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Connections</span>
+                  <span className="text-slate-400">Active Accounts</span>
                   <span className="font-mono text-slate-200">
                     {hoveredZone.accounts.toLocaleString()} accts
                   </span>
                 </div>
               </div>
               <p className="mt-2 pt-1.5 border-t border-slate-700/80 text-[10px] text-blue-300 font-medium">
-                Click this portion to open full Zone {String(hoveredZone.id).padStart(2, "0")} details
+                Click portion for details · Double-click to zoom in
               </p>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Top-left Blueprint Watermark Pill */}
-        <div className="absolute top-3 left-3 z-20 pointer-events-none hidden sm:flex items-center gap-2 bg-white/92 backdrop-blur border border-slate-200/90 px-2.5 py-1 rounded-lg shadow-xs">
-          <span className="w-2 h-2 rounded-full bg-[#0038A8] animate-pulse" />
-          <span className="text-[10px] font-bold text-slate-700 tracking-wide">
-            TCWD AS-BUILT DISTRIBUTION GIS · CLICK ANY SUBDIVIDED ZONE PORTION
-          </span>
-        </div>
-
-        <svg
-          ref={svgRef}
-          viewBox={viewBoxRect.join(" ")}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerLeave={handlePointerUp}
-          className={`w-full h-auto block select-none ${
-            zoomScale > 1.02 ? "cursor-grab active:cursor-grabbing" : ""
-          }`}
-        >
-          <defs>
-            <filter id="dmaSelectedGlow" x="-25%" y="-25%" width="150%" height="150%">
-              <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#0038A8" floodOpacity="0.65" />
-            </filter>
-            <filter id="dmaBadgeShadow" x="-20%" y="-20%" width="140%" height="140%">
-              <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" floodColor="#0F172A" floodOpacity="0.35" />
-            </filter>
-          </defs>
-
-          {/* Official TCWD As-Built Distribution System CAD Base Layer */}
-          <image
-            href="/tcwd-distribution-map.png"
-            x={0}
-            y={0}
-            width={DISTRIBUTION_MAP_VIEWBOX.width}
-            height={DISTRIBUTION_MAP_VIEWBOX.height}
-            preserveAspectRatio="none"
-          />
-
-          {/* 21 Interactive Subdivided DMA Zone Polygons */}
-          <g className="dma-subdivision-polygons">
-            {TCWD_ZONE_SUBDIVISIONS.map((sub) => {
-              const z = zoneMap.get(sub.zoneId) || {
-                id: sub.zoneId,
-                name: `Zone ${String(sub.zoneId).padStart(2, "0")}`,
-                consumption: 0,
-                nrw: 15.0,
-                accounts: 0,
-                population: 0,
-                status: "normal",
-              }
-              const pal = getZonePalette(z.nrw)
-              const isSelected = selectedZoneId === sub.zoneId
-              const isHovered = hoveredZoneId === sub.zoneId
-              const isDimmed =
-                (criticalSpotlight && z.nrw < 20.0 && !isSelected && !isHovered) ||
-                (selectedZoneId !== null && !isSelected && !isHovered)
-
-              const pointsStr = sub.polygon.map((p) => `${p[0]},${p[1]}`).join(" ")
-
-              let fillStyle = "rgba(255, 255, 255, 0.01)"
-              if (isSelected) {
-                fillStyle = pal.selectedFill
-              } else if (isHovered) {
-                fillStyle = pal.hoverFill
-              } else if (showShading) {
-                fillStyle = pal.fill
-              }
-
-              return (
-                <g
-                  key={sub.zoneId}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    if (didPanRef.current) return
-                    const nextId = selectedZoneId === sub.zoneId ? null : sub.zoneId
-                    onSelectZone(nextId)
-                    if (nextId !== null) {
-                      onInspectDetails?.(nextId)
-                    }
-                  }}
-                  onDoubleClick={(e) => {
-                    e.stopPropagation()
-                    onSelectZone(sub.zoneId)
-                    focusZoneOnMap(sub.zoneId)
-                  }}
-                  onMouseEnter={() => setHoveredZoneId(sub.zoneId)}
-                  onMouseLeave={() =>
-                    setHoveredZoneId((prev) => (prev === sub.zoneId ? null : prev))
-                  }
-                  className="cursor-pointer transition-opacity duration-150"
-                  style={{ opacity: isDimmed ? 0.36 : 1 }}
-                  filter={isSelected ? "url(#dmaSelectedGlow)" : undefined}
-                >
-                  <polygon
-                    points={pointsStr}
-                    fill={fillStyle}
-                    stroke={isSelected ? "#0038A8" : pal.stroke}
-                    strokeWidth={isSelected ? 3.2 : isHovered ? 2.5 : 1.4}
-                    strokeDasharray={isSelected || isHovered ? undefined : "4 2"}
-                    strokeLinejoin="round"
-                  />
-                </g>
-              )
-            })}
-          </g>
-
-          {/* Zone Portion Pin Badges (Z01–Z21 + Live NRW%) */}
-          {showBadges && (
-            <g className="dma-subdivision-badges">
-              {TCWD_ZONE_SUBDIVISIONS.map((sub) => {
-                const z = zoneMap.get(sub.zoneId)
-                if (!z) return null
-                const pal = getZonePalette(z.nrw)
-                const isSelected = selectedZoneId === sub.zoneId
-                const isHovered = hoveredZoneId === sub.zoneId
-                const isCritical = z.nrw >= 20.0
-                if (criticalSpotlight && !isCritical && !isSelected && !isHovered) {
-                  return null
-                }
-
-                const [lx, ly] = sub.labelPos
-                const bw = sub.compactBadge ? 42 : 52
-                const bh = sub.compactBadge ? 15 : 18
-                const fontSize = sub.compactBadge ? 6.4 : 7.4
-
-                return (
-                  <g
-                    key={`badge-${sub.zoneId}`}
-                    transform={`translate(${lx}, ${ly})`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      if (didPanRef.current) return
-                      const nextId = selectedZoneId === sub.zoneId ? null : sub.zoneId
-                      onSelectZone(nextId)
-                      if (nextId !== null) {
-                        onInspectDetails?.(nextId)
-                      }
-                    }}
-                    onMouseEnter={() => setHoveredZoneId(sub.zoneId)}
-                    onMouseLeave={() =>
-                      setHoveredZoneId((prev) => (prev === sub.zoneId ? null : prev))
-                    }
-                    className="cursor-pointer"
-                    filter="url(#dmaBadgeShadow)"
-                  >
-                    {isCritical && (
-                      <circle r={bh * 0.85} fill="#EF4444" opacity={0.35}>
-                        <animate
-                          attributeName="r"
-                          values={`${bh * 0.6};${bh * 1.35};${bh * 0.6}`}
-                          dur="2.1s"
-                          repeatCount="indefinite"
-                        />
-                        <animate
-                          attributeName="opacity"
-                          values="0.5;0.05;0.5"
-                          dur="2.1s"
-                          repeatCount="indefinite"
-                        />
-                      </circle>
-                    )}
-
-                    <rect
-                      x={-bw / 2}
-                      y={-bh / 2}
-                      width={bw}
-                      height={bh}
-                      rx={bh / 2}
-                      fill={isSelected ? "#0038A8" : "#0F172A"}
-                      fillOpacity={isSelected || isHovered ? 0.98 : 0.88}
-                      stroke={isSelected ? "#93C5FD" : pal.stroke}
-                      strokeWidth={isSelected ? 1.8 : 1.2}
-                    />
-                    <circle
-                      cx={-bw / 2 + 6}
-                      cy={0}
-                      r={sub.compactBadge ? 2.3 : 2.8}
-                      fill={pal.stroke}
-                    />
-                    <text
-                      x={3}
-                      y={fontSize * 0.35}
-                      textAnchor="middle"
-                      fontSize={fontSize}
-                      fontWeight="700"
-                      fill="#FFFFFF"
-                      className="font-mono pointer-events-none"
-                    >
-                      {sub.code} {z.nrw}%
-                    </text>
-                  </g>
-                )
-              })}
-            </g>
-          )}
-        </svg>
+        {/* Leaflet Slippy Map Viewport */}
+        <div ref={containerRef} className="w-full h-[470px] sm:h-[520px]" />
       </div>
 
-      {/* Instant Selected Portion Detail Strip (appears immediately when user clicks any Zone portion) */}
+      {/* Selected Zone Portion Live Supabase Summary Strip */}
       <AnimatePresence mode="wait">
         {selectedZone && selectedSub ? (
           <motion.div
@@ -621,7 +672,7 @@ export function InteractiveDistributionMap({
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 mt-1">
-                  <span className="font-semibold text-slate-700">CAD Pipeline Spec:</span>{" "}
+                  <span className="font-semibold text-slate-700">Waterline Spec:</span>{" "}
                   {selectedSub.pipeSpec} ·{" "}
                   <span className="font-semibold text-slate-700">Key Asset:</span>{" "}
                   {selectedSub.keyFacility} ({selectedSub.elevationM}m ASL)
@@ -704,13 +755,13 @@ export function InteractiveDistributionMap({
             <span className="flex items-center gap-1.5">
               <MapPin size={12} className="text-[#0038A8]" />
               <span>
-                <strong>Interactive Subdivision Guide:</strong> Click any of the{" "}
+                <strong>Interactive Tabaco City GIS Map:</strong> Pan, scroll-zoom, or switch
+                between <strong>Map / Satellite / Terrain</strong>. Click any of the{" "}
                 <strong>21 subdivided DMA portions</strong> (e.g.,{" "}
                 <code className="text-[#0038A8] font-semibold">Z01</code> Quinale,{" "}
                 <code className="text-[#0038A8] font-semibold">Z02</code> Panal,{" "}
-                <code className="text-[#0038A8] font-semibold">Z21</code> San Antonio) to inspect
-                barangay coverage, pipe specs, and live NRW telemetry. Double-click any portion to
-                zoom in.
+                <code className="text-[#0038A8] font-semibold">Z21</code> San Antonio) to view live
+                Supabase details.
               </span>
             </span>
           </div>

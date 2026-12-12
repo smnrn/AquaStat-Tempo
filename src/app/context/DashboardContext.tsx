@@ -869,7 +869,7 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   const [aiLoading, setAiLoading] = useState<boolean>(false);
 
   const [isLive, setIsLive] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
