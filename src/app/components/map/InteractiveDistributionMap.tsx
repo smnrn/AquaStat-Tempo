@@ -24,6 +24,7 @@ import {
   ZONE_SUBDIVISION_BY_ID,
   GIS_IMAGE_BOUNDS,
   MAP_SECTOR_BOUNDS,
+  TABACO_CITY_MAX_BOUNDS,
   type MapSectorId,
 } from "../../constants/distributionMapData"
 
@@ -147,11 +148,18 @@ export function InteractiveDistributionMap({
       attributionControl: true,
       scrollWheelZoom: true,
       doubleClickZoom: false,
-      minZoom: 11,
+      zoomSnap: 0.1,
+      zoomDelta: 0.5,
+      wheelPxPerZoomLevel: 90,
+      maxBounds: TABACO_CITY_MAX_BOUNDS,
+      maxBoundsViscosity: 1.0,
+      minZoom: 12.8,
       maxZoom: 20,
     })
 
-    map.fitBounds(MAP_SECTOR_BOUNDS.all.bounds, { padding: [14, 14] })
+    map.fitBounds(MAP_SECTOR_BOUNDS.all.bounds, { padding: [8, 8] })
+    const fittedMinZoom = Math.max(12.8, Number((map.getZoom() - 0.05).toFixed(2)))
+    map.setMinZoom(fittedMinZoom)
     setCurrentZoom(map.getZoom())
 
     map.on("zoomend", () => {
@@ -187,9 +195,13 @@ export function InteractiveDistributionMap({
 
     mapRef.current = map
 
-    // Ensure accurate sizing when mounted inside animated containers
+    // Ensure accurate sizing & tight Tabaco City minimum zoom lock when mounted
     const resizeTimer = setTimeout(() => {
       map.invalidateSize()
+      map.fitBounds(MAP_SECTOR_BOUNDS.all.bounds, { padding: [8, 8] })
+      const lockedMin = Math.max(12.8, Number((map.getZoom() - 0.05).toFixed(2)))
+      map.setMinZoom(lockedMin)
+      setCurrentZoom(map.getZoom())
     }, 180)
 
     return () => {
@@ -308,27 +320,28 @@ export function InteractiveDistributionMap({
       polyGroup.addLayer(polygon)
 
       if (showBadges && !(criticalSpotlight && !isCritical && !isSelected && !isHovered)) {
-        const compact = Boolean(sub.compactBadge) && currentZoom < 15
+        const compact = Boolean(sub.compactBadge) && currentZoom < 14.5 && !isSelected && !isHovered
         const bg = isSelected ? "#0038A8" : "#0F172A"
         const borderCol = isSelected ? "#93C5FD" : pal.stroke
         const pulseRing = isCritical
-          ? `<span style="position:absolute;inset:-4px;border-radius:9999px;border:2px solid #EF4444;opacity:0.55;pointer-events:none;"></span>`
+          ? `<span style="position:absolute;inset:-3px;border-radius:9999px;border:2px solid #EF4444;opacity:0.55;pointer-events:none;"></span>`
           : ""
+        const labelText = compact ? sub.code : `${sub.code} ${z.nrw}%`
 
         const html = `
           <div style="
             position:relative;
             display:inline-flex;
             align-items:center;
-            gap:4px;
-            padding:${compact ? "2px 6px" : "3px 8px"};
+            gap:${compact ? "3px" : "4px"};
+            padding:${compact ? "1.5px 5px" : "3px 8px"};
             border-radius:9999px;
             background:${bg};
             color:#FFFFFF;
             border:1.5px solid ${borderCol};
             box-shadow:0 3px 10px rgba(15,23,42,0.34);
             font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-            font-size:${compact ? "10px" : "11px"};
+            font-size:${compact ? "9.5px" : "11px"};
             font-weight:700;
             line-height:1.1;
             white-space:nowrap;
@@ -337,8 +350,8 @@ export function InteractiveDistributionMap({
             cursor:pointer;
           ">
             ${pulseRing}
-            <span style="width:6px;height:6px;border-radius:9999px;background:${pal.fillHex};flex-shrink:0;"></span>
-            <span>${sub.code} ${z.nrw}%</span>
+            <span style="width:${compact ? "5px" : "6px"};height:${compact ? "5px" : "6px"};border-radius:9999px;background:${pal.fillHex};flex-shrink:0;"></span>
+            <span>${labelText}</span>
           </div>
         `
 
@@ -382,7 +395,7 @@ export function InteractiveDistributionMap({
   const applySectorPreset = (sector: MapSectorId) => {
     setActiveSector(sector)
     mapRef.current?.flyToBounds(MAP_SECTOR_BOUNDS[sector].bounds, {
-      padding: [16, 16],
+      padding: [8, 8],
       duration: 0.65,
     })
   }

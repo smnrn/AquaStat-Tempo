@@ -52,6 +52,15 @@ export function gridToLatLng(vx: number, vy: number): [number, number] {
   return [Number(lat.toFixed(6)), Number(lng.toFixed(6))]
 }
 
+/**
+ * Strict geographic boundary lock so users can pan/zoom freely inside Tabaco City
+ * without drifting into surrounding municipalities (Ligao, Bacacay, Tiwi, etc.).
+ */
+export const TABACO_CITY_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [13.297, 123.630],
+  [13.390, 123.751],
+]
+
 export const MAP_SECTOR_BOUNDS: Record<
   MapSectorId,
   {
@@ -63,8 +72,8 @@ export const MAP_SECTOR_BOUNDS: Record<
   all: {
     label: "All Tabaco City (21)",
     bounds: [
-      [13.3005, 123.631],
-      [13.3875, 123.744],
+      [13.303, 123.635],
+      [13.386, 123.745],
     ],
     description: "Complete Tabaco City Water District service network from Bantayan to Tabaco Bay",
   },
