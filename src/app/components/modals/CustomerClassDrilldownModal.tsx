@@ -49,7 +49,8 @@ export function CustomerClassDrilldownModal({
   if (!isOpen) return null
 
   const { customerClasses: CUSTOMER_CLASS, kpi } = useDashboard()
-  const billedVolume = CUSTOMER_CLASS.reduce((s, c) => s + c.value, 0)
+  if (!CUSTOMER_CLASS || CUSTOMER_CLASS.length === 0) return null
+  const billedVolume = CUSTOMER_CLASS.reduce((s, c) => s + c.value, 0) || 1
   const nrwVolume = Math.round(billedVolume * (kpi.nrwPct / (100 - kpi.nrwPct || 1)))
   const totalProduction = billedVolume + nrwVolume
   const totalRevenue = CUSTOMER_CLASS.reduce((s, c) => s + c.revenue, 0)

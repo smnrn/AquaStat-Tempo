@@ -397,7 +397,9 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
           const billedVolume = CUSTOMER_CLASS.reduce((s, c) => s + c.value, 0)
           const nrwVolume = Math.round(billedVolume * (kpi.nrwPct / (100 - kpi.nrwPct || 1)))
           const totalProduction = billedVolume + nrwVolume
-          const largestClass = CUSTOMER_CLASS.reduce((a, b) => a.value > b.value ? a : b, CUSTOMER_CLASS[0])
+          const largestClass = CUSTOMER_CLASS.length > 0
+            ? CUSTOMER_CLASS.reduce((a, b) => a.value > b.value ? a : b, CUSTOMER_CLASS[0])
+            : { name: "Residential", value: 0, revenue: 0, accounts: 0, color: "#0038A8" }
           const largestPct = billedVolume > 0 ? ((largestClass.value / billedVolume) * 100).toFixed(0) : "0"
           return (
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm relative h-full flex flex-col">

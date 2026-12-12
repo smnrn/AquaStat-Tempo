@@ -134,7 +134,7 @@ export async function generateAiRecommendations(forceRefresh = false): Promise<A
       error: dbErr instanceof Error ? dbErr.message : String(dbErr),
     });
   }
-  const prescriptive = getPrescriptiveOptimization(zones);
+  const prescriptive = await getPrescriptiveOptimization(zones);
 
   const totalConsumption = kpi.totalConsumption || 384777;
   const totalAccounts = kpi.totalAccounts || 19702;
@@ -343,7 +343,7 @@ export async function askAquaStatAi(question: string): Promise<AskAiPayload> {
       error: err instanceof Error ? err.message : String(err),
     });
   }
-  const prescriptive = getPrescriptiveOptimization(zones);
+  const prescriptive = await getPrescriptiveOptimization(zones);
 
   const zonesDigest = zones
     .map(z => `${z.name}: ${z.consumption.toLocaleString()} m³, NRW ${z.nrw}%, ${z.accounts} accts (${z.status})`)

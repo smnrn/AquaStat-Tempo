@@ -18,7 +18,7 @@ export function Sidebar({ current, onNavigate, collapsed, onToggle, onOpenSearch
   onInitiateLogout: () => void
 }) {
   const { alerts } = useDashboard()
-  const liveAlertCount = alerts && alerts.length > 0 ? alerts.length : 9
+  const liveAlertCount = alerts ? alerts.filter(a => a.status !== "dismissed").length : 0
 
   return (
     <motion.aside

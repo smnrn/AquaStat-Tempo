@@ -71,7 +71,7 @@ export async function getSourceSupplyHandler(_req: Request, res: Response): Prom
 
 export async function getPumpOptimizationHandler(_req: Request, res: Response): Promise<void> {
   try {
-    const data = getPrescriptiveOptimization();
+    const data = await getPrescriptiveOptimization();
     res.status(200).json({
       success: true,
       service: 'AquaStat Prescriptive Pump Optimization',

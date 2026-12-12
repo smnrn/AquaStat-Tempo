@@ -6,6 +6,7 @@ import {
 import { ImageWithFallback } from "@/app/components/ui/ImageWithFallback"
 import tcwdSeal from "@/imports/image-8.png"
 import { useWeatherData } from "@/app/hooks/useWeatherData"
+import { useDashboard } from "@/app/context/DashboardContext"
 import { SCREEN_LABELS } from "@/app/constants/navigation"
 import type { ScreenId, UserAccount } from "@/app/types"
 import { Bar } from "recharts"
@@ -31,6 +32,7 @@ export function Topbar({
 }) {
   const [time, setTime] = useState(new Date())
   const { current: weather } = useWeatherData()
+  const { isLive, zones, loading } = useDashboard()
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -76,16 +78,24 @@ export function Topbar({
         </div>
       )}
       <div className="ml-auto flex items-center gap-2">
-        {/* Real-time Hardware Telemetry Confidence Pill */}
+        {/* Live Supabase PostgreSQL & Hardware Telemetry Sync Pill */}
         <button
           type="button"
           onClick={onOpenTelemetry}
-          title="Telemetry Confidence: 96.2% · Click to view hardware diagnostics and sensor gap timeline"
+          title={
+            isLive
+              ? `Live Supabase Connected (${zones.length} active DMAs) · Click for sensor diagnostics`
+              : "Connecting to Supabase PostgreSQL..."
+          }
           className="hidden lg:flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition-all cursor-pointer shadow-2xs group"
         >
           <Radio size={13} className="text-emerald-600 animate-pulse" />
-          <span className="font-mono font-bold">96.2%</span>
-          <span className="text-emerald-700 font-medium">Telemetry</span>
+          <span className="font-mono font-bold">
+            {isLive ? `Supabase Live` : loading ? "Syncing..." : "Offline"}
+          </span>
+          {isLive && zones.length > 0 && (
+            <span className="text-emerald-700 font-medium">· {zones.length} DMAs</span>
+          )}
         </button>
 
         {/* Real-time Live Weather Widget */}
