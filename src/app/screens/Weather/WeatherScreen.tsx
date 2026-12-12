@@ -47,16 +47,20 @@ export function WeatherScreen() {
     return <>{map[icon] ?? <Sun size={size} className="text-amber-400" />}</>
   }
 
-  // Fallback to static data while loading
   const cur = current ?? {
-    temperature: 33, heatIndex: 38, humidity: 78,
-    windSpeedKph: 18, windDirection: 'NE', rainfallToday: 0,
-    visibilityKm: 9.4, pressureHpa: 1010,
-    condition: 'Partly Cloudy · Tabaco City', icon: 'partly-cloudy', fetchedAt: '',
+    temperature: 0,
+    heatIndex: 0,
+    humidity: 0,
+    windSpeedKph: 0,
+    windDirection: "—",
+    rainfallToday: 0,
+    visibilityKm: 0,
+    pressureHpa: 1013,
+    condition: loading ? "Syncing live Tabaco City weather…" : "Live Telemetry Ready",
+    icon: "partly-cloudy",
+    fetchedAt: "",
   }
-  const days = forecast.length > 0 ? forecast : WEATHER_FORECAST.map(d => ({
-    day: d.day, date: d.date, icon: d.icon, condition: '', low: d.low, high: d.high, precipPct: d.precip, rainMm: 0,
-  }))
+  const days = forecast || []
 
   const selDay   = days[selectedDay]
   const demandΔ  = selDay ? calcDemandDelta(selDay.high, selDay.rainMm) : 0
@@ -233,9 +237,16 @@ export function WeatherScreen() {
 
       {/* Correlation Charts */}
       {(() => {
-        const scatterData = correlation?.temperatureScatter && correlation.temperatureScatter.length > 0
-          ? correlation.temperatureScatter
-          : TEMP_DEMAND
+        const scatterData = correlation?.temperatureScatter || []
+        const dualAxisData = correlation?.rainfallDualAxis || []
+
+        if (scatterData.length === 0) {
+          return (
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-8 text-center text-xs text-slate-500">
+              Syncing live Supabase <code className="font-mono text-[#0038A8]">dim_weather</code> &amp; billing demand correlation telemetry…
+            </div>
+          )
+        }
 
         // Calculate linear regression line (y = mx + b) and robust coordinate bounds
         let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0
@@ -419,20 +430,7 @@ export function WeatherScreen() {
             {/* Dual-axis: Rainfall vs NRW (Right indicator calibrated to 5, 10, 15, 20, 25) */}
             <ChartCard title="Rainfall vs. NRW Seasonal Pattern">
               <ResponsiveContainer width="100%" height={240}>
-                <ComposedChart syncId="weather-sync" data={correlation?.rainfallDualAxis && correlation.rainfallDualAxis.length > 0 ? correlation.rainfallDualAxis : [
-                  { month: "Jan '24", rainfall: 612.6, nrw: 16.3 }, { month: "Feb '24", rainfall: 342.6, nrw: 16.3 },
-                  { month: "Mar '24", rainfall: 130.0, nrw: 16.3 }, { month: "Apr '24", rainfall: 103.4, nrw: 16.9 },
-                  { month: "May '24", rainfall: 149.6, nrw: 16.3 }, { month: "Jun '24", rainfall: 411.9, nrw: 16.9 },
-                  { month: "Jul '24", rainfall: 361.8, nrw: 16.7 }, { month: "Aug '24", rainfall: 407.1, nrw: 16.6 },
-                  { month: "Sep '24", rainfall: 678.1, nrw: 16.9 }, { month: "Oct '24", rainfall: 679.1, nrw: 16.3 },
-                  { month: "Nov '24", rainfall: 787.9, nrw: 16.9 }, { month: "Dec '24", rainfall: 555.0, nrw: 16.3 },
-                  { month: "Jan '25", rainfall: 494.0, nrw: 16.6 }, { month: "Feb '25", rainfall: 345.7, nrw: 16.9 },
-                  { month: "Mar '25", rainfall: 278.2, nrw: 16.3 }, { month: "Apr '25", rainfall: 63.6,  nrw: 16.3 },
-                  { month: "May '25", rainfall: 200.7, nrw: 16.8 }, { month: "Jun '25", rainfall: 512.5, nrw: 16.9 },
-                  { month: "Jul '25", rainfall: 281.0, nrw: 16.5 }, { month: "Aug '25", rainfall: 474.6, nrw: 16.9 },
-                  { month: "Sep '25", rainfall: 449.1, nrw: 16.6 }, { month: "Oct '25", rainfall: 687.7, nrw: 16.9 },
-                  { month: "Nov '25", rainfall: 494.4, nrw: 16.4 }, { month: "Dec '25", rainfall: 743.9, nrw: 16.5 },
-                ]} margin={{ left: 4, right: 8, top: 4, bottom: 4 }}>
+                <ComposedChart syncId="weather-sync" data={dualAxisData} margin={{ left: 4, right: 8, top: 4, bottom: 4 }}>
                   <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                   <XAxis key="xaxis" dataKey="month" tick={{ fontSize: 10, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
                   <YAxis key="yaxis-rain" yAxisId="rain" orientation="left"

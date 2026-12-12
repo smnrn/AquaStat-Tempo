@@ -535,7 +535,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
           <div className="flex items-center gap-2">
             <motion.span animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2, repeat: Infinity }}
               className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-              {(alerts && alerts.length > 0 ? alerts.length : ALERTS_DATA.length)} Active
+              {(alerts ? alerts.length : 0)} Active
             </motion.span>
             {onNavigate && (
               <button
@@ -548,7 +548,7 @@ export function DashboardScreen({ onNavigate }: { onNavigate?: (s: ScreenId) => 
           </div>
         </div>
         <div className="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {(alerts && alerts.length > 0 ? alerts : ALERTS_DATA).slice(0, 4).map(a => (
+          {(alerts || []).slice(0, 4).map(a => (
             <div
               key={a.id}
               onClick={() => onNavigate?.("alerts")}

@@ -30,7 +30,7 @@ export function ShortageScreen() {
 
   // Process supplyDemand series strictly from Jan 2025 to Jul 2026 using the single Champion Stacking Ensemble model
   const chartSupplyDemand = useMemo(() => {
-    const all = supplyDemand && supplyDemand.length > 0 ? supplyDemand : SUPPLY_DEMAND
+    const all = supplyDemand || []
 
     // Filter strictly from Jan '25 to Jul '26
     const startIdx = all.findIndex(item => item.month.includes("'25") || item.month.includes("2025"))
