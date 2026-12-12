@@ -32,6 +32,8 @@ import {
 import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
 import { TCWDPrintableReportModal } from "../../components/modals/TCWDPrintableReportModal"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
+import { ZONE_SUBDIVISION_BY_ID } from "../../constants/distributionMapData"
+import tcwdSeal from "@/imports/image-8.png"
 
 // ── SCREEN: EXPORT ─────────────────────────────────────────────────────────
 type ExportRecord = { id: number; title: string; format: string; size: string; timestamp: Date }
@@ -104,8 +106,40 @@ export function ExportScreen() {
   const [progress, setProgress] = useState(0)
   const [history, setHistory] = useState<ExportRecord[]>([])
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false)
+  const [sealDataUrl, setSealDataUrl] = useState<string | null>(null)
+  const docControlNumber = useMemo(
+    () =>
+      `TCWD-DSS-${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-DOC${Math.floor(1000 + Math.random() * 9000)}`,
+    [reportType, startDate, endDate, selectedZones]
+  )
   const progressRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const nextId = useRef(1)
+
+  // Preload official TCWD circular seal as a PNG Data URL so jsPDF embeds it identically to the Print Modal
+  useEffect(() => {
+    let cancelled = false
+    const img = new Image()
+    img.crossOrigin = "anonymous"
+    img.onload = () => {
+      if (cancelled) return
+      try {
+        const canvas = document.createElement("canvas")
+        canvas.width = img.naturalWidth || 474
+        canvas.height = img.naturalHeight || 474
+        const ctx = canvas.getContext("2d")
+        if (ctx) {
+          ctx.drawImage(img, 0, 0)
+          setSealDataUrl(canvas.toDataURL("image/png"))
+        }
+      } catch {
+        // Ignore canvas taint fallback
+      }
+    }
+    img.src = tcwdSeal
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const reportTypes = [
     { id: "demand", title: "Demand Forecast Report", icon: TrendingUp, desc: "SARIMA/LSTM model outputs, spike predictions, Q4 '25–Q2 '26 horizon" },
@@ -805,8 +839,10 @@ export function ExportScreen() {
   } | null>(null)
   const [llmLoading, setLlmLoading] = useState(false)
 
-  const synthesizeWithGemini = async (forceRefresh = false) => {
-    if (!reportType) return
+  const synthesizeWithGemini = async (
+    forceRefresh = false
+  ): Promise<{ p1: string; p2: string; p3: string; provider: string; model?: string } | null> => {
+    if (!reportType) return null
     const targetKey = currentScopeKey
     try {
       setLlmLoading(true)
@@ -841,20 +877,21 @@ export function ExportScreen() {
       if (res.ok) {
         const json = await res.json()
         if (json.success && json.data?.p1 && json.data?.p2 && json.data?.p3) {
-          setLlmSummary({
+          const payload = {
             scopeKey: targetKey,
             p1: json.data.p1,
             p2: json.data.p2,
             p3: json.data.p3,
             provider: json.data.provider || "Google Gemini Flash",
             model: json.data.model,
-          })
+          }
+          setLlmSummary(payload)
           if (forceRefresh) {
             toast.success("Executive Summary synthesized via Google Gemini!", {
               description: `Tailored for ${scopeLabel} (${formattedStartDate} – ${formattedEndDate}).`,
             })
           }
-          return
+          return payload
         }
       }
       if (forceRefresh) {
@@ -867,13 +904,14 @@ export function ExportScreen() {
     } finally {
       setLlmLoading(false)
     }
+    return null
   }
 
   // Automatically synthesize with Gemini whenever reportType, startDate, endDate, or selectedZones changes
   useEffect(() => {
     const timer = setTimeout(() => {
       void synthesizeWithGemini(false)
-    }, 450)
+    }, 150)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentScopeKey, totalProduced, totalBilled])
@@ -1064,7 +1102,10 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
     URL.revokeObjectURL(url)
   }
 
-  const triggerPdfDownload = (customTitle?: string) => {
+  const triggerPdfDownload = (
+    customTitle?: string,
+    overrideParas?: { p1: string; p2: string; p3: string } | null
+  ) => {
     const rt = reportTypes.find(r => r.id === reportType)
     const reportTitle = customTitle || rt?.title || "Executive Water District Report"
     const cleanPdf = (s: string) =>
@@ -1079,216 +1120,401 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
         .replace(/≤/g, "<=")
         .replace(/[^\x20-\x7E\n]/g, "")
 
+    const p1Text = overrideParas?.p1 || aiSummary.plainP1
+    const p2Text = overrideParas?.p2 || aiSummary.plainP2
+    const p3Text = overrideParas?.p3 || aiSummary.plainP3
+    const usedGemini = Boolean(overrideParas || activeLlm)
+
     const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" })
     const pageW = doc.internal.pageSize.getWidth()
     const pageH = doc.internal.pageSize.getHeight()
-    const margin = 15
+    const margin = 14
     const contentW = pageW - margin * 2
-    let y = 16
+    let y = 12
 
     const ensureSpace = (neededMm: number) => {
       if (y + neededMm > pageH - 16) {
         doc.addPage()
-        y = 18
+        y = 16
       }
     }
 
-    // Navy Header Banner
-    doc.setFillColor(0, 56, 168)
-    doc.rect(0, 0, pageW, 28, "F")
-    doc.setTextColor(255, 255, 255)
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(13)
-    doc.text("TABACO CITY WATER DISTRICT (TCWD)", margin, 11)
+    const genDateStr = new Date().toLocaleDateString("en-PH", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    })
+    const genTimeStr = new Date().toLocaleTimeString("en-PH", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/Manila",
+    })
+
+    // ── 1. OFFICIAL TCWD LETTERHEAD (Format of Picture 1) ─────────────────────
+    if (sealDataUrl) {
+      try {
+        doc.addImage(sealDataUrl, "PNG", margin, 11, 20, 20)
+      } catch {
+        // Fallback seal circle if image decode fails
+        doc.setDrawColor(0, 56, 168)
+        doc.setLineWidth(0.6)
+        doc.circle(margin + 10, 21, 9.5, "S")
+      }
+    } else {
+      doc.setDrawColor(0, 56, 168)
+      doc.setLineWidth(0.6)
+      doc.circle(margin + 10, 21, 9.5, "S")
+    }
+
+    // Center Republic & Water District Letterhead
+    const centerX = 94
+    doc.setFont("times", "normal")
+    doc.setFontSize(7.5)
+    doc.setTextColor(100, 116, 139)
+    doc.text("REPUBLIC OF THE PHILIPPINES", centerX, 14.2, { align: "center" })
+
+    doc.setFont("times", "bold")
+    doc.setFontSize(13.5)
+    doc.setTextColor(0, 56, 168)
+    doc.text("TABACO CITY WATER DISTRICT", centerX, 19.6, { align: "center" })
+
     doc.setFont("helvetica", "normal")
-    doc.setFontSize(9)
-    doc.text("AquaStat Decision Support System | Official Executive Report", margin, 17)
-    doc.text(`Generated: ${new Date().toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" })} | ISO 9001:2015`, margin, 23)
-
-    y = 36
-    doc.setTextColor(15, 23, 42)
+    doc.setFontSize(7.2)
+    doc.setTextColor(71, 85, 105)
+    doc.text(
+      "Poblacion, Tabaco City, Albay 4511  |  Tel: (052) 487-5241 / 487-4322",
+      centerX,
+      23.8,
+      { align: "center" }
+    )
+    doc.setFontSize(6.8)
+    doc.setTextColor(100, 116, 139)
+    doc.text(
+      "Website: www.tabacowater.gov.ph  |  Email: tabacocitywaterdistrict@yahoo.com",
+      centerX,
+      27.3,
+      { align: "center" }
+    )
     doc.setFont("helvetica", "bold")
-    doc.setFontSize(12)
-    const titleLines = doc.splitTextToSize(cleanPdf(aiSummary.title), contentW)
-    doc.text(titleLines, margin, y)
-    y += titleLines.length * 5.5 + 2
+    doc.setFontSize(7.1)
+    doc.setTextColor(51, 65, 85)
+    doc.text(
+      "OFFICE OF THE OPERATIONS & WATER RESOURCES MANAGEMENT",
+      centerX,
+      31.0,
+      { align: "center" }
+    )
 
-    // Metadata block
+    // Top-right DOCUMENT ID Box
+    const docBoxW = 45
+    const docBoxX = pageW - margin - docBoxW
+    doc.setFillColor(248, 250, 252)
+    doc.setDrawColor(203, 213, 225)
+    doc.setLineWidth(0.25)
+    doc.roundedRect(docBoxX, 12, docBoxW, 17.5, 1.5, 1.5, "FD")
+    doc.setFont("courier", "bold")
+    doc.setFontSize(6.8)
+    doc.setTextColor(30, 41, 59)
+    doc.text("DOCUMENT ID", docBoxX + docBoxW - 3, 16.5, { align: "right" })
+    doc.setFontSize(7.0)
+    doc.setTextColor(0, 56, 168)
+    doc.text(cleanPdf(docControlNumber), docBoxX + docBoxW - 3, 21.2, { align: "right" })
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(6.2)
+    doc.setTextColor(148, 163, 184)
+    doc.text("ISO 9001:2015 Compliant", docBoxX + docBoxW - 3, 26.0, { align: "right" })
+
+    // Solid TCWD Blue Divider Rule
+    doc.setDrawColor(0, 56, 168)
+    doc.setLineWidth(0.65)
+    doc.line(margin, 34.5, pageW - margin, 34.5)
+    doc.setLineWidth(0.25)
+
+    // ── 2. REPORT SUBJECT / TITLE METADATA CARD (Format of Picture 1) ─────────
+    y = 38.5
+    const subjectLines = doc.splitTextToSize(cleanPdf(aiSummary.title), contentW - 8)
+    const metaBoxH = 22 + Math.max(0, subjectLines.length - 1) * 4.2
     doc.setFillColor(248, 250, 252)
     doc.setDrawColor(226, 232, 240)
-    doc.roundedRect(margin, y, contentW, 20, 2, 2, "FD")
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(8.5)
-    doc.setTextColor(71, 85, 105)
-    doc.text(cleanPdf(`Reporting Period: ${formattedStartDate} to ${formattedEndDate}`), margin + 4, y + 6)
-    doc.text(cleanPdf(`Geographic Scope: ${scopeLabel} (${scopedAccounts.toLocaleString()} Accounts)`), margin + 4, y + 11.5)
-    doc.text(cleanPdf(`Signatory: ${signatory} (${designation})`), margin + 4, y + 17)
-    y += 26
+    doc.roundedRect(margin, y, contentW, metaBoxH, 2, 2, "FD")
 
-    // KPI Summary Strip
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(6.8)
+    doc.setTextColor(148, 163, 184)
+    doc.text("REPORT SUBJECT / TITLE", margin + 4, y + 4.8)
+
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(9.8)
+    doc.setTextColor(15, 23, 42)
+    doc.text(subjectLines, margin + 4, y + 9.6)
+
+    const subOffset = (subjectLines.length - 1) * 4.2
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(7.4)
+    doc.setTextColor(100, 116, 139)
+    doc.text(
+      "Targeting Local Water Utilities Administration (LWUA) Standard Compliance",
+      margin + 4,
+      y + 13.8 + subOffset
+    )
+
+    doc.setFont("courier", "normal")
+    doc.setFontSize(7.1)
+    doc.setTextColor(71, 85, 105)
+    doc.text(
+      cleanPdf(
+        `Period: ${formattedStartDate} to ${formattedEndDate}  |  Scope: ${scopeLabel} (${scopedAccounts.toLocaleString()} Accts)  |  ${genDateStr} ${genTimeStr} PHT`
+      ),
+      margin + 4,
+      y + 18.8 + subOffset
+    )
+    y += metaBoxH + 4.5
+
+    // ── 3. SCOPED KPI SUMMARY CARDS (Results of Picture 2) ────────────────────
     const kpis = [
-      { label: "Bulk Produced", val: `${totalProduced.toLocaleString()} m3` },
-      { label: "Billed Volume", val: `${totalBilled.toLocaleString()} m3` },
-      { label: "Scoped NRW", val: `${scopedNrwPct.toFixed(1)}%` },
-      { label: "LP Savings/Mo", val: `PHP ${monthlySavings.toLocaleString()}` },
+      { label: "Bulk Produced", val: `${totalProduced.toLocaleString()} m3`, alert: false },
+      { label: "Billed Volume", val: `${totalBilled.toLocaleString()} m3`, alert: false },
+      { label: "Scoped NRW", val: `${scopedNrwPct.toFixed(1)}%`, alert: scopedNrwPct > 20.0 },
+      { label: "LP Savings/Mo", val: `PHP ${monthlySavings.toLocaleString()}`, alert: false },
     ]
     const boxW = (contentW - 9) / 4
     kpis.forEach((item, idx) => {
       const bx = margin + idx * (boxW + 3)
-      doc.setFillColor(239, 246, 255)
-      doc.setDrawColor(191, 219, 254)
-      doc.roundedRect(bx, y, boxW, 15, 1.5, 1.5, "FD")
+      if (item.alert) {
+        doc.setFillColor(254, 242, 242)
+        doc.setDrawColor(254, 202, 202)
+      } else {
+        doc.setFillColor(239, 246, 255)
+        doc.setDrawColor(191, 219, 254)
+      }
+      doc.roundedRect(bx, y, boxW, 14, 1.8, 1.8, "FD")
       doc.setFont("helvetica", "normal")
-      doc.setFontSize(7.5)
-      doc.setTextColor(71, 85, 105)
-      doc.text(item.label, bx + 3, y + 5.5)
+      doc.setFontSize(7.2)
+      doc.setTextColor(100, 116, 139)
+      doc.text(item.label, bx + 3, y + 5.2)
       doc.setFont("helvetica", "bold")
-      doc.setFontSize(9.5)
-      doc.setTextColor(0, 56, 168)
-      doc.text(cleanPdf(item.val), bx + 3, y + 11.5)
+      doc.setFontSize(9.4)
+      if (item.alert) {
+        doc.setTextColor(220, 38, 38)
+      } else {
+        doc.setTextColor(0, 56, 168)
+      }
+      doc.text(cleanPdf(item.val), bx + 3, y + 10.8)
     })
-    y += 22
+    y += 18.5
 
-    // Section 1: AI Executive Summary
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(10.5)
-    doc.setTextColor(0, 56, 168)
-    doc.text(activeLlm ? "1. AI GENERATED EXECUTIVE SUMMARY (GOOGLE GEMINI)" : "1. AI GENERATED EXECUTIVE SUMMARY", margin, y)
-    y += 6
-
+    // ── 4. SECTION 1: BORDERED AI EXECUTIVE SUMMARY CARD (Pic 1 Format + Pic 2 Results)
+    const innerW = contentW - 8
     doc.setFont("helvetica", "normal")
-    doc.setFontSize(9.2)
-    doc.setTextColor(30, 41, 59)
-    for (const para of [aiSummary.plainP1, aiSummary.plainP2, aiSummary.plainP3]) {
-      const wrapped = doc.splitTextToSize(cleanPdf(para), contentW)
-      ensureSpace(wrapped.length * 4.6 + 4)
-      doc.text(wrapped, margin, y)
-      y += wrapped.length * 4.6 + 3.5
-    }
+    doc.setFontSize(8.8)
+    const wrappedParas = [p1Text, p2Text, p3Text].map(p =>
+      doc.splitTextToSize(cleanPdf(p), innerW)
+    )
+    const lineH = 4.2
+    const parasTotalH =
+      wrappedParas.reduce((acc, lines) => acc + lines.length * lineH, 0) +
+      (wrappedParas.length - 1) * 3.0
 
-    // Manual Executive Annotations (if entered)
+    let noteWrapped: string[] = []
+    let noteBoxH = 0
     if (notes.trim()) {
-      const noteWrapped = doc.splitTextToSize(cleanPdf(`"${notes.trim()}"`), contentW - 8)
-      const boxH = noteWrapped.length * 4.5 + 10
-      ensureSpace(boxH + 4)
-      doc.setFillColor(248, 250, 252)
-      doc.setDrawColor(0, 56, 168)
-      doc.rect(margin, y, contentW, boxH, "F")
-      doc.setFillColor(0, 56, 168)
-      doc.rect(margin, y, 1.5, boxH, "F")
-      doc.setFont("helvetica", "bold")
-      doc.setFontSize(8.5)
-      doc.setTextColor(0, 56, 168)
-      doc.text("Executive Annotations & Policy Directives (Manual Input):", margin + 4, y + 5.5)
-      doc.setFont("helvetica", "italic")
-      doc.setFontSize(8.8)
-      doc.setTextColor(51, 65, 85)
-      doc.text(noteWrapped, margin + 4, y + 10.5)
-      y += boxH + 6
+      noteWrapped = doc.splitTextToSize(cleanPdf(`"${notes.trim()}"`), innerW - 6)
+      noteBoxH = noteWrapped.length * 4.1 + 9
     }
 
-    // Section 2: Scoped Service Zones Audit Table
-    ensureSpace(22)
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(10.5)
-    doc.setTextColor(0, 56, 168)
-    doc.text(`2. SCOPED SERVICE ZONES WATER AUDIT (${targetZones.length} DMAs)`, margin, y)
-    y += 5.5
+    const cardHeaderH = 12
+    const totalCardH = cardHeaderH + parasTotalH + (noteBoxH > 0 ? noteBoxH + 4 : 0) + 6
+    ensureSpace(Math.min(totalCardH, 120))
 
-    // Table Header
+    doc.setFillColor(255, 255, 255)
+    doc.setDrawColor(191, 219, 254)
+    doc.roundedRect(margin, y, contentW, totalCardH, 2, 2, "FD")
+
+    // Blue Badge inside Card Header
+    const badgeLabel = usedGemini
+      ? "1. AI GENERATED EXECUTIVE SUMMARY (GOOGLE GEMINI)"
+      : "1. AI GENERATED EXECUTIVE SUMMARY"
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(7.2)
+    const badgeW = doc.getTextWidth(badgeLabel) + 6
     doc.setFillColor(0, 56, 168)
-    doc.rect(margin, y, contentW, 7, "F")
+    doc.roundedRect(margin + 4, y + 3, badgeW, 5.8, 1.2, 1.2, "F")
+    doc.setTextColor(255, 255, 255)
+    doc.text(badgeLabel, margin + 7, y + 6.9)
+
+    doc.setFont("courier", "normal")
+    doc.setFontSize(6.6)
+    doc.setTextColor(148, 163, 184)
+    doc.text("DSS v2.4.1 | Active Telemetry Validated", pageW - margin - 4, y + 6.9, {
+      align: "right",
+    })
+
+    doc.setDrawColor(241, 245, 249)
+    doc.line(margin + 4, y + 10.5, pageW - margin - 4, y + 10.5)
+
+    let py = y + 15.2
+    doc.setFont("helvetica", "normal")
+    doc.setFontSize(8.8)
+    doc.setTextColor(30, 41, 59)
+    wrappedParas.forEach(lines => {
+      doc.text(lines, margin + 4, py)
+      py += lines.length * lineH + 3.0
+    })
+
+    if (noteBoxH > 0) {
+      py += 1
+      doc.setFillColor(248, 250, 252)
+      doc.rect(margin + 4, py, innerW, noteBoxH, "F")
+      doc.setFillColor(0, 56, 168)
+      doc.rect(margin + 4, py, 1.3, noteBoxH, "F")
+      doc.setFont("helvetica", "bold")
+      doc.setFontSize(7.5)
+      doc.setTextColor(0, 56, 168)
+      doc.text("EXECUTIVE ANNOTATIONS & POLICY DIRECTIVES:", margin + 8, py + 4.5)
+      doc.setFont("helvetica", "italic")
+      doc.setFontSize(8.3)
+      doc.setTextColor(51, 65, 85)
+      doc.text(noteWrapped, margin + 8, py + 8.8)
+    }
+
+    y += totalCardH + 6
+
+    // ── 5. SECTION 2: SCOPED SERVICE ZONES WATER AUDIT (Results of Picture 2)
+    ensureSpace(20)
+    doc.setFont("helvetica", "bold")
+    doc.setFontSize(9.5)
+    doc.setTextColor(0, 56, 168)
+    doc.text(
+      `2. SCOPED SERVICE ZONES WATER AUDIT (${targetZones.length} DMA${targetZones.length === 1 ? "" : "s"})`,
+      margin,
+      y
+    )
+    y += 4.5
+
+    // Navy Table Header
+    doc.setFillColor(0, 56, 168)
+    doc.rect(margin, y, contentW, 6.8, "F")
     doc.setTextColor(255, 255, 255)
     doc.setFont("helvetica", "bold")
-    doc.setFontSize(8)
-    doc.text("DMA", margin + 2, y + 4.8)
-    doc.text("Service Zone", margin + 22, y + 4.8)
-    doc.text("Accounts", margin + 74, y + 4.8)
-    doc.text("Consumption (m3)", margin + 102, y + 4.8)
-    doc.text("NRW %", margin + 140, y + 4.8)
-    doc.text("Status", margin + 160, y + 4.8)
-    y += 7
+    doc.setFontSize(7.6)
+    doc.text("DMA", margin + 2.5, y + 4.6)
+    doc.text("Service Zone", margin + 20, y + 4.6)
+    doc.text("Barangay Coverage", margin + 45, y + 4.6)
+    doc.text("Accounts", margin + 106, y + 4.6)
+    doc.text("Consumption (m3)", margin + 127, y + 4.6)
+    doc.text("NRW %", margin + 157, y + 4.6)
+    doc.text("Status", margin + 170, y + 4.6)
+    y += 6.8
 
     doc.setFont("helvetica", "normal")
-    doc.setFontSize(8)
+    doc.setFontSize(7.6)
     targetZones.forEach((z, idx) => {
-      ensureSpace(6.5)
+      ensureSpace(6.2)
       if (idx % 2 === 1) {
         doc.setFillColor(248, 250, 252)
-        doc.rect(margin, y, contentW, 6, "F")
+        doc.rect(margin, y, contentW, 5.8, "F")
       }
+      const sub = ZONE_SUBDIVISION_BY_ID[z.id]
+      const zNrw = Number(z.nrw ?? 0)
       doc.setTextColor(30, 41, 59)
-      doc.text(`DMA ${String(z.id).padStart(2, "0")}`, margin + 2, y + 4.2)
-      doc.text(cleanPdf(z.name), margin + 22, y + 4.2)
-      doc.text(String(z.accounts ?? 0), margin + 74, y + 4.2)
-      doc.text((z.consumption ?? 0).toLocaleString(), margin + 102, y + 4.2)
-      doc.text(`${Number(z.nrw ?? 0).toFixed(1)}%`, margin + 140, y + 4.2)
-      doc.text(cleanPdf((z.status || "normal").toUpperCase()), margin + 160, y + 4.2)
-      y += 6
+      doc.text(`DMA ${String(z.id).padStart(2, "0")}`, margin + 2.5, y + 4.0)
+      doc.setFont("helvetica", "bold")
+      doc.text(cleanPdf(z.name), margin + 20, y + 4.0)
+      doc.setFont("helvetica", "normal")
+      doc.setTextColor(71, 85, 105)
+      doc.text(cleanPdf(sub?.barangays || "Tabaco City Sector").slice(0, 34), margin + 45, y + 4.0)
+      doc.setTextColor(30, 41, 59)
+      doc.text(String((z.accounts ?? 0).toLocaleString()), margin + 106, y + 4.0)
+      doc.text((z.consumption ?? 0).toLocaleString(), margin + 127, y + 4.0)
+      if (zNrw >= 20.0) {
+        doc.setTextColor(220, 38, 38)
+      } else if (zNrw >= 15.0) {
+        doc.setTextColor(217, 119, 6)
+      } else {
+        doc.setTextColor(5, 150, 105)
+      }
+      doc.setFont("helvetica", "bold")
+      doc.text(`${zNrw.toFixed(1)}%`, margin + 157, y + 4.0)
+      doc.text(cleanPdf((z.status || "normal").toUpperCase()), margin + 170, y + 4.0)
+      doc.setFont("helvetica", "normal")
+      y += 5.8
     })
 
-    // Signatory Footer
-    ensureSpace(22)
-    y += 10
+    // ── 6. OFFICIAL SIGNATORY FOOTER ──────────────────────────────────────────
+    ensureSpace(18)
+    y += 9
     doc.setDrawColor(148, 163, 184)
-    doc.line(margin, y, margin + 70, y)
+    doc.line(margin, y, margin + 72, y)
     doc.setFont("helvetica", "bold")
-    doc.setFontSize(9)
+    doc.setFontSize(8.8)
     doc.setTextColor(15, 23, 42)
     doc.text(cleanPdf(signatory), margin, y + 4.5)
     doc.setFont("helvetica", "normal")
-    doc.setFontSize(8)
+    doc.setFontSize(7.6)
     doc.setTextColor(100, 116, 139)
-    doc.text(cleanPdf(designation), margin, y + 9)
+    doc.text(cleanPdf(designation), margin, y + 8.6)
+
+    doc.setFont("courier", "normal")
+    doc.setFontSize(6.8)
+    doc.setTextColor(148, 163, 184)
+    doc.text(
+      "AquaStat DSS v2.4.1 | Tabaco City Water District | ISO 9001:2015",
+      pageW - margin,
+      y + 8.6,
+      { align: "right" }
+    )
 
     const sanitizedTitle = reportTitle.toLowerCase().replace(/[^a-z0-9]/g, "_")
     doc.save(`TCWD_${sanitizedTitle}_${new Date().toISOString().slice(0, 10)}.pdf`)
   }
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     if (!canGenerate) return
     setGenerating(true)
-    setProgress(0)
-    let p = 0
-    progressRef.current = setInterval(() => {
-      p += Math.random() * 18 + 4
-      if (p >= 100) {
-        p = 100
-        clearInterval(progressRef.current!)
-        const rt = reportTypes.find(r => r.id === reportType) || reportTypes[0]
-        const fmt = formats.find(f => f.id === selectedFormat) || formats[0]
-        const hasNotes = Boolean(notes.trim())
-        const record: ExportRecord = {
-          id: nextId.current++,
-          title: `${rt.title}${hasNotes ? " (with Executive Notes)" : ""}`,
-          format: fmt.label,
-          size: fmt.size(),
-          timestamp: new Date(),
-        }
-        setHistory(prev => [record, ...prev])
+    setProgress(18)
 
-        if (selectedFormat === "pdf") {
-          triggerPdfDownload(rt.title)
-          toast.success(`${rt.title} downloaded as PDF`, {
-            description: `Official PDF saved to your device · Signed by ${signatory}.`,
-          })
-        } else if (selectedFormat === "xlsx") {
-          triggerExcelDownload(rt.title)
-          toast.success(`${rt.title} downloaded as Excel (.xls)`, {
-            description: `Spreadsheet workbook downloaded · Signed by ${signatory}.`,
-          })
-        } else {
-          triggerCsvDownload(rt.title)
-          toast.success(`${rt.title} downloaded as CSV`, {
-            description: `UTF-8 CSV file downloaded · Signed by ${signatory}.`,
-          })
-        }
+    // Ensure live Google Gemini synthesis is ready for the exact active scope before exporting
+    let freshParas: { p1: string; p2: string; p3: string } | null = activeLlm
+    if (!freshParas) {
+      setProgress(45)
+      freshParas = await synthesizeWithGemini(false)
+    }
+    setProgress(88)
 
-        setGenerating(false)
-        setProgress(0)
-      }
-      setProgress(Math.min(p, 100))
-    }, 120)
+    const rt = reportTypes.find(r => r.id === reportType) || reportTypes[0]
+    const fmt = formats.find(f => f.id === selectedFormat) || formats[0]
+    const hasNotes = Boolean(notes.trim())
+    const record: ExportRecord = {
+      id: nextId.current++,
+      title: `${rt.title}${hasNotes ? " (with Executive Notes)" : ""}`,
+      format: fmt.label,
+      size: fmt.size(),
+      timestamp: new Date(),
+    }
+    setHistory(prev => [record, ...prev])
+
+    if (selectedFormat === "pdf") {
+      triggerPdfDownload(rt.title, freshParas)
+      toast.success(`${rt.title} downloaded as PDF`, {
+        description: `Official TCWD Letterhead PDF saved · Signed by ${signatory}.`,
+      })
+    } else if (selectedFormat === "xlsx") {
+      triggerExcelDownload(rt.title)
+      toast.success(`${rt.title} downloaded as Excel (.xls)`, {
+        description: `Spreadsheet workbook downloaded · Signed by ${signatory}.`,
+      })
+    } else {
+      triggerCsvDownload(rt.title)
+      toast.success(`${rt.title} downloaded as CSV`, {
+        description: `UTF-8 CSV file downloaded · Signed by ${signatory}.`,
+      })
+    }
+
+    setProgress(100)
+    setTimeout(() => {
+      setGenerating(false)
+      setProgress(0)
+    }, 180)
   }
 
   return (
@@ -1302,7 +1528,12 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
         </div>
         <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
           <button
-            onClick={() => setIsPrintModalOpen(true)}
+            onClick={() => {
+              setIsPrintModalOpen(true)
+              if (!activeLlm && !llmLoading) {
+                void synthesizeWithGemini(false)
+              }
+            }}
             className="flex items-center gap-1.5 text-xs font-semibold text-white bg-[#0038A8] hover:bg-[#002a80] px-3.5 py-2 rounded-lg transition-colors cursor-pointer shadow-2xs"
             title="Open printable TCWD Water District official executive audit and board report"
           >
@@ -1691,6 +1922,9 @@ Status: APPROVED FOR DISTRIBUTION AND LWUA SUBMISSION
         notes={notes}
         signatory={signatory}
         designation={designation}
+        isSynthesizing={llmLoading && !activeLlm}
+        isGeminiLive={Boolean(activeLlm)}
+        docControlNumber={docControlNumber}
         aiSummary={aiSummary}
         scopedMetrics={{
           totalProduced,
