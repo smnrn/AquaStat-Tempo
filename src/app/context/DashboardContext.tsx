@@ -4,7 +4,15 @@
  * and Google Gemini AI intelligence for the TCWD AquaStat Decision Support System.
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 
 export interface AIRecommendation {
@@ -316,6 +324,57 @@ export interface DashboardContextValue {
   refreshAiRecommendations: (force?: boolean) => Promise<void>;
 }
 
+interface HeatmapPayload {
+  months?: string[];
+  data?: HeatmapItem[];
+  byClass?: Record<string, HeatmapItem[]>;
+}
+
+interface DashboardApiPayload {
+  kpi?: DashboardKPIItem;
+  zones?: ZoneItem[];
+  annualTrend?: AnnualTrendItem[];
+  supplyDemand?: SupplyDemandItem[];
+  customerClasses?: CustomerClassItem[];
+  topAccounts?: TopAccountItem[];
+  monthlyNrw?: MonthlyNrwItem[];
+  heatmap?: HeatmapPayload;
+  predictive?: PredictiveAnalyticsPayload;
+  prescriptive?: PrescriptiveOptimizationPayload;
+  reservoirs?: DistributionReservoirItem[];
+  alerts?: OperationalAlertItem[];
+}
+
+interface DashboardApiEnvelope {
+  success?: boolean;
+  data?: DashboardApiPayload;
+}
+
+interface AiApiEnvelope {
+  success?: boolean;
+  data?: {
+    recommendations?: AIRecommendation[];
+    provider?: string;
+  };
+}
+
+interface DashboardStoreState {
+  kpi: DashboardKPIItem;
+  zones: ZoneItem[];
+  annualTrend: AnnualTrendItem[];
+  supplyDemand: SupplyDemandItem[];
+  customerClasses: CustomerClassItem[];
+  topAccounts: TopAccountItem[];
+  monthlyNrw: MonthlyNrwItem[];
+  heatmapMonths: string[];
+  heatmapData: HeatmapItem[];
+  heatmapByClass: Record<string, HeatmapItem[]>;
+  predictive: PredictiveAnalyticsPayload;
+  prescriptive: PrescriptiveOptimizationPayload;
+  reservoirs: DistributionReservoirItem[];
+  alerts: OperationalAlertItem[];
+}
+
 const EMPTY_KPI: DashboardKPIItem = {
   totalAccounts: 0,
   totalConsumption: 0,
@@ -359,167 +418,163 @@ const EMPTY_PRESCRIPTIVE: PrescriptiveOptimizationPayload = {
   fpGrowthRules: [],
 };
 
-const EMPTY_CONTEXT: DashboardContextValue = {
+const EMPTY_STORE: DashboardStoreState = {
   kpi: EMPTY_KPI,
   zones: [],
-  top10Zones: [],
   annualTrend: [],
   supplyDemand: [],
   customerClasses: [],
   topAccounts: [],
   monthlyNrw: [],
-  heatmapData: [],
   heatmapMonths: [],
+  heatmapData: [],
   heatmapByClass: {},
   predictive: EMPTY_PREDICTIVE,
   prescriptive: EMPTY_PRESCRIPTIVE,
   reservoirs: [],
   alerts: [],
+};
+
+const noopAsync = (): Promise<void> => Promise.resolve();
+
+const EMPTY_CONTEXT: DashboardContextValue = {
+  ...EMPTY_STORE,
+  top10Zones: [],
   isLive: false,
   loading: true,
   error: null,
-  refresh: async () => {},
+  refresh: noopAsync,
   lastUpdated: null,
   aiRecommendations: [],
   aiProvider: "Google Gemini AI",
   aiLoading: true,
-  refreshAiRecommendations: async () => {},
+  refreshAiRecommendations: noopAsync,
 };
 
 const SUPABASE_CACHE_KEY = "aquastat_supabase_live_v2";
 
-function readCachedSupabasePayload(): any | null {
-  if (typeof window === "undefined") return null;
+function mergeStorePayload(
+  base: DashboardStoreState,
+  payload?: DashboardApiPayload | null
+): DashboardStoreState {
+  if (!payload) return base;
+  return {
+    kpi: payload.kpi ?? base.kpi,
+    zones: payload.zones ?? base.zones,
+    annualTrend: payload.annualTrend ?? base.annualTrend,
+    supplyDemand: payload.supplyDemand ?? base.supplyDemand,
+    customerClasses: payload.customerClasses ?? base.customerClasses,
+    topAccounts: payload.topAccounts ?? base.topAccounts,
+    monthlyNrw: payload.monthlyNrw ?? base.monthlyNrw,
+    heatmapMonths: payload.heatmap?.months ?? base.heatmapMonths,
+    heatmapData: payload.heatmap?.data ?? base.heatmapData,
+    heatmapByClass: payload.heatmap?.byClass ?? base.heatmapByClass,
+    predictive: payload.predictive ?? base.predictive,
+    prescriptive: payload.prescriptive ?? base.prescriptive,
+    reservoirs: payload.reservoirs ?? base.reservoirs,
+    alerts: payload.alerts ?? base.alerts,
+  };
+}
+
+function readCachedSupabasePayload(): DashboardApiPayload | null {
+  if (globalThis.window === undefined) return null;
   try {
-    const raw = window.sessionStorage.getItem(SUPABASE_CACHE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const raw = globalThis.window.sessionStorage.getItem(SUPABASE_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as DashboardApiPayload) : null;
   } catch {
     return null;
   }
 }
 
+function writeCachedSupabasePayload(payload: DashboardApiPayload): void {
+  if (globalThis.window === undefined) return;
+  try {
+    globalThis.window.sessionStorage.setItem(SUPABASE_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Session storage quota exceeded or restricted in private browsing
+  }
+}
+
 const DashboardContext = createContext<DashboardContextValue>(EMPTY_CONTEXT);
 
-export function DashboardProvider({ children }: { children: ReactNode }) {
-  const cached = readCachedSupabasePayload();
-
-  const [kpi, setKpi] = useState<DashboardKPIItem>(cached?.kpi || EMPTY_KPI);
-  const [zones, setZones] = useState<ZoneItem[]>(cached?.zones || []);
-  const [annualTrend, setAnnualTrend] = useState<AnnualTrendItem[]>(cached?.annualTrend || []);
-  const [supplyDemand, setSupplyDemand] = useState<SupplyDemandItem[]>(cached?.supplyDemand || []);
-  const [customerClasses, setCustomerClasses] = useState<CustomerClassItem[]>(
-    cached?.customerClasses || []
+export function DashboardProvider({ children }: { readonly children: ReactNode }) {
+  const initialCached = useMemo(() => readCachedSupabasePayload(), []);
+  const [store, setStore] = useState<DashboardStoreState>(() =>
+    mergeStorePayload(EMPTY_STORE, initialCached)
   );
-  const [topAccounts, setTopAccounts] = useState<TopAccountItem[]>(cached?.topAccounts || []);
-  const [monthlyNrw, setMonthlyNrw] = useState<MonthlyNrwItem[]>(cached?.monthlyNrw || []);
-  const [heatmapMonths, setHeatmapMonths] = useState<string[]>(cached?.heatmap?.months || []);
-  const [heatmapData, setHeatmapData] = useState<HeatmapItem[]>(cached?.heatmap?.data || []);
-  const [heatmapByClass, setHeatmapByClass] = useState<Record<string, HeatmapItem[]>>(
-    cached?.heatmap?.byClass || {}
-  );
-  const [predictive, setPredictive] = useState<PredictiveAnalyticsPayload>(
-    cached?.predictive || EMPTY_PREDICTIVE
-  );
-  const [prescriptive, setPrescriptive] = useState<PrescriptiveOptimizationPayload>(
-    cached?.prescriptive || EMPTY_PRESCRIPTIVE
-  );
-  const [reservoirs, setReservoirs] = useState<DistributionReservoirItem[]>(
-    cached?.reservoirs || []
-  );
-  const [alerts, setAlerts] = useState<OperationalAlertItem[]>(cached?.alerts || []);
 
   const [aiRecommendations, setAiRecommendations] = useState<AIRecommendation[]>([]);
   const [aiProvider, setAiProvider] = useState<string>("Google Gemini AI");
   const [aiLoading, setAiLoading] = useState<boolean>(true);
 
-  const [isLive, setIsLive] = useState(Boolean(cached));
-  const [loading, setLoading] = useState(!cached);
+  const [isLive, setIsLive] = useState<boolean>(initialCached !== null);
+  const [loading, setLoading] = useState<boolean>(initialCached === null);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
-  const fetchDashboardData = useCallback(async (force = false) => {
+  const fetchDashboardData = useCallback(async (force = false): Promise<void> => {
+    setLoading(true);
+    setError(null);
     try {
-      setLoading(true);
-      setError(null);
       const url = force ? "/api/v1/dashboard?refresh=true" : "/api/v1/dashboard";
       const res = await fetch(url);
       if (!res.ok) {
         throw new Error(`Failed to fetch Supabase dashboard data (HTTP ${res.status})`);
       }
-      const json = await res.json();
+      const json = (await res.json()) as DashboardApiEnvelope;
       if (json.success && json.data) {
-        const data = json.data;
-        if (data.kpi) setKpi(data.kpi);
-        if (Array.isArray(data.zones)) setZones(data.zones);
-        if (Array.isArray(data.annualTrend)) setAnnualTrend(data.annualTrend);
-        if (Array.isArray(data.supplyDemand)) setSupplyDemand(data.supplyDemand);
-        if (Array.isArray(data.customerClasses)) setCustomerClasses(data.customerClasses);
-        if (Array.isArray(data.topAccounts)) setTopAccounts(data.topAccounts);
-        if (Array.isArray(data.monthlyNrw)) setMonthlyNrw(data.monthlyNrw);
-        if (data.predictive) setPredictive(data.predictive);
-        if (data.prescriptive) setPrescriptive(data.prescriptive);
-        if (Array.isArray(data.reservoirs)) setReservoirs(data.reservoirs);
-        if (Array.isArray(data.alerts)) setAlerts(data.alerts);
-        if (data.heatmap) {
-          if (Array.isArray(data.heatmap.months)) setHeatmapMonths(data.heatmap.months);
-          if (Array.isArray(data.heatmap.data)) setHeatmapData(data.heatmap.data);
-          if (data.heatmap.byClass) setHeatmapByClass(data.heatmap.byClass);
-        }
-        try {
-          window.sessionStorage.setItem(SUPABASE_CACHE_KEY, JSON.stringify(data));
-        } catch {
-          // Ignore storage quota errors
-        }
+        const payload = json.data;
+        setStore((prev) => mergeStorePayload(prev, payload));
+        writeCachedSupabasePayload(payload);
         setIsLive(true);
         setLastUpdated(new Date());
         if (force) {
           toast.success("Live data refreshed from Supabase!", {
-            description: `Loaded ${data.zones?.length ?? 0} zones · Latest: ${data.kpi?.latestMonth ?? "Live"}`,
+            description: `Loaded ${payload.zones?.length ?? 0} zones · Latest: ${payload.kpi?.latestMonth ?? "Live"}`,
           });
         }
       }
     } catch (err) {
-      console.error("[DashboardContext] Failed to fetch Supabase data:", err);
-      setError(err instanceof Error ? err.message : "Failed to load Supabase data");
+      const msg = err instanceof Error ? err.message : "Failed to load Supabase data";
+      setError(msg);
       if (force) {
-        toast.error("Could not sync with Supabase", {
-          description: err instanceof Error ? err.message : "Connection error.",
-        });
+        toast.error("Could not sync with Supabase", { description: msg });
       }
     } finally {
       setLoading(false);
     }
   }, []);
 
-  const fetchAiRecommendations = useCallback(async (force = false) => {
+  const fetchAiRecommendations = useCallback(async (force = false): Promise<void> => {
+    setAiLoading(true);
     try {
-      setAiLoading(true);
       const url = force
         ? "/api/v1/intelligence/ai-recommendations?refresh=true"
         : "/api/v1/intelligence/ai-recommendations";
       const res = await fetch(url);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success && json.data) {
-          if (Array.isArray(json.data.recommendations)) {
-            setAiRecommendations(json.data.recommendations);
-          }
-          if (json.data.provider) {
-            setAiProvider(json.data.provider);
-          }
-          if (force) {
-            toast.success("AI Directives regenerated!", {
-              description: `Generated via ${json.data.provider || "Google Gemini AI"}`,
-            });
-          }
+      if (!res.ok) {
+        if (force) {
+          toast.error("Could not regenerate AI directives", {
+            description: `Server responded with HTTP ${res.status}.`,
+          });
         }
-      } else if (force) {
-        toast.error("Could not regenerate AI directives", {
-          description: `Server responded with HTTP ${res.status}.`,
+        return;
+      }
+      const json = (await res.json()) as AiApiEnvelope;
+      const aiData = json.data;
+      if (!json.success || !aiData) return;
+
+      if (Array.isArray(aiData.recommendations)) {
+        setAiRecommendations(aiData.recommendations);
+      }
+      const nextProvider = aiData.provider ?? "Google Gemini AI";
+      setAiProvider(nextProvider);
+      if (force) {
+        toast.success("AI Directives regenerated!", {
+          description: `Generated via ${nextProvider}`,
         });
       }
-    } catch (err) {
-      console.warn("[DashboardContext] Failed to load AI recommendations:", err);
+    } catch {
       if (force) {
         toast.error("Could not reach AquaStat AI service", {
           description: "Check your connection and try again.",
@@ -531,45 +586,56 @@ export function DashboardProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void fetchDashboardData(false);
-    void fetchAiRecommendations(false);
+    fetchDashboardData(false).catch(() => undefined);
+    fetchAiRecommendations(false).catch(() => undefined);
   }, [fetchDashboardData, fetchAiRecommendations]);
 
-  const top10Zones = [...zones].sort((a, b) => b.consumption - a.consumption).slice(0, 10);
+  const top10Zones = useMemo(
+    () => [...store.zones].sort((a, b) => b.consumption - a.consumption).slice(0, 10),
+    [store.zones]
+  );
 
-  const value: DashboardContextValue = {
-    kpi,
-    zones,
-    top10Zones,
-    annualTrend,
-    supplyDemand,
-    customerClasses,
-    topAccounts,
-    monthlyNrw,
-    heatmapData,
-    heatmapMonths,
-    heatmapByClass,
-    predictive,
-    prescriptive,
-    reservoirs,
-    alerts,
-    isLive,
-    loading,
-    error,
-    refresh: async () => {
-      await Promise.all([fetchDashboardData(true), fetchAiRecommendations(true)]);
-    },
-    lastUpdated,
-    aiRecommendations,
-    aiProvider,
-    aiLoading,
-    refreshAiRecommendations: (force = true) => fetchAiRecommendations(force),
-  };
+  const refresh = useCallback(async (): Promise<void> => {
+    await Promise.all([fetchDashboardData(true), fetchAiRecommendations(true)]);
+  }, [fetchDashboardData, fetchAiRecommendations]);
+
+  const refreshAiRecommendations = useCallback(
+    (force = true): Promise<void> => fetchAiRecommendations(force),
+    [fetchAiRecommendations]
+  );
+
+  const value = useMemo<DashboardContextValue>(
+    () => ({
+      ...store,
+      top10Zones,
+      isLive,
+      loading,
+      error,
+      refresh,
+      lastUpdated,
+      aiRecommendations,
+      aiProvider,
+      aiLoading,
+      refreshAiRecommendations,
+    }),
+    [
+      store,
+      top10Zones,
+      isLive,
+      loading,
+      error,
+      refresh,
+      lastUpdated,
+      aiRecommendations,
+      aiProvider,
+      aiLoading,
+      refreshAiRecommendations,
+    ]
+  );
 
   return <DashboardContext.Provider value={value}>{children}</DashboardContext.Provider>;
 }
 
 export function useDashboard(): DashboardContextValue {
-  const ctx = useContext(DashboardContext);
-  return ctx || EMPTY_CONTEXT;
+  return useContext(DashboardContext);
 }

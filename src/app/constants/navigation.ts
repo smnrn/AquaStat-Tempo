@@ -33,7 +33,13 @@ export const SCREEN_LABELS: Record<ScreenId, string> = {
 export interface SearchItem {
   id: string
   title: string
-  category: "Service Zone / DMA" | "Analytics Module" | "Production Facility" | "Algorithm / Model"
+  category:
+    | "Service Zone / DMA"
+    | "Analytics Module"
+    | "Production Facility"
+    | "Algorithm / Model"
+    | "Live DMA Telemetry"
+    | "Active ML Alert"
   subtitle: string
   screen: ScreenId
   badge?: string
