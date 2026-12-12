@@ -3,7 +3,7 @@ import { createPortal } from "react-dom"
 import { motion, AnimatePresence } from "motion/react"
 import { toast } from "sonner"
 import {
-  Search, RefreshCw, Radio, X, Sparkles, Sliders, Bot
+  Search, RefreshCw, Radio, X, Sparkles, Sliders, Bot, Map as MapIcon
 } from "lucide-react"
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer
@@ -14,6 +14,8 @@ import {
 } from "../../components/common/CommonUI"
 import { TelemetryDiagnosticModal } from "../../components/modals/TelemetryDiagnosticModal"
 import { ZONE_TELEMETRY, TELEMETRY_SUMMARY } from "../../constants/telemetryData"
+import { InteractiveDistributionMap } from "../../components/map/InteractiveDistributionMap"
+import { ZONE_SUBDIVISION_BY_ID } from "../../constants/distributionMapData"
 
 const TRAILING_6_MONTHS = ["Jul '25", "Aug '25", "Sep '25", "Oct '25", "Nov '25", "Dec '25"]
 
@@ -29,6 +31,7 @@ export function ZonesScreen({
   const [filterQuery, setFilterQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<"all" | "critical" | "elevated" | "optimal">("all")
   const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false)
+  const [showDistributionMap, setShowDistributionMap] = useState(true)
 
   // Per-zone FAVAD PRV pressure step-down simulation (% nocturnal pressure reduction)
   const [prvReductionPct, setPrvReductionPct] = useState<number>(20)
@@ -57,11 +60,14 @@ export function ZonesScreen({
 
     if (filterQuery.trim() === "") return true
     const q = filterQuery.toLowerCase()
+    const sub = ZONE_SUBDIVISION_BY_ID[z.id]
     return (
       z.name.toLowerCase().includes(q) ||
       `zone ${z.id}`.toLowerCase().includes(q) ||
       `dma ${String(z.id).padStart(2, "0")}`.toLowerCase().includes(q) ||
-      `z${z.id}`.toLowerCase().includes(q)
+      `z${z.id}`.toLowerCase().includes(q) ||
+      (sub?.barangays.toLowerCase().includes(q) ?? false) ||
+      (sub?.sectorLabel.toLowerCase().includes(q) ?? false)
     )
   })
 
@@ -115,6 +121,19 @@ export function ZonesScreen({
         </div>
         <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
           <button
+            type="button"
+            onClick={() => setShowDistributionMap(v => !v)}
+            className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors cursor-pointer shadow-2xs whitespace-nowrap ${
+              showDistributionMap
+                ? "bg-[#0038A8] text-white border-[#0038A8]"
+                : "bg-white text-slate-700 hover:bg-slate-50 border-slate-200"
+            }`}
+            title="Show or hide the interactive subdivided TCWD As-Built Distribution Map"
+          >
+            <MapIcon size={13} />
+            <span>{showDistributionMap ? "Hide Distribution Map" : "Show Distribution Map"}</span>
+          </button>
+          <button
             onClick={() => setIsTelemetryModalOpen(true)}
             className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
             title="View hardware telemetry diagnostics, packet drop rates, and sensor gap timeline"
@@ -122,18 +141,52 @@ export function ZonesScreen({
             <Radio size={13} className="text-emerald-600 animate-pulse" />
             <span>Telemetry ({TELEMETRY_SUMMARY.overallConfidence}%)</span>
           </button>
-          <div className="relative max-w-xs w-full sm:w-56">
+          <div className="relative max-w-xs w-full sm:w-60">
             <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={filterQuery}
               onChange={e => setFilterQuery(e.target.value)}
-              placeholder="Filter by zone or DMA..."
+              placeholder="Search zone or barangay..."
               className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#0038A8] focus:ring-2 focus:ring-[#0038A8]/10 transition-all shadow-2xs"
             />
           </div>
         </div>
       </div>
+
+      {/* Interactive Subdivided TCWD Distribution Map */}
+      {showDistributionMap && (
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Interactive TCWD Distribution Network — 21 Subdivided DMA Portions
+                </h3>
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0038A8] border border-blue-200">
+                  As-Built GIS Overlay
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Click any subdivided portion on the map (e.g., Z01 Quinale, Z02 Panal, Z21 San Antonio) to open its full operational details, FAVAD PRV simulator, and AI diagnostics.
+              </p>
+            </div>
+          </div>
+          <InteractiveDistributionMap
+            zones={ZONES}
+            selectedZoneId={selectedZone?.id ?? null}
+            onSelectZone={zid => {
+              if (zid === null) {
+                setSelectedZone(null)
+              } else {
+                const found = ZONES.find(item => item.id === zid) || null
+                setSelectedZone(found)
+              }
+            }}
+            avgTariffPhp={avgTariff}
+          />
+        </div>
+      )}
 
       {/* Quick Intelligence Filter Pills */}
       <div className="flex items-center gap-2 flex-wrap">
@@ -177,11 +230,16 @@ export function ZonesScreen({
               }`}
             >
               <div className="flex items-start justify-between mb-2">
-                <div>
+                <div className="min-w-0 pr-1">
                   <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
                     DMA {String(z.id).padStart(2, "0")}
                   </span>
                   <p className="text-sm font-bold text-slate-900 mt-0.5 leading-tight">{z.name}</p>
+                  {ZONE_SUBDIVISION_BY_ID[z.id] && (
+                    <p className="text-[10px] font-medium text-[#0038A8] truncate mt-0.5">
+                      {ZONE_SUBDIVISION_BY_ID[z.id].barangays}
+                    </p>
+                  )}
                 </div>
                 <StatusBadge status={z.status} nrw={z.nrw} />
               </div>
@@ -300,9 +358,14 @@ export function ZonesScreen({
                               </span>
                             )}
                           </div>
-                          <h2 className="text-base font-bold text-slate-900 mt-0.5">{z.name}</h2>
+                          <h2 className="text-base font-bold text-slate-900 mt-0.5">
+                            {z.name}
+                            {ZONE_SUBDIVISION_BY_ID[z.id] ? ` — ${ZONE_SUBDIVISION_BY_ID[z.id].barangays}` : ""}
+                          </h2>
                           <p className="text-[11px] text-slate-500">
-                            Operational Drill-Down &amp; Prescriptive PRV Simulator
+                            {ZONE_SUBDIVISION_BY_ID[z.id]
+                              ? `${ZONE_SUBDIVISION_BY_ID[z.id].pipeSpec} · ${ZONE_SUBDIVISION_BY_ID[z.id].elevationM}m ASL`
+                              : "Operational Drill-Down & Prescriptive PRV Simulator"}
                           </p>
                         </div>
                         <button

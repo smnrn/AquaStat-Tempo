@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import type { ScreenId } from "../../types"
 import { SCREEN_LABELS, SEARCH_REGISTRY, type SearchItem } from "../../constants/navigation"
 import { useDashboard } from "../../context/DashboardContext"
+import { ZONE_SUBDIVISION_BY_ID } from "../../constants/distributionMapData"
 
 export function SearchPaletteModal({
   isOpen,
@@ -36,10 +37,11 @@ export function SearchPaletteModal({
     const nonZoneStatic = SEARCH_REGISTRY.filter(item => !item.zoneId)
     const liveZoneItems: SearchItem[] = (zones || []).map(z => {
       const padId = String(z.id).padStart(2, "0")
+      const sub = ZONE_SUBDIVISION_BY_ID[z.id]
       const statusLabel = z.nrw >= 20 ? `CRITICAL · ${z.nrw}% NRW` : z.nrw >= 16 ? `ELEVATED · ${z.nrw}% NRW` : `OPTIMAL · ${z.nrw}% NRW`
       return {
         id: `live-zone-${z.id}`,
-        title: `${z.name} (DMA ${padId})`,
+        title: sub ? `${z.name} (DMA ${padId}) — ${sub.barangays}` : `${z.name} (DMA ${padId})`,
         subtitle: `${z.consumption.toLocaleString()} m³/mo billed · ${z.accounts.toLocaleString()} accounts`,
         category: "Live DMA Telemetry",
         screen: "zones" as ScreenId,

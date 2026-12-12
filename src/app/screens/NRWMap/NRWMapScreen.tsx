@@ -30,6 +30,8 @@ import {
 import { CustomerClassDrilldownModal } from "../../components/modals/CustomerClassDrilldownModal"
 import { ZONE_TELEMETRY } from "../../constants/telemetryData"
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
+import { InteractiveDistributionMap } from "../../components/map/InteractiveDistributionMap"
+import { ZONE_SUBDIVISION_BY_ID } from "../../constants/distributionMapData"
 
 // ── IWA / LWUA STANDARD WATER BALANCE & DMA ACOUSTIC SCHEDULE DATA (§3.6.3) ──
 const IWA_WATER_BALANCE_DATA = {
@@ -137,12 +139,43 @@ const DMA_ACOUSTIC_SWEEP_SCHEDULE = [
 
 // ── SCREEN: NRW MAP ────────────────────────────────────────────────────────
 export function NRWScreen() {
-  const { zones: ZONES, kpi } = useDashboard()
+  const { zones: ZONES, kpi, prescriptive } = useDashboard()
   const [hoveredZone, setHoveredZone] = useState<number | null>(null)
   const [selectedNRWZone, setSelectedNRWZone] = useState<number | null>(null)
-  const [mapView, setMapView] = useState<"honeycomb" | "grid">("honeycomb")
+  const [mapView, setMapView] = useState<"distribution" | "honeycomb" | "grid">("distribution")
   const [pyramidOrder, setPyramidOrder] = useState<"risk" | "numeric">("risk")
+  const [aiLoading, setAiLoading] = useState(false)
+  const [zoneAiNotes, setZoneAiNotes] = useState<Record<number, string>>({})
   const sortedByNRW = useMemo(() => [...ZONES].sort((a, b) => b.nrw - a.nrw), [ZONES])
+  const avgTariff = kpi.totalRevenue && kpi.totalConsumption ? kpi.totalRevenue / kpi.totalConsumption : 33.18
+
+  const runMapZoneAi = async (zoneId: number) => {
+    if (aiLoading) return
+    const z = ZONES.find(item => item.id === zoneId)
+    if (!z) return
+    const sub = ZONE_SUBDIVISION_BY_ID[z.id]
+    const lossM3 = Math.round((z.consumption * z.nrw) / Math.max(1, 100 - z.nrw))
+    const mcda = prescriptive?.mcdaPrioritization?.find(m => m.zone.toLowerCase() === z.name.toLowerCase())
+    const question = `Analyze ${z.name} (${sub?.barangays || "Tabaco City"}, ${sub?.pipeSpec || "distribution grid"}, key asset: ${sub?.keyFacility || "DMA feeder"}): NRW is ${z.nrw}% (${lossM3.toLocaleString()} m³/mo loss, ₱${Math.round(lossM3 * avgTariff).toLocaleString()}/mo revenue impact) across ${z.accounts.toLocaleString()} accounts${mcda ? `, TOPSIS score ${mcda.topsisScore} (Rank #${mcda.rank})` : ""}. Provide concise hydraulic diagnosis and 2 targeted field actions.`
+    try {
+      setAiLoading(true)
+      const res = await fetch("/api/v1/intelligence/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      })
+      const json = await res.json()
+      if (json.success && json.data?.answer) {
+        setZoneAiNotes(prev => ({ ...prev, [z.id]: json.data.answer }))
+      } else {
+        toast.error("Unable to generate AI diagnosis right now.")
+      }
+    } catch {
+      toast.error("Unable to reach AquaStat AI endpoint.")
+    } finally {
+      setAiLoading(false)
+    }
+  }
 
   const nrwColor = (nrw: number) => {
     if (nrw >= 20.0) return { bg: "#FEF2F2", border: "#FECACA", text: "#DC2626", fill: "#EF4444" }
@@ -255,18 +288,28 @@ export function NRWScreen() {
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 relative">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-sm font-semibold text-slate-800">
-                  {mapView === "honeycomb" ? "Zone Honeycomb Cartogram Pyramid — Tabaco City" : "Zone Choropleth Grid — Tabaco City"}
+                  {mapView === "distribution"
+                    ? "TCWD As-Built Distribution System — Interactive 21-Zone GIS Map"
+                    : mapView === "honeycomb"
+                      ? "Zone Honeycomb Cartogram Pyramid — Tabaco City"
+                      : "Zone Choropleth Grid — Tabaco City"}
                 </h3>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-[#0038A8] border border-blue-200">
-                  {mapView === "honeycomb" ? "⬡ Hexagonal Risk Pyramid" : "⊞ Cartesian Matrix"}
+                  {mapView === "distribution"
+                    ? "🗺️ Subdivided CAD Pipeline Map"
+                    : mapView === "honeycomb"
+                      ? "⬡ Hexagonal Risk Pyramid"
+                      : "⊞ Cartesian Matrix"}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {mapView === "honeycomb"
-                  ? "Topological 6-tier hierarchical risk pyramid (1+2+3+4+5+6 = 21 DMAs). Peak Zone 02 (highest NRW%) cascades strictly down to compliant base"
-                  : "Cartesian 5-column service zone matrix display"}
+                {mapView === "distribution"
+                  ? "Official TCWD As-Built Distribution Network subdivided into 21 clickable District Metered Areas (Zone 01–Zone 21)"
+                  : mapView === "honeycomb"
+                    ? "Topological 6-tier hierarchical risk pyramid (1+2+3+4+5+6 = 21 DMAs). Peak Zone 02 (highest NRW%) cascades strictly down to compliant base"
+                    : "Cartesian 5-column service zone matrix display"}
               </p>
             </div>
 
@@ -299,8 +342,20 @@ export function NRWScreen() {
                 </div>
               )}
 
-              {/* View Mode Toggle (Adviser Requested Honeycomb vs Grid) */}
+              {/* View Mode Toggle: Interactive Distribution Map vs Honeycomb vs Grid */}
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 text-xs shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setMapView("distribution")}
+                  className={`px-2.5 py-1 rounded-md font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer ${mapView === "distribution"
+                      ? "bg-white text-[#0038A8] shadow-xs border border-slate-200/60"
+                      : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  title="Switch to Interactive TCWD Distribution Pipeline Map"
+                >
+                  <Map size={12} className={mapView === "distribution" ? "text-[#0038A8]" : "text-slate-400"} />
+                  <span>Distribution Map</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setMapView("honeycomb")}
@@ -333,9 +388,9 @@ export function NRWScreen() {
             </div>
           </div>
 
-          {/* Floating tooltip */}
+          {/* Floating tooltip for Honeycomb / Grid */}
           <AnimatePresence>
-            {hoveredZone !== null && (() => {
+            {mapView !== "distribution" && hoveredZone !== null && (() => {
               const z = ZONES.find(z => z.id === hoveredZone)!
               const c = nrwColor(z.nrw)
               const nrwLoss = Math.round(z.consumption * z.nrw / (100 - z.nrw))
@@ -371,8 +426,15 @@ export function NRWScreen() {
             })()}
           </AnimatePresence>
 
-          {/* Map Display: Honeycomb Cartogram Pyramid vs Classic Grid */}
-          {mapView === "honeycomb" ? (
+          {/* Map Display: Interactive Distribution GIS Map vs Honeycomb Cartogram Pyramid vs Classic Grid */}
+          {mapView === "distribution" ? (
+            <InteractiveDistributionMap
+              zones={ZONES}
+              selectedZoneId={selectedNRWZone}
+              onSelectZone={setSelectedNRWZone}
+              avgTariffPhp={avgTariff}
+            />
+          ) : mapView === "honeycomb" ? (
             <div className="relative py-1 flex flex-col items-center justify-center">
               <svg
                 viewBox="0 0 520 430"
@@ -565,10 +627,11 @@ export function NRWScreen() {
           <div className="px-5 py-4 border-b border-slate-100">
             <h3 className="text-sm font-semibold text-slate-800">Zone NRW Ranking</h3>
           </div>
-          <div className="divide-y divide-slate-100 max-h-[440px] overflow-y-auto">
+          <div className="divide-y divide-slate-100 max-h-[560px] overflow-y-auto">
             {sortedByNRW.map((z, i) => {
               const c = nrwColor(z.nrw)
               const isSelected = selectedNRWZone === z.id
+              const sub = ZONE_SUBDIVISION_BY_ID[z.id]
               return (
                 <div
                   key={z.id}
@@ -578,11 +641,16 @@ export function NRWScreen() {
                 >
                   <span className="text-xs font-bold text-slate-400 w-5 flex-shrink-0">#{i + 1}</span>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <p className="text-xs font-semibold text-slate-800">{z.name}</p>
-                      <span className="font-mono text-xs font-bold" style={{ color: c.text }}>{z.nrw}%</span>
+                    <div className="flex items-center justify-between mb-0.5">
+                      <p className="text-xs font-semibold text-slate-800 truncate">
+                        {z.name}
+                        {sub ? (
+                          <span className="font-normal text-slate-500"> · {sub.barangays}</span>
+                        ) : null}
+                      </p>
+                      <span className="font-mono text-xs font-bold ml-2 flex-shrink-0" style={{ color: c.text }}>{z.nrw}%</span>
                     </div>
-                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
                       <div className="h-full rounded-full transition-all" style={{ width: `${Math.min((z.nrw / 35) * 100, 100)}%`, background: c.fill }} />
                     </div>
                   </div>
@@ -619,23 +687,35 @@ export function NRWScreen() {
           const z = ZONES.find(z => z.id === selectedNRWZone)
           if (!z) return null
           const c = nrwColor(z.nrw)
-          const nrwLoss = Math.round(z.consumption * z.nrw / (100 - z.nrw))
+          const nrwLoss = Math.round(z.consumption * z.nrw / Math.max(1, 100 - z.nrw))
           const tel = ZONE_TELEMETRY.find(t => t.zoneId === z.id)
+          const sub = ZONE_SUBDIVISION_BY_ID[z.id]
+          const aiNote = zoneAiNotes[z.id]
           return (
             <motion.div
               key={selectedNRWZone}
-              initial={{ x: 340, opacity: 0 }}
+              initial={{ x: 360, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: 340, opacity: 0 }}
+              exit={{ x: 360, opacity: 0 }}
               transition={{ type: "spring", stiffness: 280, damping: 28 }}
-              className="fixed right-0 bottom-0 w-84 bg-white border-l border-slate-200 shadow-2xl z-40 overflow-y-auto"
+              className="fixed right-0 bottom-0 w-92 max-w-[92vw] bg-white border-l border-slate-200 shadow-2xl z-40 overflow-y-auto"
               style={{ top: "3.5rem" }}
             >
               <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
                 <div>
-                  <p className="text-sm font-bold text-slate-900">{z.name}</p>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-[#0038A8] text-white font-mono text-[10px] font-bold">
+                      DMA {String(z.id).padStart(2, "0")}
+                    </span>
+                    <p className="text-sm font-bold text-slate-900">{z.name}</p>
+                  </div>
+                  {sub && (
+                    <p className="text-xs font-semibold text-[#0038A8] mt-1">
+                      {sub.barangays}
+                    </p>
+                  )}
                   <p className="text-[10px] text-slate-500 mt-0.5">
-                    DMA {String(z.id).padStart(2, "0")} · {z.accounts.toLocaleString()} active connections · Pop. {z.population.toLocaleString()}
+                    {z.accounts.toLocaleString()} active connections · Pop. {z.population.toLocaleString()}
                   </p>
                 </div>
                 <button onClick={() => setSelectedNRWZone(null)}
@@ -649,6 +729,34 @@ export function NRWScreen() {
                   <p className="text-[11px] mt-1.5 mb-2 font-medium" style={{ color: c.text }}>NRW Rate · LWUA Target ≤20.0%</p>
                   <StatusBadge status={z.status} nrw={z.nrw} />
                 </div>
+
+                {/* Subdivided Distribution Map Infrastructure Metadata */}
+                {sub && (
+                  <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3.5 space-y-1.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#0038A8] flex items-center gap-1">
+                      <MapPin size={11} /> Distribution Map Subdivision Info
+                    </p>
+                    <div className="text-xs space-y-1">
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500">Hydraulic Sector</span>
+                        <span className="font-semibold text-slate-800 text-right">{sub.sectorLabel}</span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500">Elevation</span>
+                        <span className="font-mono font-semibold text-slate-800">{sub.elevationM} m ASL</span>
+                      </div>
+                      <div className="pt-1 border-t border-blue-100/80">
+                        <span className="text-[10px] font-semibold uppercase text-slate-400 block">CAD Waterline Spec</span>
+                        <span className="text-xs font-medium text-slate-800">{sub.pipeSpec}</span>
+                      </div>
+                      <div className="pt-1">
+                        <span className="text-[10px] font-semibold uppercase text-slate-400 block">Key Hydraulic Asset</span>
+                        <span className="text-xs font-medium text-slate-800">{sub.keyFacility}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-2">
                   {[
                     { label: "Active Connections", value: `${z.accounts.toLocaleString()} accounts`, hi: false },
@@ -660,7 +768,7 @@ export function NRWScreen() {
                     },
                     { label: "Billed Volume", value: `${z.consumption.toLocaleString()} m³`, hi: false },
                     { label: "NRW Loss Vol.", value: `${nrwLoss.toLocaleString()} m³`, hi: z.nrw >= 20.0 },
-                    { label: "Est. Revenue Loss", value: `₱${Math.round(nrwLoss * 24).toLocaleString()}/mo`, hi: z.nrw >= 20.0 },
+                    { label: "Est. Revenue Loss", value: `₱${Math.round(nrwLoss * avgTariff).toLocaleString()}/mo`, hi: z.nrw >= 20.0 },
                   ].map(r => (
                     <div key={r.label} className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg">
                       <span className="text-xs text-slate-500">{r.label}</span>
@@ -668,10 +776,38 @@ export function NRWScreen() {
                     </div>
                   ))}
                 </div>
+
+                {/* Live Gemini AI Diagnosis for this Subdivided Map Portion */}
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                      <Sparkles size={13} className="text-[#0038A8]" />
+                      AI Portion Diagnostics
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => runMapZoneAi(z.id)}
+                      disabled={aiLoading}
+                      className="px-2.5 py-1 rounded-lg bg-[#0038A8] hover:bg-blue-800 disabled:opacity-60 text-white text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      {aiLoading ? "Analyzing..." : aiNote ? "Refresh AI" : "Diagnose Portion"}
+                    </button>
+                  </div>
+                  {aiNote ? (
+                    <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line bg-white rounded-lg p-2.5 border border-indigo-100">
+                      {aiNote}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">
+                      Run live Gemini AI analysis on {z.name} ({sub?.barangays || "DMA sector"}) pipeline Losses & PRV intervention options.
+                    </p>
+                  )}
+                </div>
+
                 <div>
                   <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">6-Month Consumption Trend</p>
                   <ResponsiveContainer width="100%" height={140}>
-                    <AreaChart data={z.trend.map((v, i) => ({ month: ["Apr", "May", "Jun", "Jul", "Aug", "Sep"][i], v }))}>
+                    <AreaChart data={z.trend.map((v, i) => ({ month: ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][i], v }))}>
                       <CartesianGrid key="grid" strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
                       <XAxis key="xaxis" dataKey="month" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} />
                       <YAxis key="yaxis" tick={{ fontSize: 9, fill: "#94A3B8" }} axisLine={false} tickLine={false} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} width={28} />
