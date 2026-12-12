@@ -976,7 +976,10 @@ export interface PredictiveAnalyticsPayload {
   featureImportance: FeatureImportance[];
 }
 
-export function getPrescriptiveOptimization(): PrescriptiveOptimizationPayload {
+export function getPrescriptiveOptimization(
+  liveZones?: ZoneSummary[],
+  avgTariffPhp = 33.18
+): PrescriptiveOptimizationPayload {
   const tariffs: TariffBlock[] = [
     {
       blockId: 'B1',
@@ -1164,13 +1167,136 @@ const totalCurrent = facilities.reduce((s, f) => s + f.totalCurrentCostPhp, 0);
   const totalSav = totalCurrent - totalOpt;
   const savPct = Number(((totalSav / totalCurrent) * 100).toFixed(2));
 
-  const mcdaPrioritization: MCDAZoneRow[] = [
-    { rank: 1, zone: 'Zone 02',  topsisScore: 0.8420, priorityLevel: 'CRITICAL', nrwPct: 27.0, deficitM3: 4120, populationDensity: 5280, pipeAgeYears: 32, revenueLossPhp: 248000, rationedHours: 8,  recommendedAction: 'Immediate pipe replacement & active sector pressure step-down (PRV-02)', estimatedRecoveryM3: 2678, tankerPriority: 1 },
-    { rank: 2, zone: 'Zone 01',  topsisScore: 0.7810, priorityLevel: 'CRITICAL', nrwPct: 24.2, deficitM3: 3840, populationDensity: 4120, pipeAgeYears: 28, revenueLossPhp: 184000, rationedHours: 10, recommendedAction: 'Pre-charge elevated booster storage & throttle commercial valves', estimatedRecoveryM3: 2496, tankerPriority: 2 },
-    { rank: 3, zone: 'Zone 15',  topsisScore: 0.6890, priorityLevel: 'HIGH',     nrwPct: 22.3, deficitM3: 3280, populationDensity: 3360, pipeAgeYears: 30, revenueLossPhp: 196000, rationedHours: 12, recommendedAction: 'DMA flow acoustic leak sweep & auxiliary well pre-commissioning', estimatedRecoveryM3: 2132, tankerPriority: 3 },
-    { rank: 4, zone: 'Zone 07',  topsisScore: 0.5420, priorityLevel: 'HIGH',     nrwPct: 19.8, deficitM3: 2640, populationDensity: 3720, pipeAgeYears: 26, revenueLossPhp: 142000, rationedHours: 14, recommendedAction: 'Acoustic leak sweep & valve packing replacement', estimatedRecoveryM3: 1716, tankerPriority: 4 },
-    { rank: 5, zone: 'Zone 20',  topsisScore: 0.4180, priorityLevel: 'MEDIUM',   nrwPct: 20.4, deficitM3: 2180, populationDensity: 2540, pipeAgeYears: 24, revenueLossPhp: 115000, rationedHours: 16, recommendedAction: 'Routine preventative maintenance & AMR meter calibration', estimatedRecoveryM3: 1417, tankerPriority: 5 },
-    { rank: 6, zone: 'Zone 03',  topsisScore: 0.2640, priorityLevel: 'LOW',      nrwPct: 18.4, deficitM3: 1420, populationDensity: 3140, pipeAgeYears: 22, revenueLossPhp: 84000,  rationedHours: 24, recommendedAction: 'Normal baseline 24-hour continuous supply maintained', estimatedRecoveryM3: 923,  tankerPriority: 6 },
+  // Known distribution main pipe age profile (years) per DMA ID from TCWD engineering registry
+  const pipeAgeRegistry: Record<number, number> = {
+    1: 28, 2: 32, 3: 22, 4: 19, 5: 21, 6: 16, 7: 26,
+    8: 18, 9: 23, 10: 17, 11: 21, 12: 20, 13: 15, 14: 18,
+    15: 30, 16: 17, 17: 23, 18: 19, 19: 16, 20: 24, 21: 18,
+  };
+
+  let mcdaPrioritization: MCDAZoneRow[];
+
+  if (liveZones && liveZones.length > 0) {
+    // Live mathematical TOPSIS (Technique for Order of Preference by Similarity to Ideal Solution)
+    // Criteria (all benefit/vulnerability oriented — higher = higher intervention priority):
+    //   w1 = 0.40 (NRW %), w2 = 0.30 (Unbilled loss m³), w3 = 0.15 (Population served), w4 = 0.15 (Pipe age yrs)
+    const w = [0.40, 0.30, 0.15, 0.15];
+    const rawRows = liveZones.map(z => {
+      const nrw = Number(z.nrw || 0);
+      const billed = Number(z.consumption || 0);
+      const produced = billed / Math.max(0.1, 1 - nrw / 100);
+      const lossM3 = Math.max(0, Math.round(produced - billed));
+      const pop = Number(z.population || z.accounts * 4.2 || 1000);
+      const age = pipeAgeRegistry[z.id] ?? (18 + (z.id % 10));
+      return { z, nrw, lossM3, pop, age };
+    });
+
+    const norms = [
+      Math.sqrt(rawRows.reduce((s, r) => s + r.nrw * r.nrw, 0)) || 1,
+      Math.sqrt(rawRows.reduce((s, r) => s + r.lossM3 * r.lossM3, 0)) || 1,
+      Math.sqrt(rawRows.reduce((s, r) => s + r.pop * r.pop, 0)) || 1,
+      Math.sqrt(rawRows.reduce((s, r) => s + r.age * r.age, 0)) || 1,
+    ];
+
+    const weighted = rawRows.map(r => ({
+      ...r,
+      v: [
+        (r.nrw / norms[0]) * w[0],
+        (r.lossM3 / norms[1]) * w[1],
+        (r.pop / norms[2]) * w[2],
+        (r.age / norms[3]) * w[3],
+      ],
+    }));
+
+    const idealBest = [0, 1, 2, 3].map(j => Math.max(...weighted.map(r => r.v[j])));
+    const idealWorst = [0, 1, 2, 3].map(j => Math.min(...weighted.map(r => r.v[j])));
+
+    const scored = weighted
+      .map(r => {
+        const dPlus = Math.sqrt(r.v.reduce((s, val, j) => s + Math.pow(val - idealBest[j], 2), 0));
+        const dMinus = Math.sqrt(r.v.reduce((s, val, j) => s + Math.pow(val - idealWorst[j], 2), 0));
+        const closeness = dPlus + dMinus > 0 ? dMinus / (dPlus + dMinus) : 0;
+        return { ...r, topsisScore: Number(closeness.toFixed(4)) };
+      })
+      .sort((a, b) => b.topsisScore - a.topsisScore);
+
+    mcdaPrioritization = scored.slice(0, 8).map((r, idx) => {
+      const rank = idx + 1;
+      const priorityLevel: MCDAZoneRow['priorityLevel'] =
+        r.nrw >= 24.0 || rank <= 2
+          ? 'CRITICAL'
+          : r.nrw >= 20.0 || rank <= 4
+            ? 'HIGH'
+            : r.nrw >= 17.5
+              ? 'MEDIUM'
+              : 'LOW';
+      const estRecovery = Math.round(r.lossM3 * (r.nrw >= 20 ? 0.35 : 0.22));
+      const revLoss = Math.round(r.lossM3 * avgTariffPhp);
+      const rationedHours = r.nrw >= 24 ? 8 : r.nrw >= 20 ? 12 : r.nrw >= 18 ? 16 : 24;
+      const action =
+        rank === 1
+          ? `Immediate AC main replacement & nocturnal PRV-${String(r.z.id).padStart(2, '0')} pressure step-down (2.4 bar)`
+          : r.nrw >= 20.0
+            ? `Deploy acoustic leak correlators, step-test DMA ${String(r.z.id).padStart(2, '0')}, and pre-charge booster storage`
+            : r.nrw >= 18.0
+              ? `Conduct Minimum Night Flow (MNF) audit & commercial AMR meter recalibration`
+              : `Sustain baseline 24-hour continuous supply & quarterly valve packing inspection`;
+
+      return {
+        rank,
+        zone: r.z.name,
+        topsisScore: r.topsisScore,
+        priorityLevel,
+        nrwPct: r.nrw,
+        deficitM3: r.lossM3,
+        populationDensity: Math.round(r.pop),
+        pipeAgeYears: r.age,
+        revenueLossPhp: revLoss,
+        rationedHours,
+        recommendedAction: action,
+        estimatedRecoveryM3: estRecovery,
+        tankerPriority: rank,
+      };
+    });
+  } else {
+    mcdaPrioritization = [
+      { rank: 1, zone: 'Zone 02',  topsisScore: 0.8420, priorityLevel: 'CRITICAL', nrwPct: 26.8, deficitM3: 13683, populationDensity: 5280, pipeAgeYears: 32, revenueLossPhp: 454000, rationedHours: 8,  recommendedAction: 'Immediate pipe replacement & active sector pressure step-down (PRV-02)', estimatedRecoveryM3: 4789, tankerPriority: 1 },
+      { rank: 2, zone: 'Zone 01',  topsisScore: 0.7810, priorityLevel: 'CRITICAL', nrwPct: 24.2, deficitM3: 6258,  populationDensity: 4120, pipeAgeYears: 28, revenueLossPhp: 207600, rationedHours: 10, recommendedAction: 'Pre-charge elevated booster storage & throttle commercial valves', estimatedRecoveryM3: 2190, tankerPriority: 2 },
+      { rank: 3, zone: 'Zone 15',  topsisScore: 0.6890, priorityLevel: 'HIGH',     nrwPct: 22.3, deficitM3: 4247,  populationDensity: 3360, pipeAgeYears: 30, revenueLossPhp: 140900, rationedHours: 12, recommendedAction: 'DMA flow acoustic leak sweep & auxiliary well pre-commissioning', estimatedRecoveryM3: 1486, tankerPriority: 3 },
+      { rank: 4, zone: 'Zone 20',  topsisScore: 0.5610, priorityLevel: 'HIGH',     nrwPct: 20.4, deficitM3: 3180,  populationDensity: 2540, pipeAgeYears: 24, revenueLossPhp: 105500, rationedHours: 14, recommendedAction: 'Deploy acoustic leak correlators & nocturnal step-testing', estimatedRecoveryM3: 1113, tankerPriority: 4 },
+      { rank: 5, zone: 'Zone 07',  topsisScore: 0.5120, priorityLevel: 'MEDIUM',   nrwPct: 19.8, deficitM3: 2640,  populationDensity: 3720, pipeAgeYears: 26, revenueLossPhp: 87600,  rationedHours: 16, recommendedAction: 'Conduct Minimum Night Flow (MNF) audit & valve packing replacement', estimatedRecoveryM3: 581,  tankerPriority: 5 },
+      { rank: 6, zone: 'Zone 03',  topsisScore: 0.4280, priorityLevel: 'LOW',      nrwPct: 18.4, deficitM3: 2410,  populationDensity: 3140, pipeAgeYears: 22, revenueLossPhp: 79900,  rationedHours: 24, recommendedAction: 'Normal baseline 24-hour continuous supply maintained', estimatedRecoveryM3: 530,  tankerPriority: 6 },
+    ];
+  }
+
+  const fpGrowthRules: FPGrowthRule[] = [
+    {
+      ruleId: 'FPG-01',
+      antecedents: ['Heat Index ≥ 33°C', 'Dry Season (Feb–May)', 'Spring Yield Drop > 25%'],
+      consequents: ['Evening Pressure Deficit in Zone 01, Zone 02 & Zone 15'],
+      support: '0.24',
+      confidence: '0.89',
+      lift: '3.12',
+      insight: 'Pre-fill RES-01 & RES-03 to 98% capacity during Night Off-Peak (22:00–06:00) whenever PAGASA heat index exceeds 33°C.',
+    },
+    {
+      ruleId: 'FPG-02',
+      antecedents: ['Pipe Age ≥ 28 yrs', 'Nocturnal Static Pressure > 42 psi'],
+      consequents: ['Minimum Night Flow (MNF) Surge & NRW ≥ 22%'],
+      support: '0.19',
+      confidence: '0.92',
+      lift: '3.64',
+      insight: 'Modulating nocturnal PRV outlet pressure by -20% (00:00–04:00) reduces background joint leakage in aging AC mains by ~22%.',
+    },
+    {
+      ruleId: 'FPG-03',
+      antecedents: ['Evening Peak Pumping (18:00–22:00)', 'PMP-06 + PMP-02 Concurrent Run'],
+      consequents: ['ALECO Monthly Power Bill Spike > ₱660k'],
+      support: '0.31',
+      confidence: '0.94',
+      lift: '2.85',
+      insight: 'Shifting PMP-06 and PMP-02 extraction to Night Off-Peak (₱6.20/kWh vs ₱11.80/kWh) reliably shaves 9,616 kWh/month.',
+    },
   ];
 
   return {
@@ -1190,7 +1316,7 @@ const totalCurrent = facilities.reduce((s, f) => s + f.totalCurrentCostPhp, 0);
     tariffs,
     facilities,
     mcdaPrioritization,
-    fpGrowthRules: [],
+    fpGrowthRules,
   };
 }
 
@@ -1879,7 +2005,8 @@ export async function getFullDashboard(forceRefresh = false): Promise<DashboardP
       getOperationalAlerts(),
     ]);
 
-  const prescriptive = getPrescriptiveOptimization();
+  const avgTariff = kpi.totalConsumption > 0 ? kpi.totalRevenue / kpi.totalConsumption : 33.18;
+  const prescriptive = getPrescriptiveOptimization(zones, avgTariff);
 
   logger.info('[DashboardService] === Full dashboard loaded successfully ===');
 

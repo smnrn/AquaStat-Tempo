@@ -120,7 +120,6 @@ export async function generateAiRecommendations(forceRefresh = false): Promise<A
 
   logger.info('[AiService] Fetching real-time Supabase telemetry for AI context injection...');
 
-  const prescriptive = getPrescriptiveOptimization();
   let kpi = { totalConsumption: 384777, totalAccounts: 19702, nrwPct: 17.3 } as Awaited<ReturnType<typeof getDashboardKPI>>;
   let zones: Awaited<ReturnType<typeof getZoneSummary>> = [];
   let supplyDemand: Awaited<ReturnType<typeof getSupplyDemand>> = [];
@@ -135,6 +134,7 @@ export async function generateAiRecommendations(forceRefresh = false): Promise<A
       error: dbErr instanceof Error ? dbErr.message : String(dbErr),
     });
   }
+  const prescriptive = getPrescriptiveOptimization(zones);
 
   const totalConsumption = kpi.totalConsumption || 384777;
   const totalAccounts = kpi.totalAccounts || 19702;
@@ -319,8 +319,6 @@ Return ONLY a JSON object with this exact structure:
 
 export async function askAquaStatAi(question: string): Promise<AskAiPayload> {
   const cleanQ = question.trim().slice(0, 600);
-  const prescriptive = getPrescriptiveOptimization();
-
   let kpi = {
     totalAccounts: 19702,
     totalConsumption: 384777,
@@ -345,6 +343,7 @@ export async function askAquaStatAi(question: string): Promise<AskAiPayload> {
       error: err instanceof Error ? err.message : String(err),
     });
   }
+  const prescriptive = getPrescriptiveOptimization(zones);
 
   const zonesDigest = zones
     .map(z => `${z.name}: ${z.consumption.toLocaleString()} m³, NRW ${z.nrw}%, ${z.accounts} accts (${z.status})`)
