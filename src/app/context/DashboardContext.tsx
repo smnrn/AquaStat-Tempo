@@ -214,11 +214,22 @@ export interface PredictiveAnalyticsPayload {
   featureImportance: FeatureImportance[];
 }
 
+export interface GravitySpringRow {
+  id: string;
+  name: string;
+  location: string;
+  dailyYieldM3: number;
+  monthlyVolumeM3: number;
+  ratedCapacityM3Day: number;
+  energyKwhPerM3: number;
+}
+
 export interface FacilityScheduleBlock {
   blockId: string;
   blockLabel: string;
   tariffPeriod: string;
   tariffRatePhpPerKwh: number;
+  maxBlockHours?: number;
   currentHours: number;
   optimizedHours: number;
   currentCostPhp: number;
@@ -234,7 +245,15 @@ export interface FacilityScheduleRow {
   scheduleBadge?: string;
   type: "Spring (Gravity)" | "Deep Well (Submersible)";
   capacityM3PerDay: number;
+  dischargeM3PerHr?: number;
   energyKwhPerM3: number;
+  maintPhpPerM3?: number;
+  tdhMeters?: number;
+  wireToWaterEfficiencyPct?: number;
+  maxDutyHoursPerDay?: number;
+  minDailyHours?: number;
+  baselineDailyHours?: number;
+  baselineDailyVolumeM3?: number;
   blocks: FacilityScheduleBlock[];
   totalCurrentCostPhp: number;
   totalOptimizedCostPhp: number;
@@ -243,6 +262,7 @@ export interface FacilityScheduleRow {
 
 export interface MCDAZoneRow {
   rank: number;
+  zoneId?: number;
   zone: string;
   topsisScore: number;
   priorityLevel: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
@@ -271,6 +291,7 @@ export interface TariffBlock {
   blockId: string;
   blockName: string;
   timeRange: string;
+  maxHours?: number;
   ratePhpPerKwh: number;
   classification: "Off-Peak" | "Standard" | "Peak";
   strategyDirective: string;
@@ -289,8 +310,14 @@ export interface PrescriptiveOptimizationPayload {
     savingsPercentage: number;
     peakTariffKwhShaved: number;
     hydraulicReliabilityPct: number;
+    requiredDailyDemandM3?: number;
+    gravitySupplyM3PerDay?: number;
+    pumpedSupplyM3PerDay?: number;
+    specificEnergyKwhPerM3?: number;
+    unitProductionCostPhpPerM3?: number;
   };
   tariffs: TariffBlock[];
+  gravitySprings?: GravitySpringRow[];
   facilities: FacilityScheduleRow[];
   mcdaPrioritization: MCDAZoneRow[];
   fpGrowthRules?: FPGrowthRule[];
@@ -413,6 +440,7 @@ const EMPTY_PRESCRIPTIVE: PrescriptiveOptimizationPayload = {
     hydraulicReliabilityPct: 99.4,
   },
   tariffs: [],
+  gravitySprings: [],
   facilities: [],
   mcdaPrioritization: [],
   fpGrowthRules: [],
@@ -451,7 +479,7 @@ const EMPTY_CONTEXT: DashboardContextValue = {
   refreshAiRecommendations: noopAsync,
 };
 
-const SUPABASE_CACHE_KEY = "aquastat_supabase_live_v2";
+const SUPABASE_CACHE_KEY = "aquastat_supabase_live_v3";
 
 function mergeStorePayload(
   base: DashboardStoreState,

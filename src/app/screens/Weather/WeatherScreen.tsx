@@ -401,7 +401,7 @@ export function WeatherScreen() {
                     name={`Regression Line (r² = ${rSquaredDisplay})`}
                     data={regressionPoints}
                     line={{ stroke: '#EF4444', strokeWidth: 2.5, strokeDasharray: '5 4' }}
-                    shape={() => null}
+                    shape={() => <g />}
                     legendType="line"
                   />
                   {/* ReferenceLine with segment for label annotation */}
