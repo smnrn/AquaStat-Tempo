@@ -25,6 +25,7 @@ import {
   GIS_IMAGE_BOUNDS,
   MAP_SECTOR_BOUNDS,
   TABACO_CITY_MAX_BOUNDS,
+  TABACO_CITY_PERIMETER_LATLNG,
   type MapSectorId,
 } from "../../constants/distributionMapData"
 
@@ -121,6 +122,7 @@ export function InteractiveDistributionMap({
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
   const tileLayerRef = useRef<L.TileLayer | null>(null)
+  const maskPolygonRef = useRef<L.Polygon | null>(null)
   const pipelineOverlayRef = useRef<L.ImageOverlay | null>(null)
   const polygonLayerGroupRef = useRef<L.LayerGroup | null>(null)
   const markerLayerGroupRef = useRef<L.LayerGroup | null>(null)
@@ -157,10 +159,21 @@ export function InteractiveDistributionMap({
       maxZoom: 20,
     })
 
-    map.fitBounds(MAP_SECTOR_BOUNDS.all.bounds, { padding: [8, 8] })
-    const fittedMinZoom = Math.max(12.8, Number((map.getZoom() - 0.05).toFixed(2)))
-    map.setMinZoom(fittedMinZoom)
-    setCurrentZoom(map.getZoom())
+    const lockToTabacoCityBounds = (recenter = false) => {
+      map.invalidateSize()
+      // Compute tight Tabaco City minimum zoom so surrounding towns never fill the viewport
+      const fitZoom = map.getBoundsZoom(MAP_SECTOR_BOUNDS.all.bounds, false)
+      const wideBoost =
+        containerRef.current && containerRef.current.clientWidth > 820 ? 0.35 : 0.05
+      const lockedMin = Math.max(13.1, Number((fitZoom + wideBoost).toFixed(2)))
+      map.setMinZoom(lockedMin)
+      if (recenter || map.getZoom() < lockedMin) {
+        map.setView([13.3475, 123.702], lockedMin, { animate: false })
+      }
+      setCurrentZoom(map.getZoom())
+    }
+
+    lockToTabacoCityBounds(true)
 
     map.on("zoomend", () => {
       setCurrentZoom(map.getZoom())
@@ -182,8 +195,28 @@ export function InteractiveDistributionMap({
     tl.addTo(map)
     tileLayerRef.current = tl
 
+    // Exterior jurisdiction mask: dims/masks surrounding municipalities (Malinao, Malilipot, Masaraga)
+    // so ONLY Tabaco City's TCWD service territory is highlighted cleanly
+    const outerWorldRing: [number, number][] = [
+      [12.5, 122.5],
+      [12.5, 125.0],
+      [14.5, 125.0],
+      [14.5, 122.5],
+    ]
+    const maskPoly = L.polygon([outerWorldRing, TABACO_CITY_PERIMETER_LATLNG], {
+      stroke: true,
+      color: "#0038A8",
+      weight: 2.2,
+      opacity: 0.75,
+      dashArray: "6 4",
+      fillColor: "#F1F5F9",
+      fillOpacity: 0.92,
+      interactive: false,
+    }).addTo(map)
+    maskPolygonRef.current = maskPoly
+
     // Add cleaned transparent TCWD waterline network overlay (CAD legend/stamp/title block removed)
-    const pipeOverlay = L.imageOverlay("/tcwd-pipelines-clean.png", GIS_IMAGE_BOUNDS, {
+    const pipeOverlay = L.imageOverlay("/tcwd-pipelines-clean.png?v=2", GIS_IMAGE_BOUNDS, {
       opacity: 0.92,
       interactive: false,
       zIndex: 250,
@@ -195,20 +228,29 @@ export function InteractiveDistributionMap({
 
     mapRef.current = map
 
-    // Ensure accurate sizing & tight Tabaco City minimum zoom lock when mounted
     const resizeTimer = setTimeout(() => {
-      map.invalidateSize()
-      map.fitBounds(MAP_SECTOR_BOUNDS.all.bounds, { padding: [8, 8] })
-      const lockedMin = Math.max(12.8, Number((map.getZoom() - 0.05).toFixed(2)))
-      map.setMinZoom(lockedMin)
-      setCurrentZoom(map.getZoom())
+      lockToTabacoCityBounds(true)
     }, 180)
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            if (mapRef.current) {
+              lockToTabacoCityBounds(false)
+            }
+          })
+        : null
+    if (ro && containerRef.current) {
+      ro.observe(containerRef.current)
+    }
 
     return () => {
       clearTimeout(resizeTimer)
+      ro?.disconnect()
       map.remove()
       mapRef.current = null
       tileLayerRef.current = null
+      maskPolygonRef.current = null
       pipelineOverlayRef.current = null
       polygonLayerGroupRef.current = null
       markerLayerGroupRef.current = null
@@ -237,6 +279,13 @@ export function InteractiveDistributionMap({
     nextTl.addTo(map)
     nextTl.bringToBack()
     tileLayerRef.current = nextTl
+    if (maskPolygonRef.current) {
+      maskPolygonRef.current.setStyle({
+        fillColor: baseStyle === "hybrid" ? "#0F172A" : "#F1F5F9",
+        fillOpacity: baseStyle === "hybrid" ? 0.84 : 0.93,
+        color: baseStyle === "hybrid" ? "#60A5FA" : "#0038A8",
+      })
+    }
   }, [baseStyle])
 
   // Toggle cleaned TCWD Waterline Pipeline Overlay

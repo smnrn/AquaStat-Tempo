@@ -54,12 +54,50 @@ export function gridToLatLng(vx: number, vy: number): [number, number] {
 
 /**
  * Strict geographic boundary lock so users can pan/zoom freely inside Tabaco City
- * without drifting into surrounding municipalities (Ligao, Bacacay, Tiwi, etc.).
+ * without drifting into surrounding municipalities (Malinao, Ligao, Malilipot, Bacacay).
  */
 export const TABACO_CITY_MAX_BOUNDS: [[number, number], [number, number]] = [
-  [13.297, 123.630],
-  [13.390, 123.751],
+  [13.299, 123.649],
+  [13.388, 123.746],
 ]
+
+/**
+ * Exterior perimeter of Tabaco City's mainland TCWD service jurisdiction (in [vx, vy] grid space),
+ * used to mask out neighboring municipalities (Malinao, Mount Masaraga, Malilipot, San Miguel Island)
+ * so ONLY Tabaco City is displayed on both the Zones and NRW Map views.
+ */
+const TABACO_CITY_PERIMETER_GRID: [number, number][] = [
+  [634, 8],
+  [752, 8],
+  [765, 58],
+  [782, 108],
+  [856, 144],
+  [868, 220],
+  [878, 290],
+  [880, 406],
+  [786, 404],
+  [698, 396],
+  [642, 410],
+  [642, 484],
+  [550, 598],
+  [370, 598],
+  [440, 470],
+  [262, 470],
+  [262, 330],
+  [200, 330],
+  [200, 234],
+  [326, 234],
+  [326, 189],
+  [468, 189],
+  [468, 166],
+  [592, 132],
+  [594, 108],
+  [634, 54],
+]
+
+export const TABACO_CITY_PERIMETER_LATLNG: [number, number][] = TABACO_CITY_PERIMETER_GRID.map(
+  ([vx, vy]) => gridToLatLng(vx, vy)
+)
 
 export const MAP_SECTOR_BOUNDS: Record<
   MapSectorId,
@@ -72,8 +110,8 @@ export const MAP_SECTOR_BOUNDS: Record<
   all: {
     label: "All Tabaco City (21)",
     bounds: [
-      [13.303, 123.635],
-      [13.386, 123.745],
+      [13.304, 123.651],
+      [13.386, 123.743],
     ],
     description: "Complete Tabaco City Water District service network from Bantayan to Tabaco Bay",
   },
@@ -96,7 +134,7 @@ export const MAP_SECTOR_BOUNDS: Record<
   west: {
     label: "West Wells & Springs",
     bounds: [
-      [13.318, 123.631],
+      [13.318, 123.650],
       [13.364, 123.706],
     ],
     description: "Bantayan, Quinastillojan, San Antonio Extraction Hub, Basagan & Vicente",
@@ -449,12 +487,12 @@ const RAW_SUBDIVISIONS: RawSubdivision[] = [
     keyFacility: "Quinastillojan Deep Well & Bantayan Terminal Line",
     elevationM: 52.0,
     polygon: [
-      [44, 240],
+      [205, 240],
       [332, 240],
       [332, 325],
-      [44, 325],
+      [205, 325],
     ],
-    labelPos: [188, 282],
+    labelPos: [268, 282],
   },
   {
     zoneId: 19,
