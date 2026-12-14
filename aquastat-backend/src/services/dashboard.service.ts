@@ -1499,7 +1499,7 @@ export async function getPrescriptiveOptimization(
     {
       ruleId: 'FPG-03',
       antecedents: ['Evening Peak Pumping (18:00–22:00)', `${topLeadStation} + ${secondStation} Concurrent Run`],
-      consequents: [`APEC Monthly Power Bill > ₱${Math.round(totalCurrent / 1000)}k`],
+      consequents: [`ALECO Monthly Power Bill > ₱${Math.round(totalCurrent / 1000)}k`],
       support: '0.31',
       confidence: '0.94',
       lift: '2.85',

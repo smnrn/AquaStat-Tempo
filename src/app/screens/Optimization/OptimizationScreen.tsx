@@ -896,7 +896,7 @@ function DispatchHoursTooltip({
         Pumped Volume: <strong>{data.dispatchedM3.toLocaleString()} m³/d</strong>
       </p>
       <p className="text-purple-300">
-        APEC Tariff: <strong>₱{data.tariffRate.toFixed(2)}/kWh</strong>
+        ALECO Tariff: <strong>₱{data.tariffRate.toFixed(2)}/kWh</strong>
       </p>
     </div>
   )
@@ -1457,7 +1457,7 @@ export function OptimizationScreen() {
           : `DEFICIT ${lpSolution.surplusOrDeficitM3}`
 
       const prompt = [
-        "Act as TCWD Chief Hydraulic & SCADA Optimization Engineer. Stress-test this active pump dispatch schedule in 3 concise, technical bullet points (1. Hydraulic Mass-Balance & Reservoir Buffer, 2. APEC Tariff & Specific-Energy Arbitrage, 3. Immediate Valve/SCADA Operator Directive):",
+        "Act as TCWD Chief Hydraulic & SCADA Optimization Engineer. Stress-test this active pump dispatch schedule in 3 concise, technical bullet points (1. Hydraulic Mass-Balance & Reservoir Buffer, 2. ALECO Tariff & Specific-Energy Arbitrage, 3. Immediate Valve/SCADA Operator Directive):",
         `- Scenario: ${scenarioCfg.label} | Thermal Duty Cap: ${dutyCapHours}h/day | N-1 Outage: ${offlineStation}`,
         `- Demand Target: ${lpSolution.requiredDailyDemandM3.toLocaleString()} m³/day (Weather Heat-Index Delta: ${weatherSign}${weatherDemandDeltaM3} m³/d)`,
         `- Supply: Mayon Gravity Springs ${lpSolution.activeGravityDailyM3.toLocaleString()} m³/d + Deep Wells ${lpSolution.dispatchedPumpedDailyM3.toLocaleString()} m³/d = ${lpSolution.totalDailySupplyM3.toLocaleString()} m³/d (${balanceText} m³/d)`,
@@ -1549,7 +1549,7 @@ export function OptimizationScreen() {
       : `${lpSolution.surplusOrDeficitM3.toLocaleString()} m³/d deficit`
   const savingsSubtext =
     lpSolution.savingsPct >= 0
-      ? `−${lpSolution.savingsPct.toFixed(1)}% APEC Power & O&M Bill`
+      ? `−${lpSolution.savingsPct.toFixed(1)}% ALECO Power & O&M Bill`
       : `+${Math.abs(lpSolution.savingsPct).toFixed(1)}% vs Baseline`
 
   return (
@@ -1569,7 +1569,7 @@ export function OptimizationScreen() {
             </span>
           </div>
           <p className="text-sm text-slate-500 mt-0.5">
-            Wire-to-Water Specific Energy Merit Dispatch · APEC Time-of-Use Tariff Arbitrage · Diurnal Reservoir Mass Balance · 21-DMA TOPSIS
+            Wire-to-Water Specific Energy Merit Dispatch · ALECO Time-of-Use Tariff Arbitrage · Diurnal Reservoir Mass Balance · 21-DMA TOPSIS
           </p>
         </div>
 
@@ -2157,7 +2157,7 @@ export function OptimizationScreen() {
               Peak Load Shaving: Baseline vs. Constrained LP Pump Hours
             </h3>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Aggregate well-hours across 4 APEC tariff blocks (Evening Peak ₱11.80/kWh → Night
+              Aggregate well-hours across 4 ALECO tariff blocks (Evening Peak ₱11.80/kWh → Night
               Off-Peak ₱6.20/kWh)
             </p>
           </div>
@@ -2211,7 +2211,7 @@ export function OptimizationScreen() {
                   yAxisId="right"
                   type="monotone"
                   dataKey="tariffRate"
-                  name="APEC Tariff (₱/kWh)"
+                  name="ALECO Tariff (₱/kWh)"
                   stroke="#7C3AED"
                   strokeWidth={2.5}
                   dot={{ r: 4, fill: "#7C3AED" }}
@@ -2286,7 +2286,7 @@ export function OptimizationScreen() {
               Time-of-Use (TOU) Electricity Tariff Arbitrage Strategy
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Albay Power &amp; Energy Corp. (APEC) commercial water utility tariff brackets with
+              Albay Electric Cooperative (ALECO) commercial water utility tariff brackets with
               physical block window limits
             </p>
           </div>
