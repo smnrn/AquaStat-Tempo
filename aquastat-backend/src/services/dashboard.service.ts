@@ -1164,21 +1164,27 @@ export async function getPrescriptiveOptimization(
       ? Number((profile.tdh / (367.1 * (profile.effPct / 100))).toFixed(3))
       : Number(measuredSpecific.toFixed(3));
 
-    let curB1: number;
-    let curB2: number;
-    let curB3: number;
-    let curB4: number;
-    if (dailyHrs <= 10) {
-      curB1 = Number((dailyHrs * 0.25).toFixed(1));
-      curB2 = Number((dailyHrs - curB1).toFixed(1));
-      curB3 = 0;
-      curB4 = 0;
-    } else {
-      curB4 = Math.min(3.0, Number((dailyHrs * 0.14).toFixed(1)));
-      curB1 = Math.min(6.0, Number((dailyHrs * 0.16).toFixed(1)));
-      const rem = Math.max(0, dailyHrs - curB1 - curB4);
-      curB2 = Number((rem / 2).toFixed(1));
-      curB3 = Number((rem - curB2).toFixed(1));
+    // Physically valid unoptimized demand-following baseline (B1 <= 8h, B2 <= 6h, B3 <= 6h, B4 <= 4h)
+    // Operators without automated nocturnal pre-fill run pumps during Daytime (06:00-18:00) & Evening Peak (18:00-22:00) first
+    const dayTarget = Math.min(12.0, Number((dailyHrs * 0.62).toFixed(1)));
+    let curB2 = Math.min(6.0, Number((dayTarget / 2).toFixed(1)));
+    let curB3 = Math.min(6.0, Number((dayTarget - curB2).toFixed(1)));
+    let remBase = Math.max(0, Number((dailyHrs - curB2 - curB3).toFixed(1)));
+    let curB4 = Math.min(4.0, remBase, Number(Math.max(1.2, dailyHrs * 0.18).toFixed(1)));
+    remBase = Math.max(0, Number((remBase - curB4).toFixed(1)));
+    let curB1 = Math.min(8.0, remBase);
+    remBase = Math.max(0, Number((remBase - curB1).toFixed(1)));
+    if (remBase > 0) {
+      const addB2 = Math.min(6.0 - curB2, remBase);
+      curB2 = Number((curB2 + addB2).toFixed(1));
+      remBase = Math.max(0, Number((remBase - addB2).toFixed(1)));
+      const addB3 = Math.min(6.0 - curB3, remBase);
+      curB3 = Number((curB3 + addB3).toFixed(1));
+      remBase = Math.max(0, Number((remBase - addB3).toFixed(1)));
+      const addB4 = Math.min(4.0 - curB4, remBase);
+      curB4 = Number((curB4 + addB4).toFixed(1));
+      remBase = Math.max(0, Number((remBase - addB4).toFixed(1)));
+      curB1 = Number(Math.min(8.0, curB1 + remBase).toFixed(1));
     }
 
     const shortStation = row.source_name.replace(/\s*Pumping Station$/i, '').trim();
