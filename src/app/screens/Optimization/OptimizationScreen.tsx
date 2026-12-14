@@ -48,14 +48,15 @@ import { ZONE_SUBDIVISION_BY_ID } from "../../constants/distributionMapData"
 
 type ScenarioId = "normal" | "moderate" | "severe"
 type TopsisProfileId = "balanced" | "nrw" | "equity" | "revenue"
+type PriorityLevel = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW"
 
 interface ScenarioConfig {
-  id: ScenarioId
-  label: string
-  shortBadge: string
-  springYieldFactor: number
-  demandMultiplier: number
-  description: string
+  readonly id: ScenarioId
+  readonly label: string
+  readonly shortBadge: string
+  readonly springYieldFactor: number
+  readonly demandMultiplier: number
+  readonly description: string
 }
 
 const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
@@ -63,8 +64,8 @@ const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
     id: "normal",
     label: "Normal Operations (Weather-Coupled LP)",
     shortBadge: "100% Spring Yield",
-    springYieldFactor: 1.0,
-    demandMultiplier: 1.0,
+    springYieldFactor: 1,
+    demandMultiplier: 1,
     description:
       "100% Mayon upland gravity spring yield + live Tabaco City heat-index demand coupling; 100% evening peak tariff lock-out.",
   },
@@ -88,11 +89,13 @@ const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
   },
 }
 
+const SCENARIO_IDS: readonly ScenarioId[] = ["normal", "moderate", "severe"]
+
 interface TopsisWeightConfig {
-  id: TopsisProfileId
-  label: string
-  weights: [number, number, number, number] // [NRW %, Loss Vol m3, Population, Pipe Age]
-  subtitle: string
+  readonly id: TopsisProfileId
+  readonly label: string
+  readonly weights: readonly [number, number, number, number]
+  readonly subtitle: string
 }
 
 const TOPSIS_PROFILES: Record<TopsisProfileId, TopsisWeightConfig> = {
@@ -122,11 +125,27 @@ const TOPSIS_PROFILES: Record<TopsisProfileId, TopsisWeightConfig> = {
   },
 }
 
+const TOPSIS_PROFILE_IDS: readonly TopsisProfileId[] = ["balanced", "nrw", "equity", "revenue"]
+
 const BLOCK_MAX_HOURS: Record<string, number> = {
   B1: 8,
   B2: 6,
   B3: 6,
   B4: 4,
+}
+
+const RATION_BASE_BY_PRIORITY: Record<PriorityLevel, number> = {
+  CRITICAL: 12,
+  HIGH: 15,
+  MEDIUM: 18,
+  LOW: 21,
+}
+
+const PRIORITY_BADGE_CLASSES: Record<PriorityLevel, string> = {
+  CRITICAL: "bg-red-100 text-red-800 border border-red-200",
+  HIGH: "bg-amber-100 text-amber-800 border border-amber-200",
+  MEDIUM: "bg-blue-100 text-blue-800 border border-blue-200",
+  LOW: "bg-slate-100 text-slate-600 border border-slate-200",
 }
 
 const PIPE_AGE_REGISTRY: Record<number, number> = {
@@ -153,8 +172,11 @@ const PIPE_AGE_REGISTRY: Record<number, number> = {
   21: 18,
 }
 
-// 24-hour diurnal consumer demand weights starting at 22:00 (sum = 1.000)
-const DIURNAL_SCHEDULE_HOURS: Array<{ hourLabel: string; blockId: string; demandWeight: number }> = [
+const DIURNAL_SCHEDULE_HOURS: ReadonlyArray<{
+  readonly hourLabel: string
+  readonly blockId: string
+  readonly demandWeight: number
+}> = [
   { hourLabel: "22:00", blockId: "B1", demandWeight: 0.032 },
   { hourLabel: "23:00", blockId: "B1", demandWeight: 0.025 },
   { hourLabel: "00:00", blockId: "B1", demandWeight: 0.02 },
@@ -182,89 +204,119 @@ const DIURNAL_SCHEDULE_HOURS: Array<{ hourLabel: string; blockId: string; demand
 ]
 
 interface SolvedBlockCell {
-  blockId: string
-  blockLabel: string
-  tariffPeriod: string
-  ratePhpPerKwh: number
-  maxHours: number
-  baselineHours: number
-  lpOptimalHours: number
-  effectiveHours: number
-  baselineMonthlyCostPhp: number
-  effectiveMonthlyCostPhp: number
-  dispatchedDailyM3: number
+  readonly blockId: string
+  readonly blockLabel: string
+  readonly tariffPeriod: string
+  readonly ratePhpPerKwh: number
+  readonly maxHours: number
+  readonly baselineHours: number
+  readonly lpOptimalHours: number
+  readonly effectiveHours: number
+  readonly baselineMonthlyCostPhp: number
+  readonly effectiveMonthlyCostPhp: number
+  readonly dispatchedDailyM3: number
 }
 
 interface SolvedFacilitySchedule {
-  facility: FacilityScheduleRow
-  isOffline: boolean
-  dischargeM3PerHr: number
-  specificEnergyKwhPerM3: number
-  maintPhpPerM3: number
-  effectiveMaxDutyHours: number
-  totalBaselineHours: number
-  totalEffectiveHours: number
-  dutyExceeded: boolean
-  dailyVolumeM3: number
-  baselineMonthlyCostPhp: number
-  effectiveMonthlyCostPhp: number
-  monthlySavingsPhp: number
-  peakKwhShavedMonthly: number
-  blocks: SolvedBlockCell[]
+  readonly facility: FacilityScheduleRow
+  readonly isOffline: boolean
+  readonly dischargeM3PerHr: number
+  readonly specificEnergyKwhPerM3: number
+  readonly maintPhpPerM3: number
+  readonly effectiveMaxDutyHours: number
+  readonly totalBaselineHours: number
+  readonly totalEffectiveHours: number
+  readonly dutyExceeded: boolean
+  readonly dailyVolumeM3: number
+  readonly baselineMonthlyCostPhp: number
+  readonly effectiveMonthlyCostPhp: number
+  readonly monthlySavingsPhp: number
+  readonly peakKwhShavedMonthly: number
+  readonly blocks: readonly SolvedBlockCell[]
 }
 
 interface ConstrainedLpSolution {
-  facilities: SolvedFacilitySchedule[]
-  requiredDailyDemandM3: number
-  activeGravityDailyM3: number
-  baselineGravityDailyM3: number
-  requiredPumpedDailyM3: number
-  dispatchedPumpedDailyM3: number
-  totalDailySupplyM3: number
-  surplusOrDeficitM3: number
-  isFeasible: boolean
-  baselineMonthlyCostPhp: number
-  optimizedMonthlyCostPhp: number
-  monthlySavingsPhp: number
-  savingsPct: number
-  peakKwhShavedMonthly: number
-  blendedSpecificEnergyKwhPerM3: number
-  unitCostPhpPerM3: number
-  reliabilityPct: number
-  gravityAvoidedMonthlyPhp: number
+  readonly facilities: readonly SolvedFacilitySchedule[]
+  readonly requiredDailyDemandM3: number
+  readonly activeGravityDailyM3: number
+  readonly baselineGravityDailyM3: number
+  readonly requiredPumpedDailyM3: number
+  readonly dispatchedPumpedDailyM3: number
+  readonly totalDailySupplyM3: number
+  readonly surplusOrDeficitM3: number
+  readonly isFeasible: boolean
+  readonly baselineMonthlyCostPhp: number
+  readonly optimizedMonthlyCostPhp: number
+  readonly monthlySavingsPhp: number
+  readonly savingsPct: number
+  readonly peakKwhShavedMonthly: number
+  readonly blendedSpecificEnergyKwhPerM3: number
+  readonly unitCostPhpPerM3: number
+  readonly reliabilityPct: number
+  readonly gravityAvoidedMonthlyPhp: number
 }
 
 interface DiurnalStoragePoint {
-  hour: string
-  blockId: string
-  supplyM3: number
-  demandM3: number
-  storagePct: number
-  storageM3: number
+  readonly hour: string
+  readonly blockId: string
+  readonly supplyM3: number
+  readonly demandM3: number
+  readonly storagePct: number
+  readonly storageM3: number
+}
+
+interface DispatchChartPoint {
+  readonly block: string
+  readonly baselineHours: number
+  readonly optHours: number
+  readonly tariffRate: number
+  readonly dispatchedM3: number
+}
+
+interface FacilityCostChartPoint {
+  readonly name: string
+  readonly currentCost: number
+  readonly optimizedCost: number
+  readonly savings: number
+  readonly kwhPerM3: number
+  readonly isOffline: boolean
 }
 
 interface DynamicMcdaRow {
-  rank: number
-  zoneId: number
-  zoneLabel: string
-  barangays: string
-  topsisScore: number
-  priorityLevel: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW"
-  nrwPct: number
-  lossM3PerMonth: number
-  population: number
-  pipeAgeYears: number
-  rationedHours: number
-  tankerPriority: number | null
-  recommendedAction: string
+  readonly rank: number
+  readonly zoneId: number
+  readonly zoneLabel: string
+  readonly barangays: string
+  readonly topsisScore: number
+  readonly priorityLevel: PriorityLevel
+  readonly nrwPct: number
+  readonly lossM3PerMonth: number
+  readonly population: number
+  readonly pipeAgeYears: number
+  readonly rationedHours: number
+  readonly tankerPriority: number | null
+  readonly recommendedAction: string
 }
 
 interface AiStressAuditResponse {
-  success?: boolean
-  data?: {
-    answer?: string
-    provider?: string
+  readonly success?: boolean
+  readonly data?: {
+    readonly answer?: string
+    readonly provider?: string
   }
+}
+
+interface StationLpWorkingState {
+  readonly fac: FacilityScheduleRow
+  readonly qHr: number
+  readonly eKwh: number
+  readonly maint: number
+  readonly baseHrs: number
+  readonly baseDailyM3: number
+  readonly isOffline: boolean
+  readonly stationMaxDuty: number
+  readonly stationMinDuty: number
+  readonly lpHours: Record<string, number>
 }
 
 function deriveDischargeM3PerHr(fac: FacilityScheduleRow): number {
@@ -278,9 +330,152 @@ function deriveDischargeM3PerHr(fac: FacilityScheduleRow): number {
   return Number((fac.capacityM3PerDay / 20).toFixed(2))
 }
 
+function resolveEffectiveBlockHours(
+  isOffline: boolean,
+  manualHours: number | undefined,
+  lpOptHours: number,
+  maxBlockHours: number
+): number {
+  if (isOffline) return 0
+  if (manualHours === undefined) return lpOptHours
+  return Math.min(maxBlockHours, Math.max(0, manualHours))
+}
+
+function allocateHeadFloors(stations: readonly StationLpWorkingState[]): number {
+  let allocatedM3 = 0
+  for (const st of stations) {
+    if (st.isOffline || st.stationMinDuty <= 0) continue
+    const b1 = Math.min(BLOCK_MAX_HOURS.B1, st.stationMinDuty)
+    st.lpHours.B1 = b1
+    const remFloor = Math.max(0, st.stationMinDuty - b1)
+    if (remFloor > 0) {
+      const b2 = Number((remFloor / 2).toFixed(2))
+      st.lpHours.B2 = b2
+      st.lpHours.B3 = Number((remFloor - b2).toFixed(2))
+    }
+    allocatedM3 += (st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3) * st.qHr
+  }
+  return allocatedM3
+}
+
+function allocateSingleBlockMeritPass(
+  byMerit: readonly StationLpWorkingState[],
+  blockId: "B1" | "B4",
+  initialRemainingM3: number
+): number {
+  let remainingM3 = initialRemainingM3
+  const blockMax = BLOCK_MAX_HOURS[blockId]
+  for (const st of byMerit) {
+    if (remainingM3 <= 0.5) break
+    const used = st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
+    const avail = Math.max(0, Math.min(blockMax - st.lpHours[blockId], st.stationMaxDuty - used))
+    if (avail <= 0) continue
+    const add = Math.min(avail, remainingM3 / st.qHr)
+    st.lpHours[blockId] += add
+    remainingM3 -= add * st.qHr
+  }
+  return remainingM3
+}
+
+function allocateDaytimeStandardMeritPass(
+  byMerit: readonly StationLpWorkingState[],
+  initialRemainingM3: number
+): number {
+  let remainingM3 = initialRemainingM3
+  for (const st of byMerit) {
+    if (remainingM3 <= 0.5) break
+    const used = st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
+    const availB2 = Math.max(0, BLOCK_MAX_HOURS.B2 - st.lpHours.B2)
+    const availB3 = Math.max(0, BLOCK_MAX_HOURS.B3 - st.lpHours.B3)
+    const avail = Math.max(0, Math.min(availB2 + availB3, st.stationMaxDuty - used))
+    if (avail <= 0) continue
+    const add = Math.min(avail, remainingM3 / st.qHr)
+    const half = Math.min(availB2, add / 2)
+    const other = Math.min(availB3, add - half)
+    const spill = Math.max(0, add - half - other)
+    st.lpHours.B2 += half + Math.min(availB2 - half, spill)
+    st.lpHours.B3 += other
+    remainingM3 -= add * st.qHr
+  }
+  return remainingM3
+}
+
+function buildSolvedFacilitySchedule(
+  st: StationLpWorkingState,
+  demandPumpScale: number,
+  editedHoursMap: Record<string, number>
+): SolvedFacilitySchedule {
+  let facBaseCost = 0
+  let facOptCost = 0
+  let facDailyVol = 0
+  let facEffectiveHrs = 0
+  let facBaseHrs = 0
+  let facPeakShaved = 0
+
+  const blocks: SolvedBlockCell[] = st.fac.blocks.map((b) => {
+    const maxH = BLOCK_MAX_HOURS[b.blockId] ?? 8
+    const scaledBaseH = Number(Math.min(maxH, b.currentHours * demandPumpScale).toFixed(1))
+    const lpOptH = Number(Math.min(maxH, st.lpHours[b.blockId] ?? 0).toFixed(1))
+    const editKey = `${st.fac.id}_${b.blockId}`
+    const effectiveH = resolveEffectiveBlockHours(
+      st.isOffline,
+      editedHoursMap[editKey],
+      lpOptH,
+      maxH
+    )
+
+    const hourlyCostRate = st.qHr * (st.eKwh * b.tariffRatePhpPerKwh + st.maint)
+    const baseCostMonthly = Math.round(scaledBaseH * hourlyCostRate * 30)
+    const effCostMonthly = Math.round(effectiveH * hourlyCostRate * 30)
+    const dispM3 = Math.round(effectiveH * st.qHr)
+
+    facBaseCost += baseCostMonthly
+    facOptCost += effCostMonthly
+    facDailyVol += dispM3
+    facEffectiveHrs += effectiveH
+    facBaseHrs += scaledBaseH
+
+    if (b.blockId === "B4") {
+      facPeakShaved += Math.round(Math.max(0, scaledBaseH - effectiveH) * st.qHr * st.eKwh * 30)
+    }
+
+    return {
+      blockId: b.blockId,
+      blockLabel: b.blockLabel,
+      tariffPeriod: b.tariffPeriod,
+      ratePhpPerKwh: b.tariffRatePhpPerKwh,
+      maxHours: maxH,
+      baselineHours: scaledBaseH,
+      lpOptimalHours: lpOptH,
+      effectiveHours: Number(effectiveH.toFixed(1)),
+      baselineMonthlyCostPhp: baseCostMonthly,
+      effectiveMonthlyCostPhp: effCostMonthly,
+      dispatchedDailyM3: dispM3,
+    }
+  })
+
+  return {
+    facility: st.fac,
+    isOffline: st.isOffline,
+    dischargeM3PerHr: st.qHr,
+    specificEnergyKwhPerM3: st.eKwh,
+    maintPhpPerM3: st.maint,
+    effectiveMaxDutyHours: st.stationMaxDuty,
+    totalBaselineHours: Number(facBaseHrs.toFixed(1)),
+    totalEffectiveHours: Number(facEffectiveHrs.toFixed(1)),
+    dutyExceeded: !st.isOffline && facEffectiveHrs > st.stationMaxDuty + 0.05,
+    dailyVolumeM3: facDailyVol,
+    baselineMonthlyCostPhp: facBaseCost,
+    effectiveMonthlyCostPhp: facOptCost,
+    monthlySavingsPhp: facBaseCost - facOptCost,
+    peakKwhShavedMonthly: facPeakShaved,
+    blocks,
+  }
+}
+
 function solveConstrainedHydraulicLp(params: {
-  facilities: FacilityScheduleRow[]
-  gravitySprings: GravitySpringRow[]
+  facilities: readonly FacilityScheduleRow[]
+  gravitySprings: readonly GravitySpringRow[]
   scenario: ScenarioConfig
   weatherDemandDeltaM3: number
   offlineFacilityId: string
@@ -300,14 +495,11 @@ function solveConstrainedHydraulicLp(params: {
   const baselineGravityDailyM3 = gravitySprings.reduce((s, g) => s + g.dailyYieldM3, 0)
   const activeGravityDailyM3 = Math.round(baselineGravityDailyM3 * scenario.springYieldFactor)
 
-  const stationMeta = facilities.map((fac) => {
+  const stationMeta: StationLpWorkingState[] = facilities.map((fac) => {
     const qHr = deriveDischargeM3PerHr(fac)
     const baseHrs = fac.blocks.reduce((s, b) => s + b.currentHours, 0)
-    const baseDailyM3 = baseHrs * qHr
     const isOffline = fac.id === offlineFacilityId
-    const stationMaxDuty = isOffline
-      ? 0
-      : Math.min(dutyCapHours, fac.maxDutyHoursPerDay ?? 21)
+    const stationMaxDuty = isOffline ? 0 : Math.min(dutyCapHours, fac.maxDutyHoursPerDay ?? 21)
     const stationMinDuty = isOffline
       ? 0
       : Math.min(stationMaxDuty, fac.minDailyHours ?? Math.min(6, baseHrs))
@@ -317,11 +509,11 @@ function solveConstrainedHydraulicLp(params: {
       eKwh: fac.energyKwhPerM3,
       maint: fac.maintPhpPerM3 ?? 0.19,
       baseHrs,
-      baseDailyM3,
+      baseDailyM3: baseHrs * qHr,
       isOffline,
       stationMaxDuty,
       stationMinDuty,
-      lpHours: { B1: 0, B2: 0, B3: 0, B4: 0 } as Record<string, number>,
+      lpHours: { B1: 0, B2: 0, B3: 0, B4: 0 },
     }
   })
 
@@ -333,70 +525,22 @@ function solveConstrainedHydraulicLp(params: {
   )
   const requiredPumpedDailyM3 = Math.max(0, requiredDailyDemandM3 - activeGravityDailyM3)
 
-  let remainingM3 = requiredPumpedDailyM3
+  let remainingM3 = requiredPumpedDailyM3 - allocateHeadFloors(stationMeta)
 
-  // Step 1: Local DMA minimum hydraulic head floor
-  for (const st of stationMeta) {
-    if (st.isOffline || st.stationMinDuty <= 0) continue
-    const b1 = Math.min(BLOCK_MAX_HOURS.B1, st.stationMinDuty)
-    st.lpHours.B1 = b1
-    const remFloor = Math.max(0, st.stationMinDuty - b1)
-    if (remFloor > 0) {
-      const b2 = Number((remFloor / 2).toFixed(2))
-      st.lpHours.B2 = b2
-      st.lpHours.B3 = Number((remFloor - b2).toFixed(2))
-    }
-    remainingM3 -= (st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3) * st.qHr
-  }
-
-  // Step 2: Merit-order dispatch sorted by marginal wire-to-water unit cost
-  const byMerit = [...stationMeta]
+  const byMerit = stationMeta
     .filter((s) => !s.isOffline && s.qHr > 0)
     .sort((a, b) => a.eKwh + a.maint / 8.5 - (b.eKwh + b.maint / 8.5))
 
-  // Pass A: Night Off-Peak B1 (₱6.20/kWh, max 8h)
-  for (const st of byMerit) {
-    if (remainingM3 <= 0.5) break
-    const used = st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
-    const avail = Math.max(0, Math.min(BLOCK_MAX_HOURS.B1 - st.lpHours.B1, st.stationMaxDuty - used))
-    if (avail <= 0) continue
-    const add = Math.min(avail, remainingM3 / st.qHr)
-    st.lpHours.B1 += add
-    remainingM3 -= add * st.qHr
-  }
+  remainingM3 = allocateSingleBlockMeritPass(byMerit, "B1", remainingM3)
+  remainingM3 = allocateDaytimeStandardMeritPass(byMerit, remainingM3)
+  allocateSingleBlockMeritPass(byMerit, "B4", remainingM3)
 
-  // Pass B: Standard Daytime B2 + B3 (₱8.50/kWh, max 6h + 6h balanced)
-  for (const st of byMerit) {
-    if (remainingM3 <= 0.5) break
-    const used = st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
-    const availB2 = Math.max(0, BLOCK_MAX_HOURS.B2 - st.lpHours.B2)
-    const availB3 = Math.max(0, BLOCK_MAX_HOURS.B3 - st.lpHours.B3)
-    const avail = Math.max(0, Math.min(availB2 + availB3, st.stationMaxDuty - used))
-    if (avail <= 0) continue
-    const add = Math.min(avail, remainingM3 / st.qHr)
-    const half = Math.min(availB2, add / 2)
-    const other = Math.min(availB3, add - half)
-    const spill = Math.max(0, add - half - other)
-    st.lpHours.B2 += half + Math.min(availB2 - half, spill)
-    st.lpHours.B3 += other
-    remainingM3 -= add * st.qHr
-  }
-
-  // Pass C: Evening Peak B4 (₱11.80/kWh, max 4h — emergency drought/outage fallback only)
-  for (const st of byMerit) {
-    if (remainingM3 <= 0.5) break
-    const used = st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
-    const avail = Math.max(0, Math.min(BLOCK_MAX_HOURS.B4 - st.lpHours.B4, st.stationMaxDuty - used))
-    if (avail <= 0) continue
-    const add = Math.min(avail, remainingM3 / st.qHr)
-    st.lpHours.B4 += add
-    remainingM3 -= add * st.qHr
-  }
-
-  // Compute comparable unoptimized baseline cost for the SAME required pumped volume
-  // (scaling baseline diurnal hours proportionally if drought/weather raises required pumped supply)
   const demandPumpScale =
     baselinePumpedDailyM3 > 0 ? requiredPumpedDailyM3 / baselinePumpedDailyM3 : 1
+
+  const solvedFacilities = stationMeta.map((st) =>
+    buildSolvedFacilitySchedule(st, demandPumpScale, editedHoursMap)
+  )
 
   let totalBaselineMonthlyCostPhp = 0
   let totalOptimizedMonthlyCostPhp = 0
@@ -404,80 +548,13 @@ function solveConstrainedHydraulicLp(params: {
   let totalEffectiveKwhPerDay = 0
   let totalPeakKwhShavedMonthly = 0
 
-  const solvedFacilities: SolvedFacilitySchedule[] = stationMeta.map((st) => {
-    let facBaseCost = 0
-    let facOptCost = 0
-    let facDailyVol = 0
-    let facEffectiveHrs = 0
-    let facBaseHrs = 0
-    let facPeakShaved = 0
-
-    const blocks: SolvedBlockCell[] = st.fac.blocks.map((b) => {
-      const maxH = BLOCK_MAX_HOURS[b.blockId] ?? 8
-      const scaledBaseH = Number(Math.min(maxH, b.currentHours * demandPumpScale).toFixed(1))
-      const lpOptH = Number(Math.min(maxH, st.lpHours[b.blockId] ?? 0).toFixed(1))
-      const editKey = `${st.fac.id}_${b.blockId}`
-      const manualH = editedHoursMap[editKey]
-      const effectiveH = st.isOffline
-        ? 0
-        : manualH === undefined
-          ? lpOptH
-          : Math.min(maxH, Math.max(0, manualH))
-
-      const hourlyCostRate = st.qHr * (st.eKwh * b.tariffRatePhpPerKwh + st.maint)
-      const baseCostMonthly = Math.round(scaledBaseH * hourlyCostRate * 30)
-      const effCostMonthly = Math.round(effectiveH * hourlyCostRate * 30)
-      const dispM3 = Math.round(effectiveH * st.qHr)
-
-      facBaseCost += baseCostMonthly
-      facOptCost += effCostMonthly
-      facDailyVol += dispM3
-      facEffectiveHrs += effectiveH
-      facBaseHrs += scaledBaseH
-
-      if (b.blockId === "B4") {
-        facPeakShaved += Math.round(Math.max(0, scaledBaseH - effectiveH) * st.qHr * st.eKwh * 30)
-      }
-
-      return {
-        blockId: b.blockId,
-        blockLabel: b.blockLabel,
-        tariffPeriod: b.tariffPeriod,
-        ratePhpPerKwh: b.tariffRatePhpPerKwh,
-        maxHours: maxH,
-        baselineHours: scaledBaseH,
-        lpOptimalHours: lpOptH,
-        effectiveHours: Number(effectiveH.toFixed(1)),
-        baselineMonthlyCostPhp: baseCostMonthly,
-        effectiveMonthlyCostPhp: effCostMonthly,
-        dispatchedDailyM3: dispM3,
-      }
-    })
-
-    totalBaselineMonthlyCostPhp += facBaseCost
-    totalOptimizedMonthlyCostPhp += facOptCost
-    totalDispatchedPumpedM3 += facDailyVol
-    totalEffectiveKwhPerDay += facEffectiveHrs * st.qHr * st.eKwh
-    totalPeakKwhShavedMonthly += facPeakShaved
-
-    return {
-      facility: st.fac,
-      isOffline: st.isOffline,
-      dischargeM3PerHr: st.qHr,
-      specificEnergyKwhPerM3: st.eKwh,
-      maintPhpPerM3: st.maint,
-      effectiveMaxDutyHours: st.stationMaxDuty,
-      totalBaselineHours: Number(facBaseHrs.toFixed(1)),
-      totalEffectiveHours: Number(facEffectiveHrs.toFixed(1)),
-      dutyExceeded: !st.isOffline && facEffectiveHrs > st.stationMaxDuty + 0.05,
-      dailyVolumeM3: facDailyVol,
-      baselineMonthlyCostPhp: facBaseCost,
-      effectiveMonthlyCostPhp: facOptCost,
-      monthlySavingsPhp: facBaseCost - facOptCost,
-      peakKwhShavedMonthly: facPeakShaved,
-      blocks,
-    }
-  })
+  for (const sf of solvedFacilities) {
+    totalBaselineMonthlyCostPhp += sf.baselineMonthlyCostPhp
+    totalOptimizedMonthlyCostPhp += sf.effectiveMonthlyCostPhp
+    totalDispatchedPumpedM3 += sf.dailyVolumeM3
+    totalEffectiveKwhPerDay += sf.totalEffectiveHours * sf.dischargeM3PerHr * sf.specificEnergyKwhPerM3
+    totalPeakKwhShavedMonthly += sf.peakKwhShavedMonthly
+  }
 
   const totalDailySupplyM3 = activeGravityDailyM3 + totalDispatchedPumpedM3
   const surplusOrDeficitM3 = totalDailySupplyM3 - requiredDailyDemandM3
@@ -500,12 +577,13 @@ function solveConstrainedHydraulicLp(params: {
       ? Number((totalOptimizedMonthlyCostPhp / (totalDailySupplyM3 * 30)).toFixed(2))
       : 0
 
+  const reliabilityFactor = anyDutyExceeded ? 96.5 : 99.6
   const reliabilityPct =
     requiredDailyDemandM3 > 0
       ? Number(
           Math.min(
             99.8,
-            Math.max(0, (totalDailySupplyM3 / requiredDailyDemandM3) * (anyDutyExceeded ? 96.5 : 99.6))
+            Math.max(0, (totalDailySupplyM3 / requiredDailyDemandM3) * reliabilityFactor)
           ).toFixed(1)
         )
       : 99.6
@@ -536,19 +614,16 @@ function solveConstrainedHydraulicLp(params: {
 
 function simulateDiurnalReservoirTrajectory(params: {
   lp: ConstrainedLpSolution
-  reservoirs: DistributionReservoirItem[]
+  reservoirs: readonly DistributionReservoirItem[]
 }): {
   points: DiurnalStoragePoint[]
   totalCapacityM3: number
   minPct: number
   maxPct: number
-  peakPreFillPct: number
 } {
   const { lp, reservoirs } = params
-  const totalCapacityM3 = Math.max(
-    4500,
-    reservoirs.reduce((s, r) => s + r.capacityM3, 0) || 7500
-  )
+  const sumReservoirCap = reservoirs.reduce((s, r) => s + r.capacityM3, 0)
+  const totalCapacityM3 = Math.max(4500, sumReservoirCap > 0 ? sumReservoirCap : 7500)
 
   const blockPumpM3Map: Record<string, number> = { B1: 0, B2: 0, B3: 0, B4: 0 }
   for (const fac of lp.facilities) {
@@ -558,10 +633,9 @@ function simulateDiurnalReservoirTrajectory(params: {
   }
 
   const gravityHourlyM3 = lp.activeGravityDailyM3 / 24
-  let storageM3 = totalCapacityM3 * 0.56 // 56% starting reserve at 22:00 after evening peak drawdown
+  let storageM3 = totalCapacityM3 * 0.56
   let minPct = 100
   let maxPct = 0
-  let peakPreFillPct = 56
 
   const points: DiurnalStoragePoint[] = DIURNAL_SCHEDULE_HOURS.map((slot) => {
     const blockLen = BLOCK_MAX_HOURS[slot.blockId] ?? 6
@@ -576,9 +650,6 @@ function simulateDiurnalReservoirTrajectory(params: {
     const storagePct = Number(((storageM3 / totalCapacityM3) * 100).toFixed(1))
     if (storagePct < minPct) minPct = storagePct
     if (storagePct > maxPct) maxPct = storagePct
-    if (slot.hourLabel === "17:00" || slot.hourLabel === "05:00") {
-      peakPreFillPct = Math.max(peakPreFillPct, storagePct)
-    }
 
     return {
       hour: slot.hourLabel,
@@ -590,11 +661,44 @@ function simulateDiurnalReservoirTrajectory(params: {
     }
   })
 
-  return { points, totalCapacityM3, minPct, maxPct, peakPreFillPct }
+  return { points, totalCapacityM3, minPct, maxPct }
+}
+
+function classifyTopsisPriority(topsisScore: number, rank: number): PriorityLevel {
+  if (topsisScore >= 0.68 || rank <= 3) return "CRITICAL"
+  if (topsisScore >= 0.48 || rank <= 7) return "HIGH"
+  if (topsisScore >= 0.3 || rank <= 13) return "MEDIUM"
+  return "LOW"
+}
+
+function buildZoneDirective(params: {
+  hasSystemDeficit: boolean
+  rank: number
+  rationedHours: number
+  barangays: string
+  dmaCode: string
+  nrwPct: number
+}): string {
+  const { hasSystemDeficit, rank, rationedHours, barangays, dmaCode, nrwPct } = params
+  if (hasSystemDeficit && rank <= 4) {
+    return `Rotational ${rationedHours}h supply window + Tanker #${rank} staging (${barangays}); step down nocturnal PRV-${dmaCode} to 2.2 bar`
+  }
+  if (nrwPct >= 20) {
+    return `24h supply maintained; deploy acoustic leak correlators & modulate nocturnal PRV-${dmaCode} (-20% head 00:00–05:00)`
+  }
+  if (nrwPct >= 16.5) {
+    return `Conduct Minimum Night Flow (MNF) isolation step-test & commercial AMR meter verification in ${barangays}`
+  }
+  return "Sustain 24-hour continuous pressurized supply & routine quarterly boundary valve inspection"
+}
+
+function safeEuclideanNorm(values: readonly number[]): number {
+  const sumSq = values.reduce((s, v) => s + v ** 2, 0)
+  return sumSq > 0 ? Math.sqrt(sumSq) : 1
 }
 
 function computeLiveTopsisPrioritization(params: {
-  zones: ZoneItem[]
+  zones: readonly ZoneItem[]
   profile: TopsisWeightConfig
   deficitM3PerDay: number
 }): DynamicMcdaRow[] {
@@ -620,10 +724,10 @@ function computeLiveTopsisPrioritization(params: {
     }
   })
 
-  const normNrw = Math.sqrt(raw.reduce((s, r) => s + r.nrw * r.nrw, 0)) || 1
-  const normLoss = Math.sqrt(raw.reduce((s, r) => s + r.lossM3 * r.lossM3, 0)) || 1
-  const normPop = Math.sqrt(raw.reduce((s, r) => s + r.pop * r.pop, 0)) || 1
-  const normAge = Math.sqrt(raw.reduce((s, r) => s + r.age * r.age, 0)) || 1
+  const normNrw = safeEuclideanNorm(raw.map((r) => r.nrw))
+  const normLoss = safeEuclideanNorm(raw.map((r) => r.lossM3))
+  const normPop = safeEuclideanNorm(raw.map((r) => r.pop))
+  const normAge = safeEuclideanNorm(raw.map((r) => r.age))
 
   const weighted = raw.map((r) => ({
     ...r,
@@ -644,10 +748,10 @@ function computeLiveTopsisPrioritization(params: {
   return weighted
     .map((r) => {
       const dPlus = Math.sqrt(
-        r.vec.reduce((s, val, j) => s + Math.pow(val - (idealBest[j] ?? 0), 2), 0)
+        r.vec.reduce((s, val, j) => s + (val - (idealBest[j] ?? 0)) ** 2, 0)
       )
       const dMinus = Math.sqrt(
-        r.vec.reduce((s, val, j) => s + Math.pow(val - (idealWorst[j] ?? 0), 2), 0)
+        r.vec.reduce((s, val, j) => s + (val - (idealWorst[j] ?? 0)) ** 2, 0)
       )
       const closeness = dPlus + dMinus > 0 ? dMinus / (dPlus + dMinus) : 0
       return { ...r, topsisScore: Number(closeness.toFixed(4)) }
@@ -655,42 +759,11 @@ function computeLiveTopsisPrioritization(params: {
     .sort((a, b) => b.topsisScore - a.topsisScore)
     .map((r, idx) => {
       const rank = idx + 1
-      let priorityLevel: DynamicMcdaRow["priorityLevel"] = "LOW"
-      if (r.topsisScore >= 0.68 || rank <= 3) {
-        priorityLevel = "CRITICAL"
-      } else if (r.topsisScore >= 0.48 || rank <= 7) {
-        priorityLevel = "HIGH"
-      } else if (r.topsisScore >= 0.3 || rank <= 13) {
-        priorityLevel = "MEDIUM"
-      }
-
-      // When LP meets 100% of demand, all zones get 24h continuous pressurized supply
-      // (with nocturnal PRV pressure modulation on high-NRW DMAs). Under supply deficit,
-      // TOPSIS allocates rotational hours & emergency water tankers systematically.
-      let rationedHours = 24
-      if (hasSystemDeficit) {
-        const baseRation =
-          priorityLevel === "CRITICAL"
-            ? 12
-            : priorityLevel === "HIGH"
-              ? 15
-              : priorityLevel === "MEDIUM"
-                ? 18
-                : 21
-        rationedHours = Math.max(8, Math.round(baseRation - deficitSeverityRatio * 3))
-      }
-
+      const priorityLevel = classifyTopsisPriority(r.topsisScore, rank)
+      const rationedHours = hasSystemDeficit
+        ? Math.max(8, Math.round(RATION_BASE_BY_PRIORITY[priorityLevel] - deficitSeverityRatio * 3))
+        : 24
       const dmaCode = String(r.z.id).padStart(2, "0")
-      let recommendedAction: string
-      if (hasSystemDeficit && rank <= 4) {
-        recommendedAction = `Rotational ${rationedHours}h supply window + Tanker #${rank} staging (${r.barangays}); step down nocturnal PRV-${dmaCode} to 2.2 bar`
-      } else if (r.nrw >= 20) {
-        recommendedAction = `24h supply maintained; deploy acoustic leak correlators & modulate nocturnal PRV-${dmaCode} (-20% head 00:00–05:00)`
-      } else if (r.nrw >= 16.5) {
-        recommendedAction = `Conduct Minimum Night Flow (MNF) isolation step-test & commercial AMR meter verification in ${r.barangays}`
-      } else {
-        recommendedAction = `Sustain 24-hour continuous pressurized supply & routine quarterly boundary valve inspection`
-      }
 
       return {
         rank,
@@ -705,9 +778,494 @@ function computeLiveTopsisPrioritization(params: {
         pipeAgeYears: r.age,
         rationedHours,
         tankerPriority: hasSystemDeficit && rank <= 6 ? rank : null,
-        recommendedAction,
+        recommendedAction: buildZoneDirective({
+          hasSystemDeficit,
+          rank,
+          rationedHours,
+          barangays: r.barangays,
+          dmaCode,
+          nrwPct: r.nrw,
+        }),
       }
     })
+}
+
+function getScenarioActiveClass(sid: ScenarioId): string {
+  if (sid === "moderate") return "bg-amber-600 text-white shadow-sm font-semibold"
+  if (sid === "severe") return "bg-red-600 text-white shadow-sm font-semibold"
+  return "bg-[#0038A8] text-white shadow-sm font-semibold"
+}
+
+function getTariffBadgeClass(period: string): string {
+  if (period === "Off-Peak") return "bg-emerald-100 text-emerald-800"
+  if (period === "Peak") return "bg-red-100 text-red-800"
+  return "bg-blue-100 text-blue-800"
+}
+
+function getTariffCardClass(classification: string): string {
+  if (classification === "Off-Peak") return "bg-emerald-50/50 border-emerald-200"
+  if (classification === "Peak") return "bg-red-50/50 border-red-200"
+  return "bg-blue-50/40 border-blue-200"
+}
+
+function getHourDeltaDisplay(deltaH: number): { readonly badgeClass: string; readonly label: string } {
+  if (deltaH > 0) {
+    return { badgeClass: "bg-blue-100 text-[#0038A8]", label: `+${deltaH}h ↑` }
+  }
+  if (deltaH < 0) {
+    return { badgeClass: "bg-emerald-100 text-emerald-800", label: `${deltaH}h ↓` }
+  }
+  return { badgeClass: "bg-slate-100 text-slate-600", label: "0.0h" }
+}
+
+function getCostDeltaDisplay(
+  lineSavings: number,
+  lineSavingsPct: string
+): { readonly badgeClass: string; readonly label: string } {
+  if (lineSavings > 0) {
+    return { badgeClass: "bg-emerald-100 text-emerald-800", label: `−${lineSavingsPct}%` }
+  }
+  if (lineSavings < 0) {
+    return { badgeClass: "bg-blue-100 text-[#0038A8]", label: "Off-Peak Fill" }
+  }
+  return { badgeClass: "bg-slate-100 text-slate-600", label: "0%" }
+}
+
+function getMassBalanceStatusText(isFeasible: boolean, deficitAmountM3: number): string {
+  if (isFeasible) return "100% Volumetric Demand Satisfied"
+  if (deficitAmountM3 > 35) {
+    return `Supply Shortfall: -${deficitAmountM3.toLocaleString()} m³/day (TOPSIS Rationing Active)`
+  }
+  return "Motor Thermal Duty Cap Exceeded"
+}
+
+interface TooltipPayloadEntry<T> {
+  readonly payload: T
+}
+
+function ReservoirTooltip({
+  active,
+  payload,
+}: {
+  readonly active?: boolean
+  readonly payload?: ReadonlyArray<TooltipPayloadEntry<DiurnalStoragePoint>>
+}) {
+  const first = payload?.[0]
+  if (!active || !first) return null
+  const pt = first.payload
+  return (
+    <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-lg text-[11px] space-y-1">
+      <p className="font-bold border-b border-white/20 pb-1">
+        Hour {pt.hour} (Block {pt.blockId})
+      </p>
+      <p className="text-blue-300">
+        Hourly Supply Inflow: <strong>{pt.supplyM3.toLocaleString()} m³/h</strong>
+      </p>
+      <p className="text-slate-300">
+        Hourly Network Demand: <strong>{pt.demandM3.toLocaleString()} m³/h</strong>
+      </p>
+      <p className="text-teal-300 font-bold">
+        Reservoir Level: {pt.storagePct}% ({pt.storageM3.toLocaleString()} m³)
+      </p>
+    </div>
+  )
+}
+
+function DispatchHoursTooltip({
+  active,
+  payload,
+}: {
+  readonly active?: boolean
+  readonly payload?: ReadonlyArray<TooltipPayloadEntry<DispatchChartPoint>>
+}) {
+  const first = payload?.[0]
+  if (!active || !first) return null
+  const data = first.payload
+  const diff = data.optHours - data.baselineHours
+  const diffText = diff >= 0 ? `+${diff.toFixed(1)}h` : `${diff.toFixed(1)}h`
+  return (
+    <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-lg text-[11px] space-y-1">
+      <p className="font-bold border-b border-white/20 pb-1">{data.block}</p>
+      <p className="text-slate-300">
+        Baseline Run: <strong className="text-white">{data.baselineHours}h</strong>
+      </p>
+      <p className="text-blue-300">
+        LP Dispatch: <strong className="text-white">{data.optHours}h</strong> ({diffText})
+      </p>
+      <p className="text-teal-300">
+        Pumped Volume: <strong>{data.dispatchedM3.toLocaleString()} m³/d</strong>
+      </p>
+      <p className="text-purple-300">
+        APEC Tariff: <strong>₱{data.tariffRate.toFixed(2)}/kWh</strong>
+      </p>
+    </div>
+  )
+}
+
+function FacilityCostTooltip({
+  active,
+  payload,
+}: {
+  readonly active?: boolean
+  readonly payload?: ReadonlyArray<TooltipPayloadEntry<FacilityCostChartPoint>>
+}) {
+  const first = payload?.[0]
+  if (!active || !first) return null
+  const data = first.payload
+  const optLabel = data.isOffline ? "OFFLINE (₱0)" : `₱${data.optimizedCost.toLocaleString()}`
+  const deltaLabel =
+    data.savings >= 0
+      ? `−₱${data.savings.toLocaleString()} saved`
+      : `+₱${Math.abs(data.savings).toLocaleString()} merit load`
+  return (
+    <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-lg text-[11px] space-y-1">
+      <p className="font-bold border-b border-white/20 pb-1">
+        {data.name} ({data.kwhPerM3.toFixed(3)} kWh/m³)
+      </p>
+      <p className="text-slate-300">
+        Baseline Cost: <strong>₱{data.currentCost.toLocaleString()}</strong>
+      </p>
+      <p className="text-teal-300">
+        LP Dispatch Cost: <strong>{optLabel}</strong>
+      </p>
+      <p className="text-blue-300 font-bold">Cost Delta: {deltaLabel}</p>
+    </div>
+  )
+}
+
+function DispatchScheduleTable({
+  facilities,
+  onReset,
+  onHourChange,
+}: {
+  readonly facilities: readonly SolvedFacilitySchedule[]
+  readonly onReset: () => void
+  readonly onHourChange: (facId: string, blockId: string, val: string) => void
+}) {
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold text-slate-800">
+            Station-by-Station Constrained LP Dispatch Schedule &amp; Physical Block Overrides
+          </h3>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Each block enforces its physical window cap (B1 ≤ 8h, B2 ≤ 6h, B3 ≤ 6h, B4 ≤ 4h) and
+            updates daily hydraulic mass balance &amp; reservoir storage live
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onReset}
+          className="text-[11px] font-semibold text-[#0038A8] hover:underline flex items-center gap-1 cursor-pointer"
+        >
+          <RefreshCw size={11} /> Reset to Constrained LP Optimum
+        </button>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+              <th className="px-4 py-2.5 text-left">Pumping Station &amp; Hydraulics</th>
+              <th className="px-4 py-2.5 text-left">Time Block (Cap)</th>
+              <th className="px-3 py-2.5 text-left">Tariff</th>
+              <th className="px-3 py-2.5 text-center">Baseline Hrs</th>
+              <th className="px-4 py-2.5 text-center">Dispatch Hrs</th>
+              <th className="px-3 py-2.5 text-center">Δ Shift</th>
+              <th className="px-4 py-2.5 text-right">Daily Volume</th>
+              <th className="px-4 py-2.5 text-right">Baseline Cost</th>
+              <th className="px-4 py-2.5 text-right">Dispatch Cost</th>
+              <th className="px-4 py-2.5 text-center">Cost Δ</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {facilities.map((facRow) =>
+              facRow.blocks.map((b, bi) => {
+                const deltaH = Number((b.effectiveHours - b.baselineHours).toFixed(1))
+                const lineSavings = b.baselineMonthlyCostPhp - b.effectiveMonthlyCostPhp
+                const lineSavingsPct =
+                  b.baselineMonthlyCostPhp > 0
+                    ? ((lineSavings / b.baselineMonthlyCostPhp) * 100).toFixed(1)
+                    : "0.0"
+                const hourDelta = getHourDeltaDisplay(deltaH)
+                const costDelta = getCostDeltaDisplay(lineSavings, lineSavingsPct)
+                const rowClass = facRow.isOffline
+                  ? "bg-red-50/30 opacity-60"
+                  : "hover:bg-slate-50/70"
+                const dutyBadgeClass = facRow.dutyExceeded
+                  ? "bg-red-100 text-red-800 border-red-300 font-bold"
+                  : "bg-blue-50 text-[#0038A8] border-blue-200"
+
+                return (
+                  <tr key={`${facRow.facility.id}-${b.blockId}`} className={`transition-colors ${rowClass}`}>
+                    {bi === 0 && (
+                      <td
+                        rowSpan={facRow.blocks.length}
+                        className="px-4 py-3 font-bold text-slate-900 border-r border-slate-100 align-top bg-slate-50/30 min-w-[215px]"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span>{facRow.facility.station}</span>
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
+                            {facRow.facility.id}
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-normal text-slate-500 mt-0.5">
+                          Flow: <strong>{facRow.dischargeM3PerHr} m³/h</strong> ·{" "}
+                          <strong>{facRow.specificEnergyKwhPerM3.toFixed(3)} kWh/m³</strong>
+                        </div>
+                        {facRow.facility.tdhMeters !== undefined && (
+                          <div className="text-[10px] font-normal text-slate-400 mt-0.5">
+                            TDH {facRow.facility.tdhMeters}m · η{" "}
+                            {facRow.facility.wireToWaterEfficiencyPct ?? 64.5}%
+                          </div>
+                        )}
+                        <div className="mt-1.5">
+                          {facRow.isOffline ? (
+                            <span className="inline-block text-[9px] font-bold text-red-800 bg-red-100 border border-red-200 rounded px-1.5 py-0.5">
+                              N-1 OFFLINE (MAINTENANCE)
+                            </span>
+                          ) : (
+                            <span
+                              className={`inline-block text-[9px] font-semibold rounded px-1.5 py-0.5 border ${dutyBadgeClass}`}
+                            >
+                              Duty: {facRow.totalEffectiveHours}h / {facRow.effectiveMaxDutyHours}h
+                              max ({facRow.dailyVolumeM3.toLocaleString()} m³/d)
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    )}
+
+                    <td className="px-4 py-2.5 text-slate-700 font-medium">
+                      {b.blockLabel}{" "}
+                      <span className="text-[10px] text-slate-400 font-mono">(≤{b.maxHours}h)</span>
+                    </td>
+
+                    <td className="px-3 py-2.5">
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${getTariffBadgeClass(b.tariffPeriod)}`}
+                      >
+                        ₱{b.ratePhpPerKwh.toFixed(2)}
+                      </span>
+                    </td>
+
+                    <td className="px-3 py-2.5 text-center font-mono text-slate-600">
+                      {b.baselineHours.toFixed(1)}h
+                    </td>
+
+                    <td className="px-4 py-2 text-center">
+                      <input
+                        type="number"
+                        aria-label={`${facRow.facility.station} ${b.blockLabel} hours`}
+                        min={0}
+                        max={b.maxHours}
+                        step={0.5}
+                        disabled={facRow.isOffline}
+                        value={b.effectiveHours}
+                        onChange={(e) => onHourChange(facRow.facility.id, b.blockId, e.target.value)}
+                        className="w-16 text-center font-mono text-xs font-bold text-[#0038A8] border border-blue-200 rounded-md py-1 bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-[#0038A8]/20 disabled:opacity-40"
+                      />
+                    </td>
+
+                    <td className="px-3 py-2.5 text-center">
+                      <span
+                        className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${hourDelta.badgeClass}`}
+                      >
+                        {hourDelta.label}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-2.5 text-right font-mono text-slate-700">
+                      {b.dispatchedDailyM3.toLocaleString()} m³
+                    </td>
+
+                    <td className="px-4 py-2.5 text-right font-mono text-slate-600">
+                      ₱{b.baselineMonthlyCostPhp.toLocaleString()}
+                    </td>
+
+                    <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
+                      ₱{b.effectiveMonthlyCostPhp.toLocaleString()}
+                    </td>
+
+                    <td className="px-4 py-2.5 text-center">
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${costDelta.badgeClass}`}
+                      >
+                        {costDelta.label}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+function TopsisPrioritizationCard({
+  rows,
+  totalZoneCount,
+  showAll21Zones,
+  topsisProfile,
+  deficitAmountM3,
+  onSelectProfile,
+  onToggleAll,
+}: {
+  readonly rows: readonly DynamicMcdaRow[]
+  readonly totalZoneCount: number
+  readonly showAll21Zones: boolean
+  readonly topsisProfile: TopsisProfileId
+  readonly deficitAmountM3: number
+  readonly onSelectProfile: (pid: TopsisProfileId) => void
+  readonly onToggleAll: () => void
+}) {
+  const hasDeficit = deficitAmountM3 > 35
+  const statusPillClass = hasDeficit
+    ? "bg-red-100 text-red-800 border-red-200"
+    : "bg-emerald-50 text-emerald-800 border-emerald-200"
+  const statusPillText = hasDeficit
+    ? `Rotational Rationing Active (-${deficitAmountM3.toLocaleString()} m³/d Deficit)`
+    : "24h Supply Feasible · Nocturnal PRV Leakage Priority Mode"
+
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100 space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <Scale size={16} className="text-[#0038A8]" />
+              <h3 className="text-sm font-bold text-slate-800">
+                Live 21-DMA Multi-Criteria Decision Analysis (Euclidean TOPSIS) — Intervention &amp;
+                Rationing Matrix
+              </h3>
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Active Criteria Weights: {TOPSIS_PROFILES[topsisProfile].subtitle}
+            </p>
+          </div>
+
+          <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${statusPillClass}`}>
+            {statusPillText}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-slate-500 mr-1">
+              TOPSIS Weight Strategy:
+            </span>
+            {TOPSIS_PROFILE_IDS.map((pid) => (
+              <button
+                key={pid}
+                type="button"
+                onClick={() => onSelectProfile(pid)}
+                className={`text-[11px] px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
+                  topsisProfile === pid
+                    ? "bg-[#0038A8] text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {TOPSIS_PROFILES[pid].label}
+              </button>
+            ))}
+          </div>
+
+          {totalZoneCount > 8 && (
+            <button
+              type="button"
+              onClick={onToggleAll}
+              className="text-xs font-semibold text-[#0038A8] hover:underline cursor-pointer"
+            >
+              {showAll21Zones
+                ? "Show Top 8 Priority DMAs"
+                : `View All ${totalZoneCount} Tabaco City DMAs`}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
+              <th className="px-4 py-2.5 text-center">Rank</th>
+              <th className="px-4 py-2.5 text-left">Service Zone &amp; Barangays</th>
+              <th className="px-3 py-2.5 text-center">
+                TOPSIS (C<sub>i</sub>)
+              </th>
+              <th className="px-3 py-2.5 text-center">Priority</th>
+              <th className="px-3 py-2.5 text-right">Live NRW %</th>
+              <th className="px-3 py-2.5 text-right">Unbilled Loss</th>
+              <th className="px-3 py-2.5 text-center">Supply Window</th>
+              <th className="px-3 py-2.5 text-center">Tanker Dispatch</th>
+              <th className="px-5 py-2.5 text-left">Prescriptive Engineering Directive</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((row) => (
+              <tr key={row.zoneId} className="hover:bg-slate-50/70 transition-colors">
+                <td className="px-4 py-3 text-center font-bold text-slate-800">#{row.rank}</td>
+                <td className="px-4 py-3">
+                  <div className="font-semibold text-[#0038A8]">{row.zoneLabel}</div>
+                  <div className="text-[10px] text-slate-400">
+                    {row.barangays} · {row.population.toLocaleString()} residents ·{" "}
+                    {row.pipeAgeYears}yr mains
+                  </div>
+                </td>
+                <td className="px-3 py-3 text-center font-mono font-bold text-slate-900">
+                  {row.topsisScore.toFixed(4)}
+                </td>
+                <td className="px-3 py-3 text-center">
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded ${PRIORITY_BADGE_CLASSES[row.priorityLevel]}`}
+                  >
+                    {row.priorityLevel}
+                  </span>
+                </td>
+                <td
+                  className={`px-3 py-3 text-right font-mono font-bold ${
+                    row.nrwPct >= 20 ? "text-red-600" : "text-slate-700"
+                  }`}
+                >
+                  {row.nrwPct.toFixed(1)}%
+                </td>
+                <td className="px-3 py-3 text-right font-mono text-slate-700">
+                  {row.lossM3PerMonth.toLocaleString()} m³/mo
+                </td>
+                <td className="px-3 py-3 text-center">
+                  <span
+                    className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
+                      row.rationedHours < 24
+                        ? "bg-amber-100 text-amber-900"
+                        : "bg-emerald-50 text-emerald-800"
+                    }`}
+                  >
+                    {row.rationedHours}h / day
+                  </span>
+                </td>
+                <td className="px-3 py-3 text-center">
+                  {row.tankerPriority !== null ? (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                      Tanker #{row.tankerPriority}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-medium text-slate-400">Standby</span>
+                  )}
+                </td>
+                <td className="px-5 py-3 text-slate-600 text-[11px] leading-relaxed">
+                  {row.recommendedAction}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
 }
 
 export function OptimizationScreen() {
@@ -732,18 +1290,16 @@ export function OptimizationScreen() {
   )
 
   const facilities = prescriptive.facilities
-  const tariffs: TariffBlock[] = prescriptive.tariffs
-  const gravitySprings: GravitySpringRow[] = useMemo(() => {
-    if (prescriptive.gravitySprings && prescriptive.gravitySprings.length > 0) {
-      return prescriptive.gravitySprings
-    }
-    return []
-  }, [prescriptive.gravitySprings])
+  const tariffs: readonly TariffBlock[] = prescriptive.tariffs
+  const gravitySprings = useMemo<readonly GravitySpringRow[]>(
+    () => prescriptive.gravitySprings ?? [],
+    [prescriptive.gravitySprings]
+  )
 
-  const weatherDemandDeltaM3 = useMemo(() => {
-    if (!liveWeather) return 0
-    return calcDemandDelta(liveWeather.temperature, liveWeather.rainfallToday)
-  }, [liveWeather])
+  const weatherDemandDeltaM3 = useMemo(
+    () => (liveWeather ? calcDemandDelta(liveWeather.temperature, liveWeather.rainfallToday) : 0),
+    [liveWeather]
+  )
 
   const scenarioCfg = SCENARIO_CONFIGS[activeScenario]
 
@@ -774,14 +1330,16 @@ export function OptimizationScreen() {
     [lpSolution, reservoirs]
   )
 
+  const deficitAmountM3 = Math.max(0, -lpSolution.surplusOrDeficitM3)
+
   const dynamicMcdaRows = useMemo(
     () =>
       computeLiveTopsisPrioritization({
         zones,
         profile: TOPSIS_PROFILES[topsisProfile],
-        deficitM3PerDay: Math.max(0, -lpSolution.surplusOrDeficitM3),
+        deficitM3PerDay: deficitAmountM3,
       }),
-    [zones, topsisProfile, lpSolution.surplusOrDeficitM3]
+    [zones, topsisProfile, deficitAmountM3]
   )
 
   const visibleMcdaRows = useMemo(
@@ -789,7 +1347,43 @@ export function OptimizationScreen() {
     [dynamicMcdaRows, showAll21Zones]
   )
 
-  const hasManualEdits = Object.keys(editedHoursMap).length > 0
+  const dispatchChartData = useMemo<DispatchChartPoint[]>(
+    () =>
+      tariffs.map((t) => {
+        let baselineHours = 0
+        let optHours = 0
+        let dispatchedM3 = 0
+        for (const fac of lpSolution.facilities) {
+          const blk = fac.blocks.find((b) => b.blockId === t.blockId)
+          if (blk) {
+            baselineHours += blk.baselineHours
+            optHours += blk.effectiveHours
+            dispatchedM3 += blk.dispatchedDailyM3
+          }
+        }
+        return {
+          block: t.timeRange.replace(/\s*\(\dh\)/, ""),
+          baselineHours: Number(baselineHours.toFixed(1)),
+          optHours: Number(optHours.toFixed(1)),
+          tariffRate: t.ratePhpPerKwh,
+          dispatchedM3,
+        }
+      }),
+    [tariffs, lpSolution.facilities]
+  )
+
+  const facilityCostChartData = useMemo<FacilityCostChartPoint[]>(
+    () =>
+      lpSolution.facilities.map((f) => ({
+        name: f.facility.station.replace(" no. ", " #"),
+        currentCost: f.baselineMonthlyCostPhp,
+        optimizedCost: f.effectiveMonthlyCostPhp,
+        savings: f.monthlySavingsPhp,
+        kwhPerM3: f.specificEnergyKwhPerM3,
+        isOffline: f.isOffline,
+      })),
+    [lpSolution.facilities]
+  )
 
   const handleScenarioSwitch = (next: ScenarioId) => {
     setActiveScenario(next)
@@ -803,12 +1397,12 @@ export function OptimizationScreen() {
     setSolveIteration((prev) => prev + 1)
     if (facId === "NONE") {
       toast.info("All 8 pumping stations restored online")
-    } else {
-      const target = facilities.find((f) => f.id === facId)
-      toast.warning(`N-1 Outage Active: ${target?.station ?? facId} taken offline`, {
-        description: "Merit-order LP redistributed load across remaining active deep wells.",
-      })
+      return
     }
+    const target = facilities.find((f) => f.id === facId)
+    toast.warning(`N-1 Outage Active: ${target?.station ?? facId} taken offline`, {
+      description: "Merit-order LP redistributed load across remaining active deep wells.",
+    })
   }
 
   const handleHourChange = (facId: string, blockId: string, val: string) => {
@@ -845,7 +1439,7 @@ export function OptimizationScreen() {
       const offlineStation =
         offlineFacilityId === "NONE"
           ? "None (All 8 deep wells online)"
-          : facilities.find((f) => f.id === offlineFacilityId)?.station ?? offlineFacilityId
+          : (facilities.find((f) => f.id === offlineFacilityId)?.station ?? offlineFacilityId)
 
       const topStationsSummary = lpSolution.facilities
         .slice(0, 5)
@@ -856,11 +1450,17 @@ export function OptimizationScreen() {
         )
         .join("; ")
 
+      const weatherSign = weatherDemandDeltaM3 >= 0 ? "+" : ""
+      const balanceText =
+        lpSolution.surplusOrDeficitM3 >= 0
+          ? `Surplus +${lpSolution.surplusOrDeficitM3}`
+          : `DEFICIT ${lpSolution.surplusOrDeficitM3}`
+
       const prompt = [
-        `Act as TCWD Chief Hydraulic & SCADA Optimization Engineer. Stress-test this active pump dispatch schedule in 3 concise, technical bullet points (1. Hydraulic Mass-Balance & Reservoir Buffer, 2. APEC Tariff & Specific-Energy Arbitrage, 3. Immediate Valve/SCADA Operator Directive):`,
+        "Act as TCWD Chief Hydraulic & SCADA Optimization Engineer. Stress-test this active pump dispatch schedule in 3 concise, technical bullet points (1. Hydraulic Mass-Balance & Reservoir Buffer, 2. APEC Tariff & Specific-Energy Arbitrage, 3. Immediate Valve/SCADA Operator Directive):",
         `- Scenario: ${scenarioCfg.label} | Thermal Duty Cap: ${dutyCapHours}h/day | N-1 Outage: ${offlineStation}`,
-        `- Demand Target: ${lpSolution.requiredDailyDemandM3.toLocaleString()} m³/day (Weather Heat-Index Delta: ${weatherDemandDeltaM3 >= 0 ? "+" : ""}${weatherDemandDeltaM3} m³/d)`,
-        `- Supply: Mayon Gravity Springs ${lpSolution.activeGravityDailyM3.toLocaleString()} m³/d + Deep Wells ${lpSolution.dispatchedPumpedDailyM3.toLocaleString()} m³/d = ${lpSolution.totalDailySupplyM3.toLocaleString()} m³/d (${lpSolution.surplusOrDeficitM3 >= 0 ? `Surplus +${lpSolution.surplusOrDeficitM3}` : `DEFICIT ${lpSolution.surplusOrDeficitM3}`} m³/d)`,
+        `- Demand Target: ${lpSolution.requiredDailyDemandM3.toLocaleString()} m³/day (Weather Heat-Index Delta: ${weatherSign}${weatherDemandDeltaM3} m³/d)`,
+        `- Supply: Mayon Gravity Springs ${lpSolution.activeGravityDailyM3.toLocaleString()} m³/d + Deep Wells ${lpSolution.dispatchedPumpedDailyM3.toLocaleString()} m³/d = ${lpSolution.totalDailySupplyM3.toLocaleString()} m³/d (${balanceText} m³/d)`,
         `- Reservoir Diurnal Swing: Min ${reservoirSim.minPct}% to Max ${reservoirSim.maxPct}% across ${reservoirSim.totalCapacityM3.toLocaleString()} m³ storage`,
         `- Monthly Power Cost: ₱${lpSolution.optimizedMonthlyCostPhp.toLocaleString()} vs Baseline ₱${lpSolution.baselineMonthlyCostPhp.toLocaleString()} (Net Savings ₱${lpSolution.monthlySavingsPhp.toLocaleString()}/mo, Blended ${lpSolution.blendedSpecificEnergyKwhPerM3} kWh/m³)`,
         `- Key Wells: ${topStationsSummary}`,
@@ -900,8 +1500,9 @@ export function OptimizationScreen() {
       "------------------------------------------------------------------------------------------------",
       "STATION              | BLOCK                      | TARIFF     | RUN HRS | DISPATCH VOL | MONTHLY COST",
       ...lpSolution.facilities.flatMap((f) =>
-        f.blocks.map((b) =>
-          `${f.facility.station.padEnd(20)} | ${b.blockLabel.padEnd(26)} | ₱${b.ratePhpPerKwh.toFixed(2)}/kWh | ${b.effectiveHours.toFixed(1).padStart(5)}h | ${`${b.dispatchedDailyM3.toLocaleString()} m³/d`.padStart(12)} | ₱${b.effectiveMonthlyCostPhp.toLocaleString()}`
+        f.blocks.map(
+          (b) =>
+            `${f.facility.station.padEnd(20)} | ${b.blockLabel.padEnd(26)} | ₱${b.ratePhpPerKwh.toFixed(2)}/kWh | ${b.effectiveHours.toFixed(1).padStart(5)}h | ${`${b.dispatchedDailyM3.toLocaleString()} m³/d`.padStart(12)} | ₱${b.effectiveMonthlyCostPhp.toLocaleString()}`
         )
       ),
       "------------------------------------------------------------------------------------------------",
@@ -922,44 +1523,6 @@ export function OptimizationScreen() {
       })
   }
 
-  const dispatchChartData = useMemo(
-    () =>
-      tariffs.map((t) => {
-        let baselineHours = 0
-        let optHours = 0
-        let dispatchedM3 = 0
-        for (const fac of lpSolution.facilities) {
-          const blk = fac.blocks.find((b) => b.blockId === t.blockId)
-          if (blk) {
-            baselineHours += blk.baselineHours
-            optHours += blk.effectiveHours
-            dispatchedM3 += blk.dispatchedDailyM3
-          }
-        }
-        return {
-          block: t.timeRange.replace(/\s*\(\dh\)/, ""),
-          baselineHours: Number(baselineHours.toFixed(1)),
-          optHours: Number(optHours.toFixed(1)),
-          tariffRate: t.ratePhpPerKwh,
-          dispatchedM3,
-        }
-      }),
-    [tariffs, lpSolution.facilities]
-  )
-
-  const facilityCostChartData = useMemo(
-    () =>
-      lpSolution.facilities.map((f) => ({
-        name: f.facility.station.replace(" no. ", " #"),
-        currentCost: f.baselineMonthlyCostPhp,
-        optimizedCost: f.effectiveMonthlyCostPhp,
-        savings: f.monthlySavingsPhp,
-        kwhPerM3: f.specificEnergyKwhPerM3,
-        isOffline: f.isOffline,
-      })),
-    [lpSolution.facilities]
-  )
-
   if (loading && facilities.length === 0) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-10 text-center space-y-2">
@@ -974,7 +1537,20 @@ export function OptimizationScreen() {
     )
   }
 
-  const deficitAmountM3 = Math.max(0, -lpSolution.surplusOrDeficitM3)
+  const hasManualEdits = Object.keys(editedHoursMap).length > 0
+  const massBalanceStatusText = getMassBalanceStatusText(lpSolution.isFeasible, deficitAmountM3)
+  const weatherDeltaText =
+    weatherDemandDeltaM3 >= 0
+      ? `+${weatherDemandDeltaM3.toLocaleString()}`
+      : weatherDemandDeltaM3.toLocaleString()
+  const surplusText =
+    lpSolution.surplusOrDeficitM3 >= 0
+      ? `+${lpSolution.surplusOrDeficitM3.toLocaleString()} m³/d reserve buffer`
+      : `${lpSolution.surplusOrDeficitM3.toLocaleString()} m³/d deficit`
+  const savingsSubtext =
+    lpSolution.savingsPct >= 0
+      ? `−${lpSolution.savingsPct.toFixed(1)}% APEC Power & O&M Bill`
+      : `+${Math.abs(lpSolution.savingsPct).toFixed(1)}% vs Baseline`
 
   return (
     <div className="space-y-6">
@@ -1037,8 +1613,8 @@ export function OptimizationScreen() {
         </div>
       </div>
 
-      {/* Live Gemini AI Stress-Test Audit Drawer (when invoked) */}
-      {aiAuditResult && (
+      {/* Live Gemini AI Stress-Test Audit Drawer */}
+      {aiAuditResult !== null && (
         <div className="bg-gradient-to-r from-indigo-950 via-slate-900 to-blue-950 text-white rounded-xl border border-indigo-500/30 p-4 shadow-md space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -1069,21 +1645,18 @@ export function OptimizationScreen() {
               <Sliders size={13} className="text-slate-400" />
               Hydrological Scenario:
             </span>
-            {(Object.keys(SCENARIO_CONFIGS) as ScenarioId[]).map((sid) => {
+            {SCENARIO_IDS.map((sid) => {
               const cfg = SCENARIO_CONFIGS[sid]
-              const isSelected = activeScenario === sid
-              let activeBtnClass = "bg-[#0038A8] text-white shadow-sm font-semibold"
-              if (sid === "moderate") activeBtnClass = "bg-amber-600 text-white shadow-sm font-semibold"
-              if (sid === "severe") activeBtnClass = "bg-red-600 text-white shadow-sm font-semibold"
-
+              const btnClass =
+                activeScenario === sid
+                  ? getScenarioActiveClass(sid)
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100"
               return (
                 <button
                   key={sid}
                   type="button"
                   onClick={() => handleScenarioSwitch(sid)}
-                  className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${
-                    isSelected ? activeBtnClass : "bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  }`}
+                  className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all cursor-pointer ${btnClass}`}
                 >
                   {cfg.label}
                 </button>
@@ -1107,7 +1680,6 @@ export function OptimizationScreen() {
           </div>
         </div>
 
-        {/* Row 2: N-1 Contingency Simulator + Thermal Motor Duty Limit + Live Weather Coupling */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
           <div className="bg-slate-50 rounded-lg p-2.5 border border-slate-200/70">
             <label
@@ -1173,8 +1745,7 @@ export function OptimizationScreen() {
               </span>
             </div>
             <p className="text-sm font-bold font-mono text-slate-800 mt-1">
-              {weatherDemandDeltaM3 >= 0 ? `+${weatherDemandDeltaM3.toLocaleString()}` : weatherDemandDeltaM3.toLocaleString()}{" "}
-              m³/day{" "}
+              {weatherDeltaText} m³/day{" "}
               <span className="text-[11px] font-sans font-normal text-slate-500">
                 climate delta
               </span>
@@ -1213,11 +1784,7 @@ export function OptimizationScreen() {
                       : "bg-red-100 text-red-800"
                   }`}
                 >
-                  {lpSolution.isFeasible
-                    ? "100% Volumetric Demand Satisfied"
-                    : deficitAmountM3 > 35
-                      ? `Supply Shortfall: -${deficitAmountM3.toLocaleString()} m³/day (TOPSIS Rationing Active)`
-                      : "Motor Thermal Duty Cap Exceeded"}
+                  {massBalanceStatusText}
                 </span>
                 {hasManualEdits && (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
@@ -1245,9 +1812,7 @@ export function OptimizationScreen() {
                       : "text-red-700 font-bold"
                   }
                 >
-                  {lpSolution.surplusOrDeficitM3 >= 0
-                    ? `+${lpSolution.surplusOrDeficitM3.toLocaleString()} m³/d reserve buffer`
-                    : `${lpSolution.surplusOrDeficitM3.toLocaleString()} m³/d deficit`}
+                  {surplusText}
                 </span>
                 )
               </p>
@@ -1284,7 +1849,7 @@ export function OptimizationScreen() {
         </div>
       </div>
 
-      {/* Mayon Upland Gravity Spring Baseflow Strip (₱0.00/kWh) */}
+      {/* Mayon Upland Gravity Spring Baseflow Strip */}
       {gravitySprings.length > 0 && (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
@@ -1302,6 +1867,10 @@ export function OptimizationScreen() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {gravitySprings.map((spr) => {
               const activeYield = Math.round(spr.dailyYieldM3 * scenarioCfg.springYieldFactor)
+              const yieldNote =
+                scenarioCfg.springYieldFactor < 1
+                  ? `Base ${spr.dailyYieldM3.toLocaleString()} m³/d`
+                  : "₱0.00/kWh"
               return (
                 <div
                   key={spr.id}
@@ -1322,11 +1891,7 @@ export function OptimizationScreen() {
                     <p className="text-sm font-bold font-mono text-cyan-900">
                       {activeYield.toLocaleString()} m³/d
                     </p>
-                    <p className="text-[10px] font-mono text-slate-500">
-                      {scenarioCfg.springYieldFactor < 1
-                        ? `Base ${spr.dailyYieldM3.toLocaleString()} m³/d`
-                        : "₱0.00/kWh"}
-                    </p>
+                    <p className="text-[10px] font-mono text-slate-500">{yieldNote}</p>
                   </div>
                 </div>
               )
@@ -1335,11 +1900,11 @@ export function OptimizationScreen() {
         </div>
       )}
 
-      {/* Mathematical LP Problem Formulation (Collapsible) */}
+      {/* Mathematical LP Problem Formulation */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-all">
         <button
           type="button"
-          onClick={() => setShowFormulation(!showFormulation)}
+          onClick={() => setShowFormulation((prev) => !prev)}
           className="w-full px-4 py-3 bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-between text-left transition-colors cursor-pointer group"
         >
           <div className="flex items-center gap-2.5">
@@ -1440,9 +2005,7 @@ export function OptimizationScreen() {
           <p className="text-xl font-bold font-mono text-emerald-700 mt-1">
             ₱{lpSolution.optimizedMonthlyCostPhp.toLocaleString()}
           </p>
-          <p className="text-[11px] text-emerald-600 mt-1">
-            Merit-order + Night Off-Peak pre-fill
-          </p>
+          <p className="text-[11px] text-emerald-600 mt-1">Merit-order + Night Off-Peak pre-fill</p>
         </div>
 
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
@@ -1455,11 +2018,7 @@ export function OptimizationScreen() {
           <p className="text-xl font-bold font-mono text-emerald-800 mt-1">
             ₱{Math.max(0, lpSolution.monthlySavingsPhp).toLocaleString()}
           </p>
-          <p className="text-[11px] font-bold text-emerald-700 mt-1">
-            {lpSolution.savingsPct >= 0
-              ? `−${lpSolution.savingsPct.toFixed(1)}% APEC Power & O&M Bill`
-              : `+${Math.abs(lpSolution.savingsPct).toFixed(1)}% vs Baseline`}
-          </p>
+          <p className="text-[11px] font-bold text-emerald-700 mt-1">{savingsSubtext}</p>
         </div>
 
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
@@ -1474,7 +2033,9 @@ export function OptimizationScreen() {
           </p>
           <p className="text-[11px] text-blue-700 mt-1">
             Volumetric Reliability:{" "}
-            <strong className={lpSolution.reliabilityPct >= 98 ? "text-emerald-700" : "text-red-600"}>
+            <strong
+              className={lpSolution.reliabilityPct >= 98 ? "text-emerald-700" : "text-red-600"}
+            >
               {lpSolution.reliabilityPct.toFixed(1)}%
             </strong>
           </p>
@@ -1552,29 +2113,7 @@ export function OptimizationScreen() {
                   fill: "#64748B",
                 }}
               />
-              <RTooltip
-                content={({ active, payload }) => {
-                  const first = payload?.[0]
-                  if (!active || !first) return null
-                  const pt = first.payload as DiurnalStoragePoint
-                  return (
-                    <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-lg text-[11px] space-y-1">
-                      <p className="font-bold border-b border-white/20 pb-1">
-                        Hour {pt.hour} (Block {pt.blockId})
-                      </p>
-                      <p className="text-blue-300">
-                        Hourly Supply Inflow: <strong>{pt.supplyM3.toLocaleString()} m³/h</strong>
-                      </p>
-                      <p className="text-slate-300">
-                        Hourly Network Demand: <strong>{pt.demandM3.toLocaleString()} m³/h</strong>
-                      </p>
-                      <p className="text-teal-300 font-bold">
-                        Reservoir Level: {pt.storagePct}% ({pt.storageM3.toLocaleString()} m³)
-                      </p>
-                    </div>
-                  )
-                }}
-              />
+              <RTooltip content={<ReservoirTooltip />} />
               <Legend wrapperStyle={{ fontSize: 10, paddingTop: 6 }} />
               <Area
                 yAxisId="flow"
@@ -1609,7 +2148,7 @@ export function OptimizationScreen() {
         </div>
       </div>
 
-      {/* Visual Optimization Graphs (Peak Shaving & Cost Comparison) */}
+      {/* Visual Optimization Graphs */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <div className="border-b border-slate-100 pb-2">
@@ -1652,32 +2191,7 @@ export function OptimizationScreen() {
                   unit="₱"
                   domain={[0, 15]}
                 />
-                <RTooltip
-                  content={({ active, payload }) => {
-                    const first = payload?.[0]
-                    if (!active || !first) return null
-                    const data = first.payload as (typeof dispatchChartData)[number]
-                    const diff = data.optHours - data.baselineHours
-                    return (
-                      <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-lg text-[11px] space-y-1">
-                        <p className="font-bold border-b border-white/20 pb-1">{data.block}</p>
-                        <p className="text-slate-300">
-                          Baseline Run: <strong className="text-white">{data.baselineHours}h</strong>
-                        </p>
-                        <p className="text-blue-300">
-                          LP Dispatch: <strong className="text-white">{data.optHours}h</strong> (
-                          {diff >= 0 ? `+${diff.toFixed(1)}h` : `${diff.toFixed(1)}h`})
-                        </p>
-                        <p className="text-teal-300">
-                          Pumped Volume: <strong>{data.dispatchedM3.toLocaleString()} m³/d</strong>
-                        </p>
-                        <p className="text-purple-300">
-                          APEC Tariff: <strong>₱{data.tariffRate.toFixed(2)}/kWh</strong>
-                        </p>
-                      </div>
-                    )
-                  }}
-                />
+                <RTooltip content={<DispatchHoursTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 10, paddingTop: 6 }} />
                 <Bar
                   yAxisId="left"
@@ -1743,35 +2257,7 @@ export function OptimizationScreen() {
                   tickLine={false}
                   tickFormatter={(v: number) => `₱${(v / 1000).toFixed(0)}k`}
                 />
-                <RTooltip
-                  content={({ active, payload }) => {
-                    const first = payload?.[0]
-                    if (!active || !first) return null
-                    const data = first.payload as (typeof facilityCostChartData)[number]
-                    return (
-                      <div className="bg-slate-900 text-white p-2.5 rounded-lg shadow-lg text-[11px] space-y-1">
-                        <p className="font-bold border-b border-white/20 pb-1">
-                          {data.name} ({data.kwhPerM3.toFixed(3)} kWh/m³)
-                        </p>
-                        <p className="text-slate-300">
-                          Baseline Cost: <strong>₱{data.currentCost.toLocaleString()}</strong>
-                        </p>
-                        <p className="text-teal-300">
-                          LP Dispatch Cost:{" "}
-                          <strong>
-                            {data.isOffline ? "OFFLINE (₱0)" : `₱${data.optimizedCost.toLocaleString()}`}
-                          </strong>
-                        </p>
-                        <p className="text-blue-300 font-bold">
-                          Cost Delta:{" "}
-                          {data.savings >= 0
-                            ? `−₱${data.savings.toLocaleString()} saved`
-                            : `+₱${Math.abs(data.savings).toLocaleString()} merit load`}
-                        </p>
-                      </div>
-                    )
-                  }}
-                />
+                <RTooltip content={<FacilityCostTooltip />} />
                 <Legend wrapperStyle={{ fontSize: 10, paddingTop: 6 }} />
                 <Bar
                   dataKey="currentCost"
@@ -1810,374 +2296,49 @@ export function OptimizationScreen() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          {tariffs.map((t) => {
-            let cardClass = "bg-blue-50/40 border-blue-200"
-            let pillClass = "bg-blue-100 text-blue-800"
-            if (t.classification === "Off-Peak") {
-              cardClass = "bg-emerald-50/50 border-emerald-200"
-              pillClass = "bg-emerald-100 text-emerald-800"
-            } else if (t.classification === "Peak") {
-              cardClass = "bg-red-50/50 border-red-200"
-              pillClass = "bg-red-100 text-red-800"
-            }
-
-            return (
-              <div key={t.blockId} className={`rounded-lg p-3.5 border transition-all ${cardClass}`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-slate-800">{t.blockName}</span>
-                  <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${pillClass}`}>
-                    {t.classification}
-                  </span>
-                </div>
-                <p className="text-[11px] font-mono text-slate-500 mt-1">{t.timeRange}</p>
-                <p className="text-lg font-bold font-mono text-slate-900 mt-1">
-                  ₱{t.ratePhpPerKwh.toFixed(2)}{" "}
-                  <span className="text-[10px] font-sans font-normal text-slate-500">/ kWh</span>
-                </p>
-                <p className="text-[10px] text-slate-600 mt-2 border-t border-slate-200/60 pt-1.5 leading-relaxed">
-                  {t.strategyDirective}
-                </p>
+          {tariffs.map((t) => (
+            <div
+              key={t.blockId}
+              className={`rounded-lg p-3.5 border transition-all ${getTariffCardClass(t.classification)}`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-xs text-slate-800">{t.blockName}</span>
+                <span
+                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${getTariffBadgeClass(t.classification)}`}
+                >
+                  {t.classification}
+                </span>
               </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Optimal Pumping Dispatch Schedule Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-800">
-              Station-by-Station Constrained LP Dispatch Schedule &amp; Physical Block Overrides
-            </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Each block enforces its physical window cap (B1 ≤ 8h, B2 ≤ 6h, B3 ≤ 6h, B4 ≤ 4h) and
-              updates daily hydraulic mass balance &amp; reservoir storage live
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={resetToLpOptimum}
-            className="text-[11px] font-semibold text-[#0038A8] hover:underline flex items-center gap-1 cursor-pointer"
-          >
-            <RefreshCw size={11} /> Reset to Constrained LP Optimum
-          </button>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
-                <th className="px-4 py-2.5 text-left">Pumping Station &amp; Hydraulics</th>
-                <th className="px-4 py-2.5 text-left">Time Block (Cap)</th>
-                <th className="px-3 py-2.5 text-left">Tariff</th>
-                <th className="px-3 py-2.5 text-center">Baseline Hrs</th>
-                <th className="px-4 py-2.5 text-center">Dispatch Hrs</th>
-                <th className="px-3 py-2.5 text-center">Δ Shift</th>
-                <th className="px-4 py-2.5 text-right">Daily Volume</th>
-                <th className="px-4 py-2.5 text-right">Baseline Cost</th>
-                <th className="px-4 py-2.5 text-right">Dispatch Cost</th>
-                <th className="px-4 py-2.5 text-center">Cost Δ</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {lpSolution.facilities.map((facRow) =>
-                facRow.blocks.map((b, bi) => {
-                  const deltaH = Number((b.effectiveHours - b.baselineHours).toFixed(1))
-                  const lineSavings = b.baselineMonthlyCostPhp - b.effectiveMonthlyCostPhp
-                  const lineSavingsPct =
-                    b.baselineMonthlyCostPhp > 0
-                      ? ((lineSavings / b.baselineMonthlyCostPhp) * 100).toFixed(1)
-                      : "0.0"
-
-                  let tariffBadgeClass = "bg-blue-100 text-blue-800"
-                  if (b.tariffPeriod === "Off-Peak") tariffBadgeClass = "bg-emerald-100 text-emerald-800"
-                  if (b.tariffPeriod === "Peak") tariffBadgeClass = "bg-red-100 text-red-800"
-
-                  return (
-                    <tr
-                      key={`${facRow.facility.id}-${b.blockId}`}
-                      className={`transition-colors ${
-                        facRow.isOffline ? "bg-red-50/30 opacity-60" : "hover:bg-slate-50/70"
-                      }`}
-                    >
-                      {bi === 0 && (
-                        <td
-                          rowSpan={facRow.blocks.length}
-                          className="px-4 py-3 font-bold text-slate-900 border-r border-slate-100 align-top bg-slate-50/30 min-w-[215px]"
-                        >
-                          <div className="flex items-center justify-between gap-1">
-                            <span>{facRow.facility.station}</span>
-                            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
-                              {facRow.facility.id}
-                            </span>
-                          </div>
-                          <div className="text-[10px] font-normal text-slate-500 mt-0.5">
-                            Flow: <strong>{facRow.dischargeM3PerHr} m³/h</strong> ·{" "}
-                            <strong>{facRow.specificEnergyKwhPerM3.toFixed(3)} kWh/m³</strong>
-                          </div>
-                          {facRow.facility.tdhMeters && (
-                            <div className="text-[10px] font-normal text-slate-400 mt-0.5">
-                              TDH {facRow.facility.tdhMeters}m · η{" "}
-                              {facRow.facility.wireToWaterEfficiencyPct ?? 64.5}%
-                            </div>
-                          )}
-                          <div className="mt-1.5">
-                            {facRow.isOffline ? (
-                              <span className="inline-block text-[9px] font-bold text-red-800 bg-red-100 border border-red-200 rounded px-1.5 py-0.5">
-                                N-1 OFFLINE (MAINTENANCE)
-                              </span>
-                            ) : (
-                              <span
-                                className={`inline-block text-[9px] font-semibold rounded px-1.5 py-0.5 border ${
-                                  facRow.dutyExceeded
-                                    ? "bg-red-100 text-red-800 border-red-300 font-bold"
-                                    : "bg-blue-50 text-[#0038A8] border-blue-200"
-                                }`}
-                              >
-                                Duty: {facRow.totalEffectiveHours}h / {facRow.effectiveMaxDutyHours}h
-                                max ({facRow.dailyVolumeM3.toLocaleString()} m³/d)
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                      )}
-
-                      <td className="px-4 py-2.5 text-slate-700 font-medium">
-                        {b.blockLabel}{" "}
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          (≤{b.maxHours}h)
-                        </span>
-                      </td>
-
-                      <td className="px-3 py-2.5">
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${tariffBadgeClass}`}>
-                          ₱{b.ratePhpPerKwh.toFixed(2)}
-                        </span>
-                      </td>
-
-                      <td className="px-3 py-2.5 text-center font-mono text-slate-600">
-                        {b.baselineHours.toFixed(1)}h
-                      </td>
-
-                      <td className="px-4 py-2 text-center">
-                        <input
-                          type="number"
-                          min={0}
-                          max={b.maxHours}
-                          step={0.5}
-                          disabled={facRow.isOffline}
-                          value={b.effectiveHours}
-                          onChange={(e) =>
-                            handleHourChange(facRow.facility.id, b.blockId, e.target.value)
-                          }
-                          className="w-16 text-center font-mono text-xs font-bold text-[#0038A8] border border-blue-200 rounded-md py-1 bg-blue-50/50 focus:outline-none focus:ring-2 focus:ring-[#0038A8]/20 disabled:opacity-40"
-                        />
-                      </td>
-
-                      <td className="px-3 py-2.5 text-center">
-                        <span
-                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            deltaH > 0
-                              ? "bg-blue-100 text-[#0038A8]"
-                              : deltaH < 0
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {deltaH > 0 ? `+${deltaH}h ↑` : deltaH < 0 ? `${deltaH}h ↓` : "0.0h"}
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-700">
-                        {b.dispatchedDailyM3.toLocaleString()} m³
-                      </td>
-
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-600">
-                        ₱{b.baselineMonthlyCostPhp.toLocaleString()}
-                      </td>
-
-                      <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
-                        ₱{b.effectiveMonthlyCostPhp.toLocaleString()}
-                      </td>
-
-                      <td className="px-4 py-2.5 text-center">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            lineSavings > 0
-                              ? "bg-emerald-100 text-emerald-800"
-                              : lineSavings < 0
-                                ? "bg-blue-100 text-[#0038A8]"
-                                : "bg-slate-100 text-slate-600"
-                          }`}
-                        >
-                          {lineSavings > 0
-                            ? `−${lineSavingsPct}%`
-                            : lineSavings < 0
-                              ? "Off-Peak Fill"
-                              : "0%"}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Interactive 21-DMA Multi-Criteria Decision Analysis (MCDA - TOPSIS) */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 space-y-3">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <Scale size={16} className="text-[#0038A8]" />
-                <h3 className="text-sm font-bold text-slate-800">
-                  Live 21-DMA Multi-Criteria Decision Analysis (Euclidean TOPSIS) — Intervention &amp;
-                  Rationing Matrix
-                </h3>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Active Criteria Weights: {TOPSIS_PROFILES[topsisProfile].subtitle}
+              <p className="text-[11px] font-mono text-slate-500 mt-1">{t.timeRange}</p>
+              <p className="text-lg font-bold font-mono text-slate-900 mt-1">
+                ₱{t.ratePhpPerKwh.toFixed(2)}{" "}
+                <span className="text-[10px] font-sans font-normal text-slate-500">/ kWh</span>
+              </p>
+              <p className="text-[10px] text-slate-600 mt-2 border-t border-slate-200/60 pt-1.5 leading-relaxed">
+                {t.strategyDirective}
               </p>
             </div>
-
-            <span
-              className={`text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${
-                deficitAmountM3 > 35
-                  ? "bg-red-100 text-red-800 border-red-200"
-                  : "bg-emerald-50 text-emerald-800 border-emerald-200"
-              }`}
-            >
-              {deficitAmountM3 > 35
-                ? `Rotational Rationing Active (-${deficitAmountM3.toLocaleString()} m³/d Deficit)`
-                : "24h Supply Feasible · Nocturnal PRV Leakage Priority Mode"}
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-500 mr-1">
-                TOPSIS Weight Strategy:
-              </span>
-              {(Object.keys(TOPSIS_PROFILES) as TopsisProfileId[]).map((pid) => (
-                <button
-                  key={pid}
-                  type="button"
-                  onClick={() => setTopsisProfile(pid)}
-                  className={`text-[11px] px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer ${
-                    topsisProfile === pid
-                      ? "bg-[#0038A8] text-white"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
-                >
-                  {TOPSIS_PROFILES[pid].label}
-                </button>
-              ))}
-            </div>
-
-            {dynamicMcdaRows.length > 8 && (
-              <button
-                type="button"
-                onClick={() => setShowAll21Zones((prev) => !prev)}
-                className="text-xs font-semibold text-[#0038A8] hover:underline cursor-pointer"
-              >
-                {showAll21Zones
-                  ? "Show Top 8 Priority DMAs"
-                  : `View All ${dynamicMcdaRows.length} Tabaco City DMAs`}
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/70 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
-                <th className="px-4 py-2.5 text-center">Rank</th>
-                <th className="px-4 py-2.5 text-left">Service Zone &amp; Barangays</th>
-                <th className="px-3 py-2.5 text-center">
-                  TOPSIS (C<sub>i</sub>)
-                </th>
-                <th className="px-3 py-2.5 text-center">Priority</th>
-                <th className="px-3 py-2.5 text-right">Live NRW %</th>
-                <th className="px-3 py-2.5 text-right">Unbilled Loss</th>
-                <th className="px-3 py-2.5 text-center">Supply Window</th>
-                <th className="px-3 py-2.5 text-center">Tanker Dispatch</th>
-                <th className="px-5 py-2.5 text-left">Prescriptive Engineering Directive</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {visibleMcdaRows.map((row) => {
-                let prioBadge = "bg-slate-100 text-slate-600 border border-slate-200"
-                if (row.priorityLevel === "CRITICAL") {
-                  prioBadge = "bg-red-100 text-red-800 border border-red-200"
-                } else if (row.priorityLevel === "HIGH") {
-                  prioBadge = "bg-amber-100 text-amber-800 border border-amber-200"
-                } else if (row.priorityLevel === "MEDIUM") {
-                  prioBadge = "bg-blue-100 text-blue-800 border border-blue-200"
-                }
-
-                return (
-                  <tr key={row.zoneId} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-4 py-3 text-center font-bold text-slate-800">#{row.rank}</td>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-[#0038A8]">{row.zoneLabel}</div>
-                      <div className="text-[10px] text-slate-400">
-                        {row.barangays} · {row.population.toLocaleString()} residents ·{" "}
-                        {row.pipeAgeYears}yr mains
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 text-center font-mono font-bold text-slate-900">
-                      {row.topsisScore.toFixed(4)}
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${prioBadge}`}>
-                        {row.priorityLevel}
-                      </span>
-                    </td>
-                    <td
-                      className={`px-3 py-3 text-right font-mono font-bold ${
-                        row.nrwPct >= 20 ? "text-red-600" : "text-slate-700"
-                      }`}
-                    >
-                      {row.nrwPct.toFixed(1)}%
-                    </td>
-                    <td className="px-3 py-3 text-right font-mono text-slate-700">
-                      {row.lossM3PerMonth.toLocaleString()} m³/mo
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      <span
-                        className={`font-mono text-xs font-bold px-2 py-0.5 rounded ${
-                          row.rationedHours < 24
-                            ? "bg-amber-100 text-amber-900"
-                            : "bg-emerald-50 text-emerald-800"
-                        }`}
-                      >
-                        {row.rationedHours}h / day
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-center">
-                      {row.tankerPriority ? (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
-                          Tanker #{row.tankerPriority}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-medium text-slate-400">Standby</span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 text-slate-600 text-[11px] leading-relaxed">
-                      {row.recommendedAction}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+          ))}
         </div>
       </div>
+
+      {/* Station-by-Station Constrained LP Dispatch Schedule */}
+      <DispatchScheduleTable
+        facilities={lpSolution.facilities}
+        onReset={resetToLpOptimum}
+        onHourChange={handleHourChange}
+      />
+
+      {/* Interactive 21-DMA Multi-Criteria Decision Analysis (MCDA - TOPSIS) */}
+      <TopsisPrioritizationCard
+        rows={visibleMcdaRows}
+        totalZoneCount={dynamicMcdaRows.length}
+        showAll21Zones={showAll21Zones}
+        topsisProfile={topsisProfile}
+        deficitAmountM3={deficitAmountM3}
+        onSelectProfile={setTopsisProfile}
+        onToggleAll={() => setShowAll21Zones((prev) => !prev)}
+      />
 
       {/* AquaStat Generative AI Executive Assistant Directives */}
       <AIAssistantCard />

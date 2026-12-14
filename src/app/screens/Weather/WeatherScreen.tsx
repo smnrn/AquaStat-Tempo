@@ -26,9 +26,9 @@ import { CustomerClassDrilldownModal } from "../../components/modals/CustomerCla
 // Verified Historical PAGASA Albay Cyclone & Watershed Impact Archive (Bicol Region)
 const TYPHOON_LOG = [
   { name: "Super Typhoon Rolly (Goni)", date: "Oct 31, 2020", rainfall: "187 mm/24hr", category: "CAT 5", recovery: "18 days", loss: "62,400 m³" },
-  { name: "Typhoon Reming (Durian)",    date: "Nov 30, 2006", rainfall: "242 mm/24hr", category: "CAT 4", recovery: "31 days", loss: "N/A (pre-2017)" },
-  { name: "Typhoon Nina (Nock-Ten)",    date: "Dec 25, 2016", rainfall: "134 mm/24hr", category: "CAT 3", recovery: "9 days",  loss: "N/A (pre-2017)" },
-  { name: "Typhoon Quinta (Molave)",    date: "Oct 26, 2020", rainfall: "98 mm/24hr",  category: "CAT 2", recovery: "6 days",  loss: "28,100 m³" },
+  { name: "Typhoon Reming (Durian)", date: "Nov 30, 2006", rainfall: "242 mm/24hr", category: "CAT 4", recovery: "31 days", loss: "N/A (pre-2017)" },
+  { name: "Typhoon Nina (Nock-Ten)", date: "Dec 25, 2016", rainfall: "134 mm/24hr", category: "CAT 3", recovery: "9 days", loss: "N/A (pre-2017)" },
+  { name: "Typhoon Quinta (Molave)", date: "Oct 26, 2020", rainfall: "98 mm/24hr", category: "CAT 2", recovery: "6 days", loss: "28,100 m³" },
 ]
 import { useWeatherData, calcDemandDelta } from "../../hooks/useWeatherData"
 
@@ -38,11 +38,11 @@ export function WeatherScreen() {
 
   const WeatherIcon = ({ icon, size = 20 }: { icon: string; size?: number }) => {
     const map: Record<string, ReactNode> = {
-      'sun':           <Sun size={size} className="text-amber-400" />,
+      'sun': <Sun size={size} className="text-amber-400" />,
       'partly-cloudy': <div className="relative inline-flex"><Sun size={size} className="text-amber-400" /><Cloud size={Math.round(size * 0.7)} className="text-slate-300 absolute -bottom-1 -right-1" /></div>,
-      'cloud':         <Cloud size={size} className="text-slate-400" />,
-      'rain':          <CloudRain size={size} className="text-blue-400" />,
-      'storm':         <CloudLightning size={size} className="text-purple-500" />,
+      'cloud': <Cloud size={size} className="text-slate-400" />,
+      'rain': <CloudRain size={size} className="text-blue-400" />,
+      'storm': <CloudLightning size={size} className="text-purple-500" />,
     }
     return <>{map[icon] ?? <Sun size={size} className="text-amber-400" />}</>
   }
@@ -62,8 +62,8 @@ export function WeatherScreen() {
   }
   const days = forecast || []
 
-  const selDay   = days[selectedDay]
-  const demandΔ  = selDay ? calcDemandDelta(selDay.high, selDay.rainMm) : 0
+  const selDay = days[selectedDay]
+  const demandΔ = selDay ? calcDemandDelta(selDay.high, selDay.rainMm) : 0
   const adjDemand = 6400 + demandΔ
 
   return (
@@ -171,13 +171,12 @@ export function WeatherScreen() {
               whileHover={{ y: -2, boxShadow: '0 4px 12px -2px rgba(0,0,0,0.08)' }}
               transition={{ duration: 0.15 }}
               style={{ scrollSnapAlign: 'start' }}
-              className={`flex-shrink-0 w-[88px] flex flex-col items-center p-3 rounded-xl text-center cursor-pointer border transition-all ${
-                selectedDay === i
+              className={`flex-shrink-0 w-[88px] flex flex-col items-center p-3 rounded-xl text-center cursor-pointer border transition-all ${selectedDay === i
                   ? 'bg-[#0038A8] border-[#0038A8] shadow-md shadow-blue-200'
                   : i === 0
-                  ? 'bg-[#0038A8]/6 border-[#0038A8]/15 hover:bg-slate-50 hover:border-slate-200'
-                  : 'border-transparent hover:bg-slate-50 hover:border-slate-200'
-              }`}
+                    ? 'bg-[#0038A8]/6 border-[#0038A8]/15 hover:bg-slate-50 hover:border-slate-200'
+                    : 'border-transparent hover:bg-slate-50 hover:border-slate-200'
+                }`}
             >
               <p className={`text-[11px] font-bold ${selectedDay === i ? 'text-white' : 'text-slate-700'}`}>{d.day}</p>
               <p className={`text-[9px] mb-2 ${selectedDay === i ? 'text-blue-200' : 'text-slate-400'}`}>{d.date}</p>

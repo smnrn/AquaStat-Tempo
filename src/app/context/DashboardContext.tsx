@@ -35,11 +35,11 @@ export interface DistributionReservoirItem {
   pressureHeadPsi: number;
   drawdownHours: number;
   status:
-    | "OPTIMAL BUFFER"
-    | "PRE-FILLED FOR PEAK"
-    | "MODERATE LEVEL"
-    | "DRAWDOWN WARNING"
-    | "CRITICAL DEFICIT";
+  | "OPTIMAL BUFFER"
+  | "PRE-FILLED FOR PEAK"
+  | "MODERATE LEVEL"
+  | "DRAWDOWN WARNING"
+  | "CRITICAL DEFICIT";
   color: string;
   dailyInflowM3: number;
   dailyDemandM3: number;
