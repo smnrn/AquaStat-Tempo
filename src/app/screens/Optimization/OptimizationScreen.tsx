@@ -721,7 +721,7 @@ function solveConstrainedHydraulicLp(params: {
   const rawRateDiff =
     baselineMonthlyKwh > 0 && optimizedMonthlyKwh > 0
       ? totalBaselineElecOnlyMonthlyPhp / (totalBaselineKwhPerDay * 30) -
-        totalOptElecOnlyMonthlyPhp / (totalEffectiveKwhPerDay * 30)
+      totalOptElecOnlyMonthlyPhp / (totalEffectiveKwhPerDay * 30)
       : 0
   const touArbitrageSavingsPhp = Math.round(totalEffectiveKwhPerDay * 30 * rawRateDiff)
   const efficiencyAndMaintSavingsPhp = monthlySavingsPhp - touArbitrageSavingsPhp
@@ -1460,15 +1460,17 @@ function OptimizationProofPanel({
   )
 
   return (
-    <div className="bg-white rounded-xl border border-blue-200/90 shadow-sm overflow-hidden">
-      <div className="px-5 py-3.5 bg-gradient-to-r from-slate-900 via-[#002878] to-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="px-5 py-3.5 bg-blue-50/50 border-b border-blue-100 flex flex-col md:flex-row md:items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-[#0038A8] text-white flex items-center justify-center shrink-0">
+            <CheckCircle2 size={15} />
+          </div>
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-blue-100">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0038A8]">
               Mathematical Proof &amp; Solver Verification Audit (How We Prove LP Optimality)
             </h3>
-            <p className="text-[11px] text-slate-300">
+            <p className="text-[11px] text-slate-500">
               Verifies identical volumetric delivery, physical block/duty limits, reservoir reserve
               continuity, and exact peso cost decomposition
             </p>
@@ -1479,21 +1481,21 @@ function OptimizationProofPanel({
           <button
             type="button"
             onClick={onLoadUnoptimizedBaseline}
-            className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-amber-200 border border-amber-400/30 transition-colors cursor-pointer"
+            className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-colors cursor-pointer shadow-2xs"
           >
             1. Test Unoptimized Baseline (₱0 Savings)
           </button>
           <button
             type="button"
             onClick={onApplyLpOptimum}
-            className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-emerald-500 hover:bg-emerald-600 text-slate-950 transition-colors cursor-pointer"
+            className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#0038A8] hover:bg-[#002b80] text-white transition-colors cursor-pointer shadow-2xs"
           >
             2. Solve LP Optimum (Prove Savings)
           </button>
           <button
             type="button"
             onClick={onSimulateMainWellOutage}
-            className="text-[11px] font-semibold px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-cyan-200 border border-cyan-400/30 transition-colors cursor-pointer"
+            className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0038A8] border border-blue-200 transition-colors cursor-pointer"
           >
             {offlineFacilityId === "PMP-06"
               ? "3. Restore PMP-06 Online"
@@ -1511,11 +1513,10 @@ function OptimizationProofPanel({
                 1. Volumetric Parity
               </span>
               <span
-                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                  isParityVerified
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-amber-100 text-amber-800"
-                }`}
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${isParityVerified
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-amber-100 text-amber-800"
+                  }`}
               >
                 {isParityVerified ? "VERIFIED" : "OVERRIDE ΔV"}
               </span>
@@ -1582,11 +1583,10 @@ function OptimizationProofPanel({
                 4. Physical &amp; Storage Bounds
               </span>
               <span
-                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                  allBlocksValid && reservoirFloorSafe && lpSolution.isFeasible
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-red-100 text-red-800"
-                }`}
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${allBlocksValid && reservoirFloorSafe && lpSolution.isFeasible
+                  ? "bg-emerald-100 text-emerald-800"
+                  : "bg-red-100 text-red-800"
+                  }`}
               >
                 {allBlocksValid && reservoirFloorSafe && lpSolution.isFeasible
                   ? "ALL PASS"
@@ -1963,7 +1963,7 @@ export function OptimizationScreen() {
             type="button"
             onClick={() => void runGeminiScheduleStressTest()}
             disabled={aiAuditLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-[#0038A8] border border-blue-200 hover:bg-blue-100 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
           >
             {aiAuditLoading ? (
               <RefreshCw size={12} className="animate-spin" />
@@ -2000,23 +2000,23 @@ export function OptimizationScreen() {
 
       {/* Live Gemini AI Stress-Test Audit Drawer */}
       {aiAuditResult !== null && (
-        <div className="bg-gradient-to-r from-indigo-950 via-slate-900 to-blue-950 text-white rounded-xl border border-indigo-500/30 p-4 shadow-md space-y-2">
+        <div className="bg-white rounded-xl border border-blue-200 border-l-4 border-l-[#0038A8] p-4 shadow-sm space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Sparkles size={15} className="text-indigo-300" />
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-200">
+              <Sparkles size={15} className="text-[#0038A8]" />
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0038A8]">
                 SCADA &amp; Hydraulic Dispatch Stress-Test ({aiAuditResult.provider})
               </span>
             </div>
             <button
               type="button"
               onClick={() => setAiAuditResult(null)}
-              className="text-[11px] text-slate-300 hover:text-white px-2 py-0.5 rounded bg-white/10 cursor-pointer"
+              className="text-[11px] text-slate-600 hover:text-slate-900 px-2.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 cursor-pointer font-medium"
             >
               Dismiss
             </button>
           </div>
-          <div className="text-xs text-slate-100 whitespace-pre-line leading-relaxed bg-black/25 rounded-lg p-3 border border-white/10">
+          <div className="text-xs text-slate-700 whitespace-pre-line leading-relaxed bg-blue-50/40 rounded-lg p-3 border border-blue-100">
             {aiAuditResult.answer}
           </div>
         </div>
@@ -2143,10 +2143,11 @@ export function OptimizationScreen() {
 
       {/* Live Hydraulic Mass-Balance & Feasibility Banner */}
       <div
-        className={`rounded-xl border p-4 shadow-sm transition-all ${lpSolution.isFeasible
-          ? "bg-gradient-to-r from-emerald-50/90 via-white to-blue-50/70 border-emerald-200"
-          : "bg-gradient-to-r from-red-50 via-amber-50/70 to-white border-red-300"
-          }`}
+        className={`rounded-xl border border-l-4 p-4 shadow-sm transition-all ${
+          lpSolution.isFeasible
+            ? "bg-white border-slate-200 border-l-[#0038A8]"
+            : "bg-red-50/40 border-red-200 border-l-red-600"
+        }`}
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -2287,15 +2288,15 @@ export function OptimizationScreen() {
         <button
           type="button"
           onClick={() => setShowFormulation((prev) => !prev)}
-          className="w-full px-4 py-3 bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-between text-left transition-colors cursor-pointer group"
+          className="w-full px-4 py-3 bg-[#0038A8] hover:bg-[#002b80] text-white flex items-center justify-between text-left transition-colors cursor-pointer group"
         >
           <div className="flex items-center gap-2.5">
-            <Cpu size={16} className="text-cyan-400 shrink-0" />
+            <Cpu size={16} className="text-blue-200 shrink-0" />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="text-xs font-bold tracking-wide uppercase text-blue-200">
+              <span className="text-xs font-bold tracking-wide uppercase text-white">
                 Constrained Hydraulic LP Mathematical Formulation
               </span>
-              <span className="text-[11px] text-slate-400 hidden sm:inline">
+              <span className="text-[11px] text-blue-200 hidden sm:inline">
                 {showFormulation
                   ? "— Click to collapse"
                   : "— Wire-to-water objective, reservoir mass-balance & duty constraints"}
@@ -2303,10 +2304,10 @@ export function OptimizationScreen() {
             </div>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
-            <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/70 border border-emerald-800/80 px-2 py-0.5 rounded hidden md:inline">
+            <span className="text-[10px] font-mono text-white bg-white/15 border border-white/25 px-2 py-0.5 rounded hidden md:inline">
               E_s = TDH_s / (367.1 · η_s)
             </span>
-            <span className="text-xs text-blue-300 group-hover:text-white transition-colors flex items-center gap-1 font-semibold">
+            <span className="text-xs text-blue-100 group-hover:text-white transition-colors flex items-center gap-1 font-semibold">
               <span>{showFormulation ? "Hide" : "Show Formula"}</span>
               {showFormulation ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </span>
@@ -2314,19 +2315,19 @@ export function OptimizationScreen() {
         </button>
 
         {showFormulation && (
-          <div className="p-4 bg-slate-950 text-white space-y-3 border-t border-slate-800">
+          <div className="p-4 bg-blue-50/30 space-y-3 border-t border-blue-100">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-              <div className="bg-black/40 p-3 rounded-lg border border-white/5 space-y-1.5">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider font-sans">
+              <div className="bg-white p-3.5 rounded-lg border border-slate-200 space-y-1.5">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider font-sans">
                   Objective Function (Merit-Order Wire-to-Water Cost Minimization)
                 </p>
-                <p className="text-emerald-300 font-bold text-sm">
+                <p className="text-[#0038A8] font-bold text-sm">
                   Min C = ∑<sub>s=1</sub>
                   <sup>{facilities.length}</sup> ∑<sub>t=1</sub>
                   <sup>4</sup> (Tariff<sub>t</sub> · E<sub>s</sub> + Maint<sub>s</sub>) · Q
                   <sub>s</sub> · u<sub>s,t</sub>
                 </p>
-                <p className="text-[10px] text-slate-400 font-sans leading-relaxed">
+                <p className="text-[11px] text-slate-600 font-sans leading-relaxed">
                   Where specific energy E<sub>s</sub> = H<sub>TDH,s</sub> / (367.1 · η<sub>s</sub>)
                   varies from 0.368 kWh/m³ (PMP-06 main well) to 0.464 kWh/m³ (PMP-08 upland
                   auxiliary), prioritizing low-head high-efficiency bores during Night Off-Peak
@@ -2334,29 +2335,29 @@ export function OptimizationScreen() {
                 </p>
               </div>
 
-              <div className="bg-black/40 p-3 rounded-lg border border-white/5 space-y-1.5">
-                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider font-sans">
+              <div className="bg-white p-3.5 rounded-lg border border-slate-200 space-y-1.5">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider font-sans">
                   Subject To Physical &amp; Hydraulic Constraints
                 </p>
-                <div className="space-y-1 text-slate-300 text-[11px]">
+                <div className="space-y-1 text-slate-700 text-[11px]">
                   <p>
-                    <span className="text-blue-300 font-bold">1. Mass Balance:</span> G
+                    <span className="text-[#0038A8] font-bold">1. Mass Balance:</span> G
                     <sub>springs</sub>(σ) + ∑<sub>s,t</sub> Q<sub>s</sub>·u<sub>s,t</sub> ≥ D
                     <sub>base</sub>·μ + ΔD<sub>weather</sub>
                   </p>
                   <p>
-                    <span className="text-blue-300 font-bold">2. Block Window Caps:</span> 0 ≤ u
+                    <span className="text-[#0038A8] font-bold">2. Block Window Caps:</span> 0 ≤ u
                     <sub>s,B1</sub> ≤ 8h, u<sub>s,B2</sub> ≤ 6h, u<sub>s,B3</sub> ≤ 6h, u
                     <sub>s,B4</sub> ≤ 4h
                   </p>
                   <p>
-                    <span className="text-blue-300 font-bold">3. Thermal &amp; Head Bounds:</span>{" "}
+                    <span className="text-[#0038A8] font-bold">3. Thermal &amp; Head Bounds:</span>{" "}
                     H<sub>s</sub>
                     <sup>min</sup> ≤ ∑<sub>t</sub> u<sub>s,t</sub> ≤ min(H<sub>s</sub>
                     <sup>max</sup>, {dutyCapHours}h) · (1 − Outage<sub>s</sub>)
                   </p>
                   <p>
-                    <span className="text-blue-300 font-bold">4. Reservoir Storage Envelope:</span>{" "}
+                    <span className="text-[#0038A8] font-bold">4. Reservoir Storage Envelope:</span>{" "}
                     0.30 · V<sub>res</sub> ≤ S(τ) ≤ 0.98 · V<sub>res</sub> ∀ τ ∈ [0..23]
                   </p>
                 </div>
