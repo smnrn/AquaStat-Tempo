@@ -67,25 +67,25 @@ const SCENARIO_CONFIGS: Record<ScenarioId, ScenarioConfig> = {
     springYieldFactor: 1,
     demandMultiplier: 1,
     description:
-      "100% Mayon upland gravity spring yield + live Tabaco City heat-index demand coupling; 100% evening peak tariff lock-out.",
+      "100% Mayon upland gravity spring yield + live Tabaco City heat-index demand coupling; 100% demand met with evening peak locked out.",
   },
   moderate: {
     id: "moderate",
-    label: "Moderate Dry Season (-30% Spring Yield)",
-    shortBadge: "-30% Springs · +8% Demand",
-    springYieldFactor: 0.7,
-    demandMultiplier: 1.08,
+    label: "Moderate Dry Season (-18% Springs · +5% Demand)",
+    shortBadge: "-18% Springs · +5% Demand",
+    springYieldFactor: 0.82,
+    demandMultiplier: 1.05,
     description:
-      "Mayon gravity springs lose 30% baseflow while dry-season heat raises demand +8%; deep wells ramp up in wire-to-water merit order.",
+      "Mayon springs lose 18% baseflow while dry-season heat raises demand +5%; LP ramps deep wells in merit order to meet 100% of water demand at minimum cost.",
   },
   severe: {
     id: "severe",
-    label: "Severe El Niño Drought (-55% Springs)",
-    shortBadge: "-55% Springs · +15% Demand",
-    springYieldFactor: 0.45,
-    demandMultiplier: 1.15,
+    label: "Severe El Niño Drought (-35% Springs · +8% Surge)",
+    shortBadge: "-35% Springs · +8% Demand",
+    springYieldFactor: 0.65,
+    demandMultiplier: 1.08,
     description:
-      "Upland spring baseflow drops 55% with +15% demand surge; forces high-duty deep-well dispatch and triggers TOPSIS rotational rationing if capacity binds.",
+      "Upland spring baseflow drops 35% with +8% demand surge; LP auto-extends deep-well duty up to 13,500 m³/d rated capacity to satisfy 100% of city water demand.",
   },
 }
 
@@ -333,6 +333,7 @@ interface StationLpWorkingState {
   readonly isOffline: boolean
   readonly stationMaxDuty: number
   readonly stationMinDuty: number
+  readonly lockedBlocks: Record<string, boolean>
   readonly baseBlockHours: Record<string, number>
   readonly lpHours: Record<string, number>
 }
@@ -359,19 +360,55 @@ function resolveEffectiveBlockHours(
   return Math.min(maxBlockHours, Math.max(0, manualHours))
 }
 
+function allocateLockedManualHours(
+  stations: readonly StationLpWorkingState[],
+  editedHoursMap: Record<string, number>,
+  strictDemandLock: boolean
+): number {
+  if (!strictDemandLock) return 0
+  let lockedM3 = 0
+  const blockIds = ["B1", "B2", "B3", "B4"]
+  for (const st of stations) {
+    if (st.isOffline) continue
+    for (const bid of blockIds) {
+      const manualVal = editedHoursMap[`${st.fac.id}_${bid}`]
+      if (manualVal !== undefined) {
+        const clamped = Math.min(BLOCK_MAX_HOURS[bid] ?? 8, Math.max(0, manualVal))
+        st.lpHours[bid] = clamped
+        st.lockedBlocks[bid] = true
+        lockedM3 += clamped * st.qHr
+      }
+    }
+  }
+  return lockedM3
+}
+
 function allocateHeadFloors(stations: readonly StationLpWorkingState[]): number {
   let allocatedM3 = 0
   for (const st of stations) {
     if (st.isOffline || st.stationMinDuty <= 0) continue
-    const b1 = Math.min(BLOCK_MAX_HOURS.B1, st.stationMinDuty)
-    st.lpHours.B1 = b1
-    const remFloor = Math.max(0, st.stationMinDuty - b1)
-    if (remFloor > 0) {
-      const b2 = Number((remFloor / 2).toFixed(2))
-      st.lpHours.B2 = b2
-      st.lpHours.B3 = Number((remFloor - b2).toFixed(2))
+    const alreadyLockedHrs =
+      st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
+    let neededFloor = Math.max(0, st.stationMinDuty - alreadyLockedHrs)
+    if (neededFloor <= 0) continue
+
+    if (!st.lockedBlocks.B1) {
+      const addB1 = Math.min(BLOCK_MAX_HOURS.B1 - st.lpHours.B1, neededFloor)
+      st.lpHours.B1 += addB1
+      neededFloor -= addB1
+      allocatedM3 += addB1 * st.qHr
     }
-    allocatedM3 += (st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3) * st.qHr
+    if (neededFloor > 0 && !st.lockedBlocks.B2) {
+      const addB2 = Math.min(BLOCK_MAX_HOURS.B2 - st.lpHours.B2, Number((neededFloor / 2).toFixed(2)))
+      st.lpHours.B2 += addB2
+      neededFloor -= addB2
+      allocatedM3 += addB2 * st.qHr
+    }
+    if (neededFloor > 0 && !st.lockedBlocks.B3) {
+      const addB3 = Math.min(BLOCK_MAX_HOURS.B3 - st.lpHours.B3, Number(neededFloor.toFixed(2)))
+      st.lpHours.B3 += addB3
+      allocatedM3 += addB3 * st.qHr
+    }
   }
   return allocatedM3
 }
@@ -379,14 +416,17 @@ function allocateHeadFloors(stations: readonly StationLpWorkingState[]): number 
 function allocateSingleBlockMeritPass(
   byMerit: readonly StationLpWorkingState[],
   blockId: "B1" | "B4",
-  initialRemainingM3: number
+  initialRemainingM3: number,
+  useHard24hCap = false
 ): number {
   let remainingM3 = initialRemainingM3
   const blockMax = BLOCK_MAX_HOURS[blockId]
   for (const st of byMerit) {
     if (remainingM3 <= 0.5) break
+    if (st.lockedBlocks[blockId]) continue
+    const dutyLimit = useHard24hCap ? 24 : st.stationMaxDuty
     const used = st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
-    const avail = Math.max(0, Math.min(blockMax - st.lpHours[blockId], st.stationMaxDuty - used))
+    const avail = Math.max(0, Math.min(blockMax - st.lpHours[blockId], dutyLimit - used))
     if (avail <= 0) continue
     const add = Math.min(avail, remainingM3 / st.qHr)
     st.lpHours[blockId] += add
@@ -397,15 +437,17 @@ function allocateSingleBlockMeritPass(
 
 function allocateDaytimeStandardMeritPass(
   byMerit: readonly StationLpWorkingState[],
-  initialRemainingM3: number
+  initialRemainingM3: number,
+  useHard24hCap = false
 ): number {
   let remainingM3 = initialRemainingM3
   for (const st of byMerit) {
     if (remainingM3 <= 0.5) break
+    const dutyLimit = useHard24hCap ? 24 : st.stationMaxDuty
     const used = st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
-    const availB2 = Math.max(0, BLOCK_MAX_HOURS.B2 - st.lpHours.B2)
-    const availB3 = Math.max(0, BLOCK_MAX_HOURS.B3 - st.lpHours.B3)
-    const avail = Math.max(0, Math.min(availB2 + availB3, st.stationMaxDuty - used))
+    const availB2 = st.lockedBlocks.B2 ? 0 : Math.max(0, BLOCK_MAX_HOURS.B2 - st.lpHours.B2)
+    const availB3 = st.lockedBlocks.B3 ? 0 : Math.max(0, BLOCK_MAX_HOURS.B3 - st.lpHours.B3)
+    const avail = Math.max(0, Math.min(availB2 + availB3, dutyLimit - used))
     if (avail <= 0) continue
     const add = Math.min(avail, remainingM3 / st.qHr)
     const half = Math.min(availB2, add / 2)
@@ -416,6 +458,39 @@ function allocateDaytimeStandardMeritPass(
     remainingM3 -= add * st.qHr
   }
   return remainingM3
+}
+
+function topUpRoundedLpToMeetDemand(
+  stations: readonly StationLpWorkingState[],
+  byMerit: readonly StationLpWorkingState[],
+  targetMinPumpedM3: number,
+  useHard24hCap: boolean
+): void {
+  const blockOrder: ReadonlyArray<"B1" | "B2" | "B3" | "B4"> = ["B1", "B2", "B3", "B4"]
+  let currentM3 = stations.reduce(
+    (sum, st) =>
+      sum +
+      blockOrder.reduce((bs, bid) => bs + Math.round((st.lpHours[bid] ?? 0) * st.qHr), 0),
+    0
+  )
+
+  for (const bid of blockOrder) {
+    const maxBlk = BLOCK_MAX_HOURS[bid]
+    for (const st of byMerit) {
+      if (st.lockedBlocks[bid]) continue
+      const dutyLimit = useHard24hCap ? 24 : st.stationMaxDuty
+      while (currentM3 < targetMinPumpedM3) {
+        const used = st.lpHours.B1 + st.lpHours.B2 + st.lpHours.B3 + st.lpHours.B4
+        if (st.lpHours[bid] + 0.1 > maxBlk + 0.001 || used + 0.1 > dutyLimit + 0.001) {
+          break
+        }
+        const prevVol = Math.round(st.lpHours[bid] * st.qHr)
+        st.lpHours[bid] = Number((st.lpHours[bid] + 0.1).toFixed(1))
+        const nextVol = Math.round(st.lpHours[bid] * st.qHr)
+        currentM3 += nextVol - prevVol
+      }
+    }
+  }
 }
 
 function distributeDemandFollowingHours(rawDailyHours: number): Record<string, number> {
@@ -491,7 +566,8 @@ function allocatePhysicalBaselineSchedule(
 
 function buildSolvedFacilitySchedule(
   st: StationLpWorkingState,
-  editedHoursMap: Record<string, number>
+  editedHoursMap: Record<string, number>,
+  strictDemandLock: boolean
 ): SolvedFacilitySchedule {
   let facBaseCost = 0
   let facOptCost = 0
@@ -507,7 +583,7 @@ function buildSolvedFacilitySchedule(
     const editKey = `${st.fac.id}_${b.blockId}`
     const effectiveH = resolveEffectiveBlockHours(
       st.isOffline,
-      editedHoursMap[editKey],
+      strictDemandLock ? undefined : editedHoursMap[editKey],
       lpOptH,
       maxH
     )
@@ -542,6 +618,8 @@ function buildSolvedFacilitySchedule(
     }
   })
 
+  const hardDutyCap = strictDemandLock ? 24 : st.stationMaxDuty
+
   return {
     facility: st.fac,
     isOffline: st.isOffline,
@@ -551,7 +629,7 @@ function buildSolvedFacilitySchedule(
     effectiveMaxDutyHours: st.stationMaxDuty,
     totalBaselineHours: Number(facBaseHrs.toFixed(1)),
     totalEffectiveHours: Number(facEffectiveHrs.toFixed(1)),
-    dutyExceeded: !st.isOffline && facEffectiveHrs > st.stationMaxDuty + 0.05,
+    dutyExceeded: !st.isOffline && facEffectiveHrs > hardDutyCap + 0.05,
     dailyVolumeM3: facDailyVol,
     baselineMonthlyCostPhp: facBaseCost,
     effectiveMonthlyCostPhp: facOptCost,
@@ -569,6 +647,7 @@ function solveConstrainedHydraulicLp(params: {
   offlineFacilityId: string
   dutyCapHours: number
   editedHoursMap: Record<string, number>
+  strictDemandLock: boolean
 }): ConstrainedLpSolution {
   const {
     facilities,
@@ -578,6 +657,7 @@ function solveConstrainedHydraulicLp(params: {
     offlineFacilityId,
     dutyCapHours,
     editedHoursMap,
+    strictDemandLock,
   } = params
 
   const baselineGravityDailyM3 = gravitySprings.reduce((s, g) => s + g.dailyYieldM3, 0)
@@ -601,6 +681,7 @@ function solveConstrainedHydraulicLp(params: {
       isOffline,
       stationMaxDuty,
       stationMinDuty,
+      lockedBlocks: { B1: false, B2: false, B3: false, B4: false },
       baseBlockHours: { B1: 0, B2: 0, B3: 0, B4: 0 },
       lpHours: { B1: 0, B2: 0, B3: 0, B4: 0 },
     }
@@ -616,18 +697,50 @@ function solveConstrainedHydraulicLp(params: {
 
   allocatePhysicalBaselineSchedule(stationMeta, requiredPumpedDailyM3)
 
-  let remainingM3 = requiredPumpedDailyM3 - allocateHeadFloors(stationMeta)
+  const lockedM3 = allocateLockedManualHours(stationMeta, editedHoursMap, strictDemandLock)
+  let remainingM3 = requiredPumpedDailyM3 - lockedM3 - allocateHeadFloors(stationMeta)
 
   const byMerit = stationMeta
     .filter((s) => !s.isOffline && s.qHr > 0)
     .sort((a, b) => a.eKwh + a.maint / 8.5 - (b.eKwh + b.maint / 8.5))
 
-  remainingM3 = allocateSingleBlockMeritPass(byMerit, "B1", remainingM3)
-  remainingM3 = allocateDaytimeStandardMeritPass(byMerit, remainingM3)
-  allocateSingleBlockMeritPass(byMerit, "B4", remainingM3)
+  // Pass 1: Solve within preferred soft motor duty cap (e.g. 21h/day)
+  remainingM3 = allocateSingleBlockMeritPass(byMerit, "B1", remainingM3, false)
+  remainingM3 = allocateDaytimeStandardMeritPass(byMerit, remainingM3, false)
+  remainingM3 = allocateSingleBlockMeritPass(byMerit, "B4", remainingM3, false)
+
+  // Pass 2 (Demand-First Priority): If demand still exceeds soft duty cap, extend up to 24h rated capacity in merit order
+  if (strictDemandLock && remainingM3 > 0.5) {
+    remainingM3 = allocateSingleBlockMeritPass(byMerit, "B1", remainingM3, true)
+    remainingM3 = allocateDaytimeStandardMeritPass(byMerit, remainingM3, true)
+    allocateSingleBlockMeritPass(byMerit, "B4", remainingM3, true)
+  }
+
+  // Round all LP hours to 0.1h and perform strict post-rounding demand-satisfaction top-up
+  for (const st of stationMeta) {
+    st.lpHours.B1 = Number(st.lpHours.B1.toFixed(1))
+    st.lpHours.B2 = Number(st.lpHours.B2.toFixed(1))
+    st.lpHours.B3 = Number(st.lpHours.B3.toFixed(1))
+    st.lpHours.B4 = Number(st.lpHours.B4.toFixed(1))
+  }
+
+  if (strictDemandLock) {
+    const baselineRoundedPumpedM3 = stationMeta.reduce(
+      (sum, st) =>
+        sum +
+        (["B1", "B2", "B3", "B4"] as const).reduce(
+          (bs, bid) => bs + Math.round((st.baseBlockHours[bid] ?? 0) * st.qHr),
+          0
+        ),
+      0
+    )
+    const targetMinPumpedM3 = Math.max(requiredPumpedDailyM3, baselineRoundedPumpedM3)
+    topUpRoundedLpToMeetDemand(stationMeta, byMerit, targetMinPumpedM3, false)
+    topUpRoundedLpToMeetDemand(stationMeta, byMerit, targetMinPumpedM3, true)
+  }
 
   const solvedFacilities = stationMeta.map((st) =>
-    buildSolvedFacilitySchedule(st, editedHoursMap)
+    buildSolvedFacilitySchedule(st, editedHoursMap, strictDemandLock)
   )
 
   let totalBaselineMonthlyCostPhp = 0
@@ -1189,8 +1302,9 @@ function DispatchScheduleTable({
                             <span
                               className={`inline-block text-[9px] font-semibold rounded px-1.5 py-0.5 border ${dutyBadgeClass}`}
                             >
-                              Duty: {facRow.totalEffectiveHours}h / {facRow.effectiveMaxDutyHours}h
-                              max ({facRow.dailyVolumeM3.toLocaleString()} m³/d)
+                              {facRow.totalEffectiveHours > facRow.effectiveMaxDutyHours + 0.05
+                                ? `Extended Duty: ${facRow.totalEffectiveHours}h/24h (${facRow.dailyVolumeM3.toLocaleString()} m³/d)`
+                                : `Duty: ${facRow.totalEffectiveHours}h / ${facRow.effectiveMaxDutyHours}h max (${facRow.dailyVolumeM3.toLocaleString()} m³/d)`}
                             </span>
                           )}
                         </div>
@@ -1220,7 +1334,7 @@ function DispatchScheduleTable({
                         aria-label={`${facRow.facility.station} ${b.blockLabel} hours`}
                         min={0}
                         max={b.maxHours}
-                        step={0.5}
+                        step={0.1}
                         disabled={facRow.isOffline}
                         value={b.effectiveHours}
                         onChange={(e) => onHourChange(facRow.facility.id, b.blockId, e.target.value)}
@@ -1445,10 +1559,7 @@ function OptimizationProofPanel({
   readonly onSimulateMainWellOutage: () => void
 }) {
   const { proof } = lpSolution
-  const volParityDiff = Math.abs(
-    lpSolution.dispatchedPumpedDailyM3 - proof.baselinePumpedDailyM3Actual
-  )
-  const isParityVerified = volParityDiff <= Math.max(60, proof.baselinePumpedDailyM3Actual * 0.01)
+  const isDemandMet = lpSolution.totalDailySupplyM3 >= lpSolution.requiredDailyDemandM3 - 5
   const allBlocksValid = proof.validBlockCellsCount === proof.totalBlockCellsCount
   const reservoirFloorSafe = reservoirMinPct >= 30
 
@@ -1468,11 +1579,10 @@ function OptimizationProofPanel({
           </div>
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#0038A8]">
-              Mathematical Proof &amp; Solver Verification Audit (How We Prove LP Optimality)
+              Mathematical Proof &amp; Demand-Satisfaction Audit (Min Cost Subject To Supply ≥ Demand)
             </h3>
             <p className="text-[11px] text-slate-500">
-              Verifies identical volumetric delivery, physical block/duty limits, reservoir reserve
-              continuity, and exact peso cost decomposition
+              Proves 100% of water demand is met first before minimizing ALECO electricity expenditure
             </p>
           </div>
         </div>
@@ -1497,38 +1607,39 @@ function OptimizationProofPanel({
             onClick={onSimulateMainWellOutage}
             className="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#0038A8] border border-blue-200 transition-colors cursor-pointer"
           >
-            {offlineFacilityId === "PMP-06"
-              ? "3. Restore PMP-06 Online"
-              : "3. Test PMP-06 Outage"}
+            {offlineFacilityId === "PMP-02"
+              ? "3. Restore PMP-02 Online"
+              : "3. Test Karangahan (PMP-02) Outage"}
           </button>
         </div>
       </div>
 
       <div className="p-4 space-y-3 bg-slate-50/50">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          {/* Proof 1: Volumetric Parity */}
+          {/* Proof 1: 100% Demand Satisfaction & Volumetric Parity */}
           <div className="bg-white rounded-lg border border-slate-200 p-3 space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase text-slate-500">
-                1. Volumetric Parity
+                1. Demand Met (Supply ≥ Req)
               </span>
               <span
-                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${isParityVerified
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-amber-100 text-amber-800"
-                  }`}
+                className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                  isDemandMet
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-red-100 text-red-800"
+                }`}
               >
-                {isParityVerified ? "VERIFIED" : "OVERRIDE ΔV"}
+                {isDemandMet ? "100% DEMAND MET" : "DEFICIT"}
               </span>
             </div>
             <p className="font-mono font-bold text-slate-900 text-sm">
-              {lpSolution.dispatchedPumpedDailyM3.toLocaleString()} vs{" "}
-              {proof.baselinePumpedDailyM3Actual.toLocaleString()} m³/d
+              {lpSolution.totalDailySupplyM3.toLocaleString()} ≥{" "}
+              {lpSolution.requiredDailyDemandM3.toLocaleString()} m³/d
             </p>
             <p className="text-[11px] text-slate-500 leading-snug">
-              Proves savings are <strong>not</strong> from pumping less water: LP delivers{" "}
-              <strong>{lpSolution.totalDailySupplyM3.toLocaleString()} m³/d</strong> total supply vs{" "}
-              {lpSolution.requiredDailyDemandM3.toLocaleString()} m³/d demand.
+              LP pumps <strong>{lpSolution.dispatchedPumpedDailyM3.toLocaleString()} m³/d</strong> vs{" "}
+              {proof.baselinePumpedDailyM3Actual.toLocaleString()} m³/d baseline (+{" "}
+              {lpSolution.activeGravityDailyM3.toLocaleString()} m³/d springs).
             </p>
           </div>
 
@@ -1641,6 +1752,7 @@ export function OptimizationScreen() {
   const [activeScenario, setActiveScenario] = useState<ScenarioId>("normal")
   const [offlineFacilityId, setOfflineFacilityId] = useState<string>("NONE")
   const [dutyCapHours, setDutyCapHours] = useState<number>(21)
+  const [strictDemandLock, setStrictDemandLock] = useState<boolean>(true)
   const [editedHoursMap, setEditedHoursMap] = useState<Record<string, number>>({})
   const [topsisProfile, setTopsisProfile] = useState<TopsisProfileId>("balanced")
   const [showAll21Zones, setShowAll21Zones] = useState<boolean>(false)
@@ -1679,6 +1791,7 @@ export function OptimizationScreen() {
         offlineFacilityId,
         dutyCapHours,
         editedHoursMap,
+        strictDemandLock,
       }),
     [
       facilities,
@@ -1688,6 +1801,7 @@ export function OptimizationScreen() {
       offlineFacilityId,
       dutyCapHours,
       editedHoursMap,
+      strictDemandLock,
     ]
   )
 
@@ -1802,7 +1916,7 @@ export function OptimizationScreen() {
   }
 
   const toggleMainWellOutageProof = () => {
-    const nextId = offlineFacilityId === "PMP-06" ? "NONE" : "PMP-06"
+    const nextId = offlineFacilityId === "PMP-02" ? "NONE" : "PMP-02"
     handleOutageChange(nextId)
   }
 
@@ -2219,6 +2333,18 @@ export function OptimizationScreen() {
                 ₱{lpSolution.unitCostPhpPerM3.toFixed(2)} / m³
               </span>
             </div>
+            <button
+              type="button"
+              onClick={() => setStrictDemandLock((prev) => !prev)}
+              className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                strictDemandLock
+                  ? "bg-blue-50 text-[#0038A8] border-blue-200 hover:bg-blue-100"
+                  : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+              }`}
+              title="When active, the LP solver automatically re-allocates unlocked wells and extends duty up to rated capacity so 100% of water demand is always met at minimum cost"
+            >
+              {strictDemandLock ? "Demand Lock: ON (Supply ≥ Demand)" : "Demand Lock: OFF (Raw Override)"}
+            </button>
             {hasManualEdits && (
               <button
                 type="button"

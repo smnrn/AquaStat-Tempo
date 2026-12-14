@@ -1285,15 +1285,43 @@ export async function getPrescriptiveOptimization(
     remainingRequiredM3 -= addHrs * p.hourlyVol;
   }
 
+  // Post-rounding demand-satisfaction top-up: ensure 0.1h rounding never under-delivers targetPumpedDailyM3
+  for (const p of pumpModels) {
+    p.optB1 = Number(p.optB1.toFixed(1));
+    p.optB2 = Number(p.optB2.toFixed(1));
+    p.optB3 = Number(p.optB3.toFixed(1));
+    p.optB4 = Number(p.optB4.toFixed(1));
+  }
+  const blockSpecs: Array<{ key: 'optB1' | 'optB2' | 'optB3' | 'optB4'; maxH: number }> = [
+    { key: 'optB1', maxH: 8.0 },
+    { key: 'optB2', maxH: 6.0 },
+    { key: 'optB3', maxH: 6.0 },
+    { key: 'optB4', maxH: 4.0 },
+  ];
+  let roundedSupply = pumpModels.reduce(
+    (s, p) => s + (p.optB1 + p.optB2 + p.optB3 + p.optB4) * p.hourlyVol,
+    0
+  );
+  for (const spec of blockSpecs) {
+    for (const p of byMerit) {
+      while (roundedSupply + 0.5 < targetPumpedDailyM3) {
+        const used = p.optB1 + p.optB2 + p.optB3 + p.optB4;
+        if (p[spec.key] + 0.1 > spec.maxH + 0.001 || used + 0.1 > p.maxDuty + 0.001) break;
+        p[spec.key] = Number((p[spec.key] + 0.1).toFixed(1));
+        roundedSupply += 0.1 * p.hourlyVol;
+      }
+    }
+  }
+
   let totalPeakKwhShaved = 0;
   let totalOptimizedKwhPerDay = 0;
   let totalPumpedOptimizedM3PerDay = 0;
 
   const facilities: FacilityScheduleRow[] = pumpModels.map((p) => {
-    const optB1 = Number(p.optB1.toFixed(1));
-    const optB2 = Number(p.optB2.toFixed(1));
-    const optB3 = Number(p.optB3.toFixed(1));
-    const optB4 = Number(p.optB4.toFixed(1));
+    const optB1 = p.optB1;
+    const optB2 = p.optB2;
+    const optB3 = p.optB3;
+    const optB4 = p.optB4;
     const optDailyHrs = Number((optB1 + optB2 + optB3 + optB4).toFixed(1));
 
     const hourlyKwh = p.hourlyVol * p.kwhPerM3;

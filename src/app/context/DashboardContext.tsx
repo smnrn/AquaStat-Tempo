@@ -479,7 +479,7 @@ const EMPTY_CONTEXT: DashboardContextValue = {
   refreshAiRecommendations: noopAsync,
 };
 
-const SUPABASE_CACHE_KEY = "aquastat_supabase_live_v4";
+const SUPABASE_CACHE_KEY = "aquastat_supabase_live_v5";
 
 function mergeStorePayload(
   base: DashboardStoreState,
