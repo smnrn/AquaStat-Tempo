@@ -559,3 +559,233 @@ export const TCWD_ZONE_SUBDIVISIONS: ZoneMapSubdivision[] = RAW_SUBDIVISIONS.map
 export const ZONE_SUBDIVISION_BY_ID: Record<number, ZoneMapSubdivision> = Object.fromEntries(
   TCWD_ZONE_SUBDIVISIONS.map((z) => [z.zoneId, z])
 )
+
+export type WaterInfrastructureKind = "pump" | "spring" | "reservoir"
+
+export interface WaterInfrastructureNode {
+  readonly id: string
+  readonly shortCode: string
+  readonly name: string
+  readonly cadLabel: string
+  readonly kind: WaterInfrastructureKind
+  readonly hostZoneId: number
+  readonly barangay: string
+  readonly elevationM: number
+  readonly transmissionSpec: string
+  readonly servedZoneIds: readonly number[]
+  readonly gridPos: readonly [number, number]
+  readonly latLng: [number, number]
+}
+
+interface RawInfrastructureNode {
+  readonly id: string
+  readonly shortCode: string
+  readonly name: string
+  readonly cadLabel: string
+  readonly kind: WaterInfrastructureKind
+  readonly hostZoneId: number
+  readonly barangay: string
+  readonly elevationM: number
+  readonly transmissionSpec: string
+  readonly servedZoneIds: readonly number[]
+  readonly gridPos: readonly [number, number]
+}
+
+const RAW_WATER_INFRASTRUCTURE: readonly RawInfrastructureNode[] = [
+  // ── 8 Active Submersible Deep-Well Pumping Stations (Supabase dim_water_source) ──
+  {
+    id: "PMP-06",
+    shortCode: "PMP-06",
+    name: "San Antonio Well No. 2 Pumping Station",
+    cadLabel: "WELL No. 2 · San Antonio",
+    kind: "pump",
+    hostZoneId: 21,
+    barangay: "Brgy. San Antonio",
+    elevationM: 46,
+    transmissionSpec: "300mm PVC(ADB) Primary Transmission Header",
+    servedZoneIds: [21, 9, 2, 3, 1, 15],
+    gridPos: [414, 240],
+  },
+  {
+    id: "PMP-05",
+    shortCode: "PMP-05",
+    name: "San Antonio Well No. 1 Pumping Station",
+    cadLabel: "WELL No. 1 · Estancia/San Antonio",
+    kind: "pump",
+    hostZoneId: 21,
+    barangay: "Brgy. San Antonio (Estancia)",
+    elevationM: 48,
+    transmissionSpec: "250mm–300mm PVC Main Header",
+    servedZoneIds: [21, 19, 5, 2, 4],
+    gridPos: [418, 206],
+  },
+  {
+    id: "PMP-07",
+    shortCode: "PMP-07",
+    name: "San Antonio Well No. 3 Pumping Station",
+    cadLabel: "WELL No. 3 & P.S. San Antonio",
+    kind: "pump",
+    hostZoneId: 21,
+    barangay: "Brgy. San Antonio South",
+    elevationM: 45,
+    transmissionSpec: "200mm PVC Western & Central Feeder",
+    servedZoneIds: [21, 18, 13],
+    gridPos: [425, 294],
+  },
+  {
+    id: "PMP-02",
+    shortCode: "PMP-02",
+    name: "Karangahan Pumping Station",
+    cadLabel: "KARANGAHAN WELL",
+    kind: "pump",
+    hostZoneId: 7,
+    barangay: "Karangahan Blvd. / Brgy. Bangkilingan",
+    elevationM: 18.5,
+    transmissionSpec: "150mm–200mm Urban North Trunk Main",
+    servedZoneIds: [7, 5, 6, 4, 2],
+    gridPos: [665, 154],
+  },
+  {
+    id: "PMP-01",
+    shortCode: "PMP-01",
+    name: "Bongabong Pumping Station",
+    cadLabel: "BONGABONG WELL SITE",
+    kind: "pump",
+    hostZoneId: 16,
+    barangay: "Brgy. Bongabong",
+    elevationM: 28,
+    transmissionSpec: "150mm PVC Inter-Connection Main",
+    servedZoneIds: [16, 12, 11, 20],
+    gridPos: [672, 382],
+  },
+  {
+    id: "PMP-03",
+    shortCode: "PMP-03",
+    name: "Pinagbobong Pumping Station",
+    cadLabel: "PINAGBOBONG DEEP WELL PS",
+    kind: "pump",
+    hostZoneId: 13,
+    barangay: "Brgy. Pinagbobong",
+    elevationM: 38.5,
+    transmissionSpec: "100mm PVC Resettlement & Mid-Slope Line",
+    servedZoneIds: [13, 16, 9],
+    gridPos: [506, 354],
+  },
+  {
+    id: "PMP-09",
+    shortCode: "PMP-09",
+    name: "San Vicente Pumping Station",
+    cadLabel: "SAN VICENTE PS",
+    kind: "pump",
+    hostZoneId: 19,
+    barangay: "Brgy. San Vicente",
+    elevationM: 42,
+    transmissionSpec: "100mm Northwest Outer Ring Line",
+    servedZoneIds: [19, 9, 7],
+    gridPos: [574, 188],
+  },
+  {
+    id: "PMP-08",
+    shortCode: "PMP-08",
+    name: "San Carlos Pumping Station & Treatment Hub",
+    cadLabel: "SAN CARLOS PS & TREATMENT",
+    kind: "pump",
+    hostZoneId: 8,
+    barangay: "Brgy. San Carlos",
+    elevationM: 14.2,
+    transmissionSpec: "100mm–150mm Northern Corridor Main",
+    servedZoneIds: [8, 10, 6],
+    gridPos: [666, 106],
+  },
+
+  // ── 3 Mayon Upland Gravity Springs (₱0.00/kWh Zero-Energy Baseflow) ──
+  {
+    id: "SPR-02",
+    shortCode: "SPR-02",
+    name: "San Isidro (Boring) Gravity Spring",
+    cadLabel: "SAN ISIDRO HYDRAULIC SPRING",
+    kind: "spring",
+    hostZoneId: 14,
+    barangay: "Brgy. San Isidro (Boring)",
+    elevationM: 68,
+    transmissionSpec: "250mm PVC Gravity Transmission Main",
+    servedZoneIds: [14, 13, 16, 12, 3],
+    gridPos: [396, 428],
+  },
+  {
+    id: "SPR-01",
+    shortCode: "SPR-01",
+    name: "Basagan Upland Gravity Spring",
+    cadLabel: "BASAGAN SPRING INTAKE",
+    kind: "spring",
+    hostZoneId: 14,
+    barangay: "Brgy. Basagan",
+    elevationM: 74,
+    transmissionSpec: "150mm–250mm PVC Upland Gravity Feeder",
+    servedZoneIds: [14, 18, 21, 13],
+    gridPos: [314, 368],
+  },
+  {
+    id: "SPR-03",
+    shortCode: "SPR-03",
+    name: "Sitio Nagsipit Watershed Spring (Intake Box 1 & 2)",
+    cadLabel: "INTAKE BOX No. 1 & 2 · Nagsipit",
+    kind: "spring",
+    hostZoneId: 17,
+    barangay: "Sitio Nagsipit, Brgy. Comon",
+    elevationM: 145,
+    transmissionSpec: "150mm–200mm PE/PVC Mountain Watershed Line",
+    servedZoneIds: [17, 16, 12, 11],
+    gridPos: [480, 526],
+  },
+
+  // ── 3 Elevated Distribution & Balancing Reservoirs ──
+  {
+    id: "RES-01",
+    shortCode: "RES-01",
+    name: "San Antonio Main Balancing Reservoir",
+    cadLabel: "MAIN RESERVOIR · San Antonio",
+    kind: "reservoir",
+    hostZoneId: 21,
+    barangay: "Brgy. San Antonio",
+    elevationM: 51,
+    transmissionSpec: "300mm PVC(ADB) Gravity-Boosted Trunk Header",
+    servedZoneIds: [21, 9, 2, 3, 1, 15],
+    gridPos: [446, 236],
+  },
+  {
+    id: "RES-02",
+    shortCode: "RES-02",
+    name: "North Corridor Elevated Booster Tank",
+    cadLabel: "NORTH BOOSTER RESERVOIR",
+    kind: "reservoir",
+    hostZoneId: 6,
+    barangay: "Brgy. Pawa / Karangahan Junction",
+    elevationM: 24,
+    transmissionSpec: "150mm–200mm North Poblacion Header",
+    servedZoneIds: [7, 6, 8, 5, 4],
+    gridPos: [712, 136],
+  },
+  {
+    id: "RES-03",
+    shortCode: "RES-03",
+    name: "Southern Interconnection Balancing Tank",
+    cadLabel: "MARIROC–BONGABONG HYDRAULIC TANK",
+    kind: "reservoir",
+    hostZoneId: 16,
+    barangay: "Brgy. Mariroc / Bongabong",
+    elevationM: 34,
+    transmissionSpec: "150mm–200mm South Poblacion Coastal Feeder",
+    servedZoneIds: [16, 17, 12, 11, 20, 15],
+    gridPos: [608, 388],
+  },
+]
+
+export const TCWD_WATER_INFRASTRUCTURE: readonly WaterInfrastructureNode[] =
+  RAW_WATER_INFRASTRUCTURE.map((node) => ({
+    ...node,
+    latLng: gridToLatLng(node.gridPos[0], node.gridPos[1]),
+  }))
+
+export const WATER_INFRASTRUCTURE_BY_ID: Record<string, WaterInfrastructureNode> =
+  Object.fromEntries(TCWD_WATER_INFRASTRUCTURE.map((n) => [n.id, n]))
